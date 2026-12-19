@@ -2,6 +2,9 @@ import { createModel, createScene, material, createSpring, lerpCamera, sampleTra
 import type { FrameStats } from 'aiui-chuzhao3d'
 
 const scene = createScene({ width:480, height:352 })
+createScene({visibility:'contour'})
+// @ts-expect-error Unsupported visibility setting
+createScene({visibility:'hidden'})
 const ball = createModel()
 const paint = material({color:'#40ff5e',opacity:.5})
 const part = ball.ellipsoid({

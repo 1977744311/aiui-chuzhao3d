@@ -15,7 +15,8 @@ export function createScene(options = {}) {
   const requested = options.backend ?? 'auto'
   let kernel = createKernel(requested)
   const visibility = options.visibility ?? 'depth'
-  if (!['depth','painter'].includes(visibility)) throw new RangeError('Expected depth or painter')
+  if (!['depth','contour','painter'].includes(visibility)) throw new RangeError('Expected depth, contour or painter')
+  const approximate = visibility === 'contour'
   let busy = false, nativeDepth, jsDepth
   function project(camera, points) {
     if (!Array.isArray(points)) throw new TypeError('Expected an array of world points')
@@ -37,8 +38,8 @@ export function createScene(options = {}) {
       for (const part of model.items) parts.push(part)
     }
     const count = parts.length
-    if (visibility==='depth' && kernel && !nativeDepth && count<=kernel.capacity && groups<=kernel.groupLimit) {
-      try { nativeDepth = createDepth(screen,true) }
+    if (visibility !== 'painter' && kernel && !nativeDepth && count<=kernel.capacity && groups<=kernel.groupLimit) {
+      try { nativeDepth = createDepth(screen,true,approximate,kernel.capacity) }
       catch (err) {
         if (requested === 'wasm') throw err
         kernel = null
@@ -49,11 +50,11 @@ export function createScene(options = {}) {
     const wasm = kernel && !reason
     // Choose one backend for the whole frame before the first canvas command.
     let depth = null
-    if (visibility === 'depth') {
+    if (visibility !== 'painter') {
       if (wasm) {
         depth = nativeDepth
       } else {
-        if (!jsDepth) jsDepth = createDepth(screen,false)
+        if (!jsDepth) jsDepth = createDepth(screen,false,approximate)
         depth = jsDepth
       }
       depth.clear()
@@ -99,6 +100,7 @@ export function createScene(options = {}) {
           if (!coeff) continue
           const pad = 1.5+.64*part.material.lineWidth
           spans = depth.raster(...coeff,pad,part.material.opacity===1 ? 1 : 0)
+          if (spans < -1) throw new RangeError('Depth clip buffer exhausted')
           if (spans===0) continue
         }
         if (spans>0 || (depth && part.surface)) ctx.save()

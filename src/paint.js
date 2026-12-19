@@ -84,7 +84,9 @@ function lacquer(ctx,m,b,o) {
 
 function contour(ctx,x,y,a,b,rotation) {
   ctx.beginPath()
-  ctx.ellipse(x,y,a,b,rotation,0,TAU)
+  // A circle has no unique major axis. Near the equal-radius limit an
+  // arbitrarily small roundoff can rotate Canvas's antialiasing pattern.
+  ctx.ellipse(x,y,a,b,Math.abs(a-b)<=1e-12*a ? 0 : rotation,0,TAU)
 }
 function stroke(ctx,m,width) {
   if (!width) return

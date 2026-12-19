@@ -27,13 +27,17 @@ def parse(line):
         return int(sec)*10**9 + int((sub+'0'*9)[:9]), tag, payload.strip()
 
 
-def measurements(events, trace):
+def measurements(events, trace, pair=('painter', 'depth')):
+    if pair not in (('painter', 'depth'), ('depth', 'contour')):
+        raise ValueError('Unsupported visibility pair')
     if not events or events[0][1:] != ('BEGIN', ORDER) or events[-1][1:] != ('DONE', ORDER):
         raise ValueError('Run incomplete')
     result = []
     pos = 1
     for i, letter in enumerate(ORDER):
-        mode = 'painter' if letter == 'A' else 'depth'
+        mode = pair[0] if letter == 'A' else pair[1]
+        if pos+1 >= len(events)-1:
+            raise ValueError(f'Missing stage {i}')
         start, tag, label = events[pos]
         end, stop, count = events[pos+1]
         if tag != 'START' or label != f'{i} {mode}' or stop != 'END':
@@ -74,7 +78,7 @@ def listen(pipe, queue):
     queue.put(None)
 
 
-def capture(serial):
+def capture(serial, pair):
     adb = ['adb','-s',serial]
 
     def pid():
@@ -106,7 +110,7 @@ def capture(serial):
         final = [e for line in again.splitlines() if (e:=parse(line)) and e[1]=='DONE']
         if not final or abs(final[-1][0]-events[-1][0])>10_000_000 or target!=pid():
             raise ValueError('Clock or host changed')
-        return measurements(events,trace)
+        return measurements(events,trace,pair)
     except Empty as err:
         raise TimeoutError('Missing orbit markers') from err
     finally:
@@ -118,10 +122,12 @@ if __name__=='__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--serial',required=True)
     parser.add_argument('--out',required=True,type=Path)
+    parser.add_argument('--contour', action='store_true', help='Expect depth vs contour instead of painter vs depth')
     args = parser.parse_args()
     if args.out.exists():
         parser.error('Use a new file')
-    data = capture(args.serial)
+    pair = ('depth', 'contour') if args.contour else ('painter', 'depth')
+    data = capture(args.serial, pair)
     with args.out.open('x',encoding='utf-8') as out:
         json.dump(data,out,separators=(',',':'))
         out.write('\n')

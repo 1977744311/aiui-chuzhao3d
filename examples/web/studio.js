@@ -7,12 +7,36 @@ const canvas = el('view'), ctx = canvas.getContext('2d')
 const gallery = el('gallery')
 const catalog = exhibits.map(meta=>({ ...meta, color:meta.create(), mono:meta.create(true) }))
 let active = catalog[0], background = null, inView = true
-const readModel = () => new URL(location.href).searchParams.get('model')
+const initial = new URL(location.href).searchParams
+const visibility = el('visibility')
+function angleParam(key,lo,hi,fallback) {
+  const value = initial.get(key)
+  return value?.trim() && Number.isFinite(+value) && +value>=lo && +value<=hi ? +value : fallback
+}
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
 const split = createSpring(0, { stiffness: 155, damping: 22 })
 let width, height, scene, last, time = 0, spread = 0
-let yaw = -43, pitch = 14, drag = null, playing = !reduce, target = 0
+let yaw = -43, pitch = 14, drag = null, playing = !reduce && initial.get('paused')!=='1', target = 0
 let frame = null, circle = 0
+// Preserve the camera on completed actions, never on each animation frame.
+// Offline copies can read a query but must not rewrite a file: URL.
+function storeView() {
+  if (location.protocol!=='https:' && location.protocol!=='http:') return
+  const url = new URL(location.href)
+  const values = url.searchParams
+  values.set('model',active.id)
+  function save(key,value,defaultValue) {
+    if (value===defaultValue) values.delete(key)
+    else values.set(key,String(value))
+  }
+  const angle = ((yaw+180)%360+360)%360-180
+  save('yaw',Math.round((yaw===180 ? yaw : angle)*100)/100,active.yaw)
+  save('pitch',Math.round(pitch*100)/100,active.pitch)
+  save('paused',playing ? 0 : 1,0)
+  save('visibility',visibility.value,'depth')
+  url.hash=''
+  if (url.href!==location.href) history.replaceState(null,'',url)
+}
 function refresh() {
   if (frame === null && inView && !document.hidden) frame = requestAnimationFrame(tick)
 }
@@ -82,7 +106,7 @@ function stopOrbit() {
   el('orbit').setAttribute('aria-pressed','false')
 }
 el('orbit').onclick = () => {
-  if (circle>0) stopOrbit()
+  if (circle>0) { stopOrbit(); storeView() }
   else {
     circle = 360
     last = null
@@ -106,8 +130,9 @@ el('yaw').oninput = e => {
   yaw = +e.target.value
   refresh()
 }
-el('reset').onclick = reset
-el('play').onclick = () => { if (circle>0) stopOrbit(); playing = !playing; syncPlay() }
+el('yaw').onchange = storeView
+el('reset').onclick = () => { reset(); storeView() }
+el('play').onclick = () => { if (circle>0) stopOrbit(); playing = !playing; syncPlay(); storeView() }
 el('explode').onclick = () => {
   target = 1-target
   el('explode').setAttribute('aria-pressed',String(!!target))
@@ -123,13 +148,15 @@ el('palette').onchange = e => {
   refresh()
 }
 el('backend').onchange = resize
-el('visibility').onchange = resize
+const preferredMode = initial.get('visibility')
+if ([...visibility.options].some(option=>option.value===preferredMode)) visibility.value=preferredMode
+visibility.onchange = () => { storeView(); resize() }
 canvas.onpointerdown = e => {
   if (!e.isPrimary) return
   canvas.setPointerCapture(e.pointerId)
   drag = e
 }
-canvas.onlostpointercapture = () => { drag = null }
+canvas.onlostpointercapture = () => { drag = null; storeView() }
 canvas.onpointermove = e => {
   if (drag?.pointerId !== e.pointerId) return
   orbit((e.clientX-drag.clientX)*.45,(e.clientY-drag.clientY)*.34)
@@ -139,7 +166,8 @@ canvas.addEventListener('wheel',e => {
   e.preventDefault()
   zoom(+el('zoom').value - Math.sign(e.deltaY)*5)
 },{passive:false})
-canvas.ondblclick = reset
+canvas.ondblclick = () => { reset(); storeView() }
+canvas.onkeyup = e => { if (e.code.startsWith('Arrow') || e.code==='Home') storeView() }
 canvas.onkeydown = e => {
   switch (e.code) {
     case 'ArrowLeft': orbit(-6,0); break
@@ -171,17 +199,12 @@ function select(entry,writeURL = false) {
   canvas.setAttribute('aria-label',entry.title+'三维模型，拖动或用方向键旋转，空格切换播放')
   canvas.parentElement.dataset.model=entry.id
   background=null
-  if (writeURL && location.protocol!=='file:') {
-    const url=new URL(location.href)
-    url.searchParams.set('model',entry.id)
-    url.hash=''
-    history.replaceState(null,'',url)
-  }
   target=0
   split.reset(0)
   el('explode').setAttribute('aria-pressed','false')
   el('explode').textContent='拆解模型'
   reset()
+  if (writeURL) storeView()
 }
 
 function thumbnails() {
@@ -242,7 +265,9 @@ el('copy').onclick=async () => {
 }
 thumbnails()
 compare()
-select(catalog.find(item=>item.id===readModel()) || catalog[0])
+select(catalog.find(item=>item.id===initial.get('model')) || catalog[0])
+yaw = angleParam('yaw',-180,180,yaw)
+pitch = angleParam('pitch',-62,80,pitch)
 new ResizeObserver(resize).observe(canvas)
 new IntersectionObserver(([entry])=>{
   inView=entry.isIntersecting

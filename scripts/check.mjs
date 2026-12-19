@@ -4,6 +4,7 @@ import { readFileSync, readdirSync, existsSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { modes, poses } from '../tests/poses.js'
+import { exhibits } from '../examples/web/catalog.js'
 import * as bundled from '../chuzhao3d.js'
 import * as sources from '../src/index.js'
 
@@ -26,6 +27,7 @@ assert.ok(bytes('LICENSE').equals(bytes('examples/aiui/canvas-boost.LICENSE')))
 const viewer = text('examples/playground.html')
 assert.equal(text('docs/index.html'),viewer,'The online viewer must match the offline example')
 assert.ok(viewer.includes(text('examples/web/style.css').trim()))
+for (const name of ['depth','contour','painter']) assert.ok(viewer.includes('option value="'+name+'"'))
 assert.ok(viewer.includes('id="licenses"') && !/<script [^>]*src=|<link rel="stylesheet"/.test(viewer))
 assert.ok(!/^import\s/m.test(text('chuzhao3d.js')))
 assert.ok(!/\b(?:fetch|eval|require|WebSocket)\s*\(/.test(text('chuzhao3d.js')))
@@ -66,8 +68,38 @@ for (const backend of ['js','wasm']) {
   if (!first) first=report.rows
   else assert.deepEqual(first,report.rows)
 }
-for (const version of ['0.21.1','0.22.0']) {
-  const report = json('docs/data/ink-'+version+'.json')
+let observed
+for (const backend of ['js','wasm']) {
+  const report = json('docs/data/gallery-'+backend+'.json')
+  assert.equal(report.backend,backend)
+  assert.equal(report.grid,'moving')
+  assert.equal(report.step,1)
+  assert.equal(report.width,480)
+  assert.equal(report.height,352)
+  assert.deepEqual(report.results.map(r=>r.id),exhibits.map(e=>e.id))
+  for (const [i,entry] of report.results.entries()) {
+    const model = exhibits[i].create()
+    assert.equal(entry.parts,model.models.reduce((n,m)=>n+m.count,0))
+    assert.deepEqual(entry.rows.map(r=>r.pitch),[-26,14,52])
+    for (const r of entry.rows) {
+      assert.equal(r.views,360)
+      assert.equal(r.depthWrong,0)
+      assert.equal(r.boundaryOther,0)
+      assert.equal(r.boundaryMatched+r.boundaryMixed+r.boundaryOther,r.boundary)
+      assert.equal(r.contourMatched+r.contourMixed+r.contourOther,r.boundary)
+      assert.ok(r.interior>0 && r.painterWrong>r.contourWrong && r.contourWrong>=0)
+    }
+  }
+  if (!observed) observed=report.results
+  else assert.deepEqual(observed,report.results)
+}
+const rows = observed.flatMap(result=>result.rows)
+for (const key of ['views','interior','painterWrong','contourWrong','boundary']) {
+  const number = rows.reduce((n,r)=>n+r[key],0).toLocaleString('en-US')
+  for (const file of ['README.md','docs/validation.md']) assert.ok(text(file).includes(number),file+' needs '+key)
+}
+for (const version of ['0.21.1','0.22.0']) for (const prefix of ['','contour-']) {
+  const report = json('docs/data/'+prefix+'ink-'+version+'.json')
   assert.deepEqual(report.modes,modes)
   assert.equal(report.flight.steps,20)
   assert.equal(report.fixed.steps,127)

@@ -13,7 +13,7 @@ export interface Camera {
   distance?: number
   zoom?: number
 }
-export type Visibility = 'depth' | 'painter'
+export type Visibility = 'depth' | 'contour' | 'painter'
 export interface SceneOptions {
   visibility?: Visibility
   width?: number

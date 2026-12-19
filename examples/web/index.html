@@ -47,7 +47,7 @@
       <button id="explode" aria-pressed="false">拆解模型</button>
     </div>
     <div class="settings">
-      <label>遮挡<select id="visibility"><option value="depth">逐像素</option><option value="painter">中心排序</option></select></label>
+      <label>遮挡<select id="visibility"><option value="depth">逐像素</option><option value="contour">轮廓采样</option><option value="painter">中心排序</option></select></label>
       <label>材质<select id="mode"><option value="gloss">高光</option><option value="flat">平涂</option></select></label>
       <label>色彩<select id="palette"><option value="color">全彩</option><option value="mono">单绿</option></select></label>
       <label>计算<select id="backend"><option value="auto">Wasm 优先</option><option value="js">JS</option></select></label>
@@ -59,8 +59,8 @@
       <small class="eyebrow">01 &nbsp; / &nbsp; THE ENGINE</small>
       <h2 id="intro">用 Canvas 2D 画出立体感</h2>
       <p>Chuzhao3D 源自 Rokid 眼镜游戏《出招吧！》。它用椭球拼出模型，给各组部件设置转轴，再把相机看到的轮廓和光照画到普通 2D 画布上。</p>
-      <p>试着从机翼下方看飞机。只按部件中心排序时，机翼上面的圆标会露出来。逐像素模式会沿视线计算最先碰到的表面，挡住背面的细节。</p>
-      <a class="textlink" href="https://github.com/1977744311/aiui-chuzhao3d/blob/main/docs/validation.md" target="_blank" rel="noopener noreferrer">看 1,080 个视角的验证数据 ↗</a>
+      <p>试着从机翼下方看飞机。只按部件中心排序时，机翼上面的圆标会露出来。逐像素模式沿视线找到最近的表面，挡住背面细节。轮廓采样则在交界处加密计算，细小零件偶尔会漏掉。</p>
+      <a class="textlink" href="https://github.com/1977744311/aiui-chuzhao3d/blob/main/docs/validation.md" target="_blank" rel="noopener noreferrer">看四个模型的遮挡验证与眼镜实测 ↗</a>
     </article>
     <figure>
       <div class="comparison" id="comparison">
@@ -70,7 +70,7 @@
         <div class="divider" aria-hidden="true"><b>↔</b></div>
         <input id="wipe" type="range" min="0" max="100" value="47" aria-label="左右拖动比较两种遮挡方式">
       </div>
-      <figcaption>左右拖动对比 · 同一架飞机，同一机位</figcaption>
+      <figcaption>左右拖动对比 · <a class="inline-link" href="?model=plane&amp;yaw=68&amp;pitch=-26&amp;paused=1">打开这个机位 ↗</a></figcaption>
     </figure>
   </section>
   <section class="about start" id="start" aria-labelledby="use">

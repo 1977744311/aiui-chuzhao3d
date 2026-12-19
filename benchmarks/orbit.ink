@@ -6,14 +6,15 @@ import { createFlight } from '../../models/flight.js'
 import { createRenderer } from '../../canvas-boost.js'
 
 const plan = 'ABBABAAB'
+const pair = ['painter','depth']
 const now = () => performance.now()
 export default {
   onReady() {
     this.ctx = wx.createCanvasContext('stage')
     this.aircraft = createFlight(true)
     this.scenes = {
-      A: createScene({visibility:'painter',backend:'wasm'}),
-      B: createScene({visibility:'depth',backend:'wasm'})
+      A: createScene({visibility:pair[0],backend:'wasm'}),
+      B: createScene({visibility:pair[1],backend:'wasm'})
     }
     if (!this.hidden) this.idle()
   },

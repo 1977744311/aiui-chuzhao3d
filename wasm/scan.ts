@@ -53,3 +53,115 @@ export function scan(z: Float64Array, runs: Int32Array, width: i32, height: i32,
   if (visible===0) return 0
   return masked===0 ? -1 : n
 }
+
+// For the contour path only. Recover the boundary more accurately than the
+// sample spacing by testing the two incident surfaces between adjacent rays.
+function edge(rec:Float64Array,prev:i32,index:i32,px:f64,py:f64,dx:f64,dy:f64):f64 {
+  if (prev<0) return .5
+  const a=prev*9,b=index*9
+  const ax=px-rec[a], ay=py-rec[a+1], bx=px-rec[b], by=py-rec[b+1]
+  const d0=rec[a+5]+ax*rec[a+6]+ay*rec[a+7]-(rec[b+5]+bx*rec[b+6]+by*rec[b+7])
+  const dd=dx*(rec[a+6]-rec[b+6])+dy*(rec[a+7]-rec[b+7])
+  let t=.5, s=.25
+  for(let j=0;j<3;j++) {
+    const y=ay+dy*t, x=ax+dx*t-y*rec[a+4]
+    const qa=1-x*x*rec[a+2]-y*y*rec[a+3]
+    if(qa<=0) t-=s
+    else {
+      const v=by+dy*t,u=bx+dx*t-v*rec[b+4]
+      const qb=1-u*u*rec[b+2]-v*v*rec[b+3]
+      if(d0+dd*t+rec[a+8]*Math.sqrt(qa)>rec[b+8]*Math.sqrt(Math.max(0,qb)))t+=s
+      else t-=s
+    }
+    s*=.5
+  }
+  return t
+}
+
+export function contour(z:Float64Array, owners:Int32Array, mask:Int32Array, rec:Float64Array, runs:Int32Array,
+  index:i32,width:i32,height:i32,sx:i32,sy:i32,
+  cx:f64,cy:f64,rx:f64,ry:f64,shear:f64,base:f64,gx:f64,gy:f64,bulge:f64,nearInv:f64,pad:f64,opaque:i32): i32 {
+  // Keep one conic per surface so an edge can query the previous owner
+  // without storing a full-resolution image. Only opaque samples update z.
+  const qx=1/(rx*rx),qy=1/(ry*ry),p=index*9
+  rec[p]=cx;rec[p+1]=cy;rec[p+2]=qx;rec[p+3]=qy;rec[p+4]=shear
+  rec[p+5]=base;rec[p+6]=gx;rec[p+7]=gy;rec[p+8]=bulge
+  const half=Math.sqrt(rx*rx+shear*shear*ry*ry)
+  const left=<i32>Math.max(0,Math.floor((cx-half-pad)/sx))
+  const right=<i32>Math.min(width,Math.ceil((cx+half+pad)/sx))
+  const first=<i32>Math.max(0,Math.floor((cy-ry-pad)/sy))
+  const end=<i32>Math.min(height,Math.ceil((cy+ry+pad)/sy))
+  const stride=width+2
+  let blocked=0,visible=0,total=0
+  for (let row=first;row<end;row++) {
+    const dy=(<f64>row+.5)*sy-cy,rem=1-dy*dy*qy
+    const mid=cx+shear*dy,h=base+gy*dy
+    const off=(row+1)*stride+1
+    mask[off+left-1]=0;mask[off+right]=0
+    for (let col=left;col<right;col++) {
+      const x=(<f64>col+.5)*sx
+      const u=x-mid,disc=rem-u*u*qx
+      const inv=h+gx*(x-cx)+(disc>0?bulge*Math.sqrt(disc):0)
+      const i=row*width+col
+      if(disc>=0)total++
+      if(inv<=nearInv && inv>=z[i]) {
+        if(disc>=0) {
+          if(opaque!==0){z[i]=inv;owners[i]=index}
+          visible++
+        }
+        mask[off+col]=0
+      } else {
+        // 0 is open, 16 denotes near-plane clipping, higher codes hold
+        // the previous owner in the high bits. Low bits mark traced edges.
+        mask[off+col]=inv>nearInv||z[i]===0 ? 16 : ((owners[i]+2)<<4)
+        blocked++
+      }
+    }
+  }
+  // A part smaller than a cell can fall between sample centers. Test
+  // its center but do not let it seal the entire cell for later draws.
+  if(!total) {
+    const x=<i32>Math.floor(cx/sx),y=<i32>Math.floor(cy/sy)
+    if(x<0||y<0||x>=width||y>=height||base+bulge>nearInv||base+bulge<z[y*width+x])return 0
+    return -1
+  }
+  if(!visible)return 0
+  if(!blocked)return -1
+  for(let x=left; x<=right+1; x++) {
+    mask[first*stride+x]=0
+    mask[(end+1)*stride+x]=0
+  }
+  // Trace directed edges of the covered cells. Every closed loop has at
+  // least one left edge. The four low bits remember the visited edges.
+  let n=0
+  // Encode quarter-pixel coordinates in one nonnegative i32.
+  const pitch=width*sx*4+1
+  for(let row=first;row<end;row++) {
+    for(let col=left; col<right; col++) {
+      const start=(row+1)*stride+col+1
+      if(!mask[start]||mask[start-1]||(mask[start]&4))continue
+      let pos=start, x=col, y=row, dir=2
+      do {
+        const dx=dir===0?1:dir===2?-1:0, dy=dir===1?1:dir===3?-1:0
+        const tx=-dy,ty=dx, step=tx+ty*stride
+        const ax=(<f64>x+.5)*sx,ay=(<f64>y+.5)*sy
+        const inner=x+dx>=left&&x+dx<right&&y+dy>=first&&y+dy<end
+        const t=inner ? edge(rec,(mask[pos]>>4)-2,index,ax,ay,dx*sx,dy*sy):.5
+        const xx=<i32>Math.round(4*(ax+t*dx*sx)), yy=<i32>Math.round(4*(ay+t*dy*sy))
+        if(n>=runs.length-1)return -2
+        runs[n++]=yy*pitch+xx
+        mask[pos]=mask[pos]|(1<<dir)
+        if(!mask[pos+step]) dir=(dir+1)&3
+        else {
+          x+=tx;y+=ty;pos+=step
+          if(mask[pos+dx+dy*stride]) {
+            x+=dx;y+=dy;pos+=dx+dy*stride
+            dir=(dir+3)&3
+          }
+        }
+      }while(pos!==start||dir!==2)
+      runs[n++]=-1
+    }
+  }
+  return n
+}

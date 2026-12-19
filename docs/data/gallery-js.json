@@ -1,0 +1,225 @@
+{
+  "backend": "js",
+  "step": 1,
+  "width": 480,
+  "height": 352,
+  "grid": "moving",
+  "results": [
+    {
+      "id": "plane",
+      "parts": 57,
+      "rows": [
+        {
+          "pitch": -26,
+          "views": 360,
+          "interior": 55389,
+          "boundary": 11269,
+          "boundaryMatched": 7844,
+          "boundaryMixed": 3425,
+          "confirmedAliases": 0,
+          "boundaryOther": 0,
+          "painterWrong": 7784,
+          "depthWrong": 0,
+          "contourWrong": 8,
+          "contourMatched": 6362,
+          "contourMixed": 4889,
+          "contourOther": 18
+        },
+        {
+          "pitch": 14,
+          "views": 360,
+          "interior": 46590,
+          "boundary": 13713,
+          "boundaryMatched": 10146,
+          "boundaryMixed": 3567,
+          "confirmedAliases": 0,
+          "boundaryOther": 0,
+          "painterWrong": 7558,
+          "depthWrong": 0,
+          "contourWrong": 13,
+          "contourMatched": 7776,
+          "contourMixed": 5899,
+          "contourOther": 38
+        },
+        {
+          "pitch": 52,
+          "views": 360,
+          "interior": 67478,
+          "boundary": 16693,
+          "boundaryMatched": 12398,
+          "boundaryMixed": 4295,
+          "confirmedAliases": 0,
+          "boundaryOther": 0,
+          "painterWrong": 10261,
+          "depthWrong": 0,
+          "contourWrong": 23,
+          "contourMatched": 9621,
+          "contourMixed": 7025,
+          "contourOther": 47
+        }
+      ]
+    },
+    {
+      "id": "fox",
+      "parts": 40,
+      "rows": [
+        {
+          "pitch": -26,
+          "views": 360,
+          "interior": 57124,
+          "boundary": 10848,
+          "boundaryMatched": 7948,
+          "boundaryMixed": 2900,
+          "confirmedAliases": 0,
+          "boundaryOther": 0,
+          "painterWrong": 10448,
+          "depthWrong": 0,
+          "contourWrong": 5,
+          "contourMatched": 6276,
+          "contourMixed": 4558,
+          "contourOther": 14
+        },
+        {
+          "pitch": 14,
+          "views": 360,
+          "interior": 59130,
+          "boundary": 10213,
+          "boundaryMatched": 7764,
+          "boundaryMixed": 2449,
+          "confirmedAliases": 0,
+          "boundaryOther": 0,
+          "painterWrong": 12893,
+          "depthWrong": 0,
+          "contourWrong": 11,
+          "contourMatched": 5890,
+          "contourMixed": 4305,
+          "contourOther": 18
+        },
+        {
+          "pitch": 52,
+          "views": 360,
+          "interior": 46904,
+          "boundary": 9132,
+          "boundaryMatched": 6619,
+          "boundaryMixed": 2513,
+          "confirmedAliases": 0,
+          "boundaryOther": 0,
+          "painterWrong": 11712,
+          "depthWrong": 0,
+          "contourWrong": 8,
+          "contourMatched": 5294,
+          "contourMixed": 3829,
+          "contourOther": 9
+        }
+      ]
+    },
+    {
+      "id": "rover",
+      "parts": 70,
+      "rows": [
+        {
+          "pitch": -26,
+          "views": 360,
+          "interior": 75041,
+          "boundary": 17767,
+          "boundaryMatched": 12487,
+          "boundaryMixed": 5280,
+          "confirmedAliases": 0,
+          "boundaryOther": 0,
+          "painterWrong": 10982,
+          "depthWrong": 0,
+          "contourWrong": 13,
+          "contourMatched": 10130,
+          "contourMixed": 7619,
+          "contourOther": 18
+        },
+        {
+          "pitch": 14,
+          "views": 360,
+          "interior": 71929,
+          "boundary": 17796,
+          "boundaryMatched": 13047,
+          "boundaryMixed": 4749,
+          "confirmedAliases": 0,
+          "boundaryOther": 0,
+          "painterWrong": 17710,
+          "depthWrong": 0,
+          "contourWrong": 7,
+          "contourMatched": 10156,
+          "contourMixed": 7621,
+          "contourOther": 19
+        },
+        {
+          "pitch": 52,
+          "views": 360,
+          "interior": 79005,
+          "boundary": 17562,
+          "boundaryMatched": 12806,
+          "boundaryMixed": 4756,
+          "confirmedAliases": 1,
+          "boundaryOther": 0,
+          "painterWrong": 23784,
+          "depthWrong": 0,
+          "contourWrong": 16,
+          "contourMatched": 10023,
+          "contourMixed": 7509,
+          "contourOther": 30
+        }
+      ]
+    },
+    {
+      "id": "planet",
+      "parts": 108,
+      "rows": [
+        {
+          "pitch": -26,
+          "views": 360,
+          "interior": 57730,
+          "boundary": 13817,
+          "boundaryMatched": 8686,
+          "boundaryMixed": 5131,
+          "confirmedAliases": 0,
+          "boundaryOther": 0,
+          "painterWrong": 965,
+          "depthWrong": 0,
+          "contourWrong": 8,
+          "contourMatched": 7561,
+          "contourMixed": 6247,
+          "contourOther": 9
+        },
+        {
+          "pitch": 14,
+          "views": 360,
+          "interior": 51241,
+          "boundary": 12314,
+          "boundaryMatched": 7395,
+          "boundaryMixed": 4919,
+          "confirmedAliases": 0,
+          "boundaryOther": 0,
+          "painterWrong": 834,
+          "depthWrong": 0,
+          "contourWrong": 9,
+          "contourMatched": 6614,
+          "contourMixed": 5687,
+          "contourOther": 13
+        },
+        {
+          "pitch": 52,
+          "views": 360,
+          "interior": 72296,
+          "boundary": 16879,
+          "boundaryMatched": 11210,
+          "boundaryMixed": 5669,
+          "confirmedAliases": 0,
+          "boundaryOther": 0,
+          "painterWrong": 1868,
+          "depthWrong": 0,
+          "contourWrong": 29,
+          "contourMatched": 9380,
+          "contourMixed": 7469,
+          "contourOther": 30
+        }
+      ]
+    }
+  ]
+}

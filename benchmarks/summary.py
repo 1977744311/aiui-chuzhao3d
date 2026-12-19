@@ -6,7 +6,12 @@ import math
 
 
 def report(rows):
-    names = ['painter' if ch == 'A' else 'depth' for ch in 'ABBABAAB']
+    if len(rows) != 8:
+        raise ValueError('Expected eight stages')
+    pair = (rows[0]['visibility'], rows[1]['visibility'])
+    if pair not in (('painter', 'depth'), ('depth', 'contour')):
+        raise ValueError('Invalid visibility pair')
+    names = [pair[0] if ch == 'A' else pair[1] for ch in 'ABBABAAB']
     if [r['visibility'] for r in rows] != names or [r['stage'] for r in rows] != list(range(8)):
         raise ValueError('Invalid order')
     for r in rows:
@@ -23,7 +28,7 @@ def report(rows):
         return [label, len(a)*1e6/sum(a), len(b)*1e9/sum(b), b[math.ceil(.95*len(b))-1]/1e6, len(b)]
 
     out = [stats(str(i+1)+' '+r['visibility'],[r]) for i,r in enumerate(rows)]
-    for name in ['painter','depth']:
+    for name in pair:
         out.append(stats(name,[r for r in rows if r['visibility']==name]))
     return out
 
@@ -33,4 +38,4 @@ if __name__ == '__main__':
     print('Stage            App/s    Display FPS    P95 ms    Intervals')
     for label, app, display, p95, n in values:
         print(f'{label:<13} {app:8.2f} {display:14.2f} {p95:9.2f} {n:12d}')
-    print('Depth vs. painter (display FPS): {:+.2%}'.format(values[-1][2]/values[-2][2]-1))
+    print('{} vs. {} (display FPS): {:+.2%}'.format(values[-1][0],values[-2][0],values[-1][2]/values[-2][2]-1))

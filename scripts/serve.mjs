@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 
 const page = new URL('../examples/playground.html',import.meta.url)
 const server = createServer((request,response) => {
-  if (request.method !== 'GET' || request.url !== '/') {
+  if (request.method !== 'GET' || request.url.split('?')[0] !== '/') {
     response.writeHead(404).end()
     return
   }

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="840" height="472" viewBox="0 0 840 472" role="img" aria-labelledby="title desc" lang="zh-CN">
   <title id="title">Chuzhao3D 如何把一组模型画到 Canvas 2D</title>
-  <desc id="desc">模型、动作和相机进入同一场景。优先用 Wasm 计算，无法初始化或超出队列容量时整帧用 JS。计算投影、光照和可见区域后绘制曲面与贴花。默认逐像素判断遮挡，也可以只按中心深度排序。Canvas 2D 指令由应用直接提交，或交给可选的 Canvas Boost 调度。</desc>
+  <desc id="desc">模型、动作和相机进入同一场景。优先用 Wasm 计算，无法初始化或超出队列容量时整帧用 JS。计算投影、光照和可见区域后绘制曲面与贴花。默认逐像素判断遮挡，也可以选择轮廓采样或按中心深度排序。Canvas 2D 指令由应用直接提交，或交给可选的 Canvas Boost 调度。</desc>
   <defs>
     <pattern id="grid" width="28" height="28" patternUnits="userSpaceOnUse">
       <path d="M28 0H0V28" fill="none" stroke="#233449" stroke-width="1" opacity=".55"/>

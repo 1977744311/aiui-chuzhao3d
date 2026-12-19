@@ -1,5 +1,5 @@
 import { cross, dot } from './camera.js'
-import { scan } from './scan.js'
+import { scan, contour } from './scan.js'
 import { depthBytes } from './wasm-bytes.js'
 
 // Let E be the matrix of ellipsoid half axes in world space. A camera ray
@@ -36,25 +36,63 @@ export function footprint(v, e, b, o) {
 }
 
 let module
-export function createDepth(screen, wasm) {
-  const width = Math.ceil(screen.width), height = Math.ceil(screen.height)
-  if (width>16384 || height>16384 || width*height>16777216) throw new RangeError('Depth viewport too large')
-  let runs, raster, clear
+export function createDepth(screen, wasm, approximate = false, maxSurfaces = 144) {
+  const w = Math.ceil(screen.width), h = Math.ceil(screen.height)
+  if (w>16384 || h>16384 || w*h>16777216) throw new RangeError('Depth viewport too large')
+  const sx = approximate ? 5 : 1, sy = approximate ? 3 : 1
+  const width = Math.ceil(w/sx), height = Math.ceil(h/sy)
+  const count = width*height
+  const length = approximate ? count*5 : (width+1)*height
+  let runs, raster, clear, index = 0
   if (wasm) {
     if (!module) module = new WebAssembly.Module(depthBytes)
     const ex = new WebAssembly.Instance(module).exports
-    const at = ex.init(width,height)
+    const at = ex.init(width,height,approximate ? maxSurfaces : 0)
     if (!at) throw new RangeError('Cannot allocate depth buffer')
-    runs = new Int32Array(ex.memory.buffer,at,(width+1)*height)
-    raster = ex.raster
-    clear = ex.clear
+    runs = new Int32Array(ex.memory.buffer,at,length)
+    raster = approximate ? (...p) => ex.mask(index++,sx,sy,...p) : ex.raster
+    clear = () => { index=0; ex.clear() }
   } else {
-    const z = new Float64Array(width*height)
-    runs = new Int32Array((width+1)*height)
-    raster = (...p) => scan(z,runs,width,height,...p)
-    clear = () => z.fill(0)
+    const z = new Float64Array(count)
+    runs = new Int32Array(length)
+    if (approximate) {
+      const owners = new Int32Array(count), cells = new Int32Array((width+2)*(height+2))
+      let record = new Float64Array(maxSurfaces*9)
+      raster = (...p) => {
+        if (index*9 === record.length) {
+          const next = new Float64Array(record.length*2)
+          next.set(record)
+          record = next
+        }
+        return contour(z,owners,cells,record,runs,index++,width,height,sx,sy,...p)
+      }
+    } else raster = (...p) => scan(z,runs,width,height,...p)
+    clear = () => { index=0; z.fill(0) }
   }
-  function clip(ctx,n) {
+  function clipOutline(ctx,n) {
+    const stride = width*sx*4+1
+    ctx.beginPath()
+    // Reverse the outer rectangle. The blocked contours wind clockwise
+    // so the default nonzero fill rule leaves holes even on a limited Canvas.
+    ctx.moveTo(0,0)
+    ctx.lineTo(0,height*sy)
+    ctx.lineTo(width*sx,height*sy)
+    ctx.lineTo(width*sx,0)
+    ctx.closePath()
+    for (let j=0; j<n;) {
+      const start = j
+      while (j<n && runs[j]>=0) {
+        const code = runs[j], y = Math.floor(code/stride), x = code-y*stride
+        if (j === start) ctx.moveTo(x*.25,y*.25)
+        else ctx.lineTo(x*.25,y*.25)
+        j++
+      }
+      ctx.closePath()
+      j++ // loop terminator
+    }
+    ctx.clip()
+  }
+  function clipSpans(ctx,n) {
     ctx.beginPath()
     for (let j=0; j<n; ) {
       const start = runs[j++], len = runs[j++]
@@ -65,5 +103,5 @@ export function createDepth(screen, wasm) {
     }
     ctx.clip()
   }
-  return { clear, raster, clip }
+  return { clear, raster, clip: approximate ? clipOutline : clipSpans }
 }

@@ -104,6 +104,20 @@ class Timeline(unittest.TestCase):
         self.assertEqual(report(rows)[-1],['depth',20.,20.,50.,4*119])
         self.assertEqual(rows[1]['appGapsUs'],[50000]*119)
 
+    def test_contour_requires_an_explicit_pair(self):
+        events,trace = fake_run()
+        for i, (at, tag, label) in enumerate(events):
+            if tag=='START':
+                mode = 'contour' if label.endswith('depth') else 'depth'
+                events[i] = (at, tag, label.split()[0]+' '+mode)
+        with self.assertRaises(ValueError):
+            measurements(events, trace)
+        rows = measurements(events, trace, ('depth','contour'))
+        self.assertEqual(report(rows)[-1], ['contour',20.,20.,50.,4*119])
+        rows[1]['visibility'] = 'painter'
+        with self.assertRaises(ValueError):
+            report(rows)
+
     def test_missing_batch_or_changed_mode(self):
         events,trace = fake_run()
         del events[3]
@@ -113,6 +127,12 @@ class Timeline(unittest.TestCase):
         events[1] = (events[1][0],'START','0 depth')
         with self.assertRaises(ValueError):
             measurements(events,trace)
+
+    def test_done_with_missing_stages(self):
+        events,trace = fake_run()
+        for partial in [[events[0], events[-1]], events[:2]+[events[-1]]]:
+            with self.assertRaises(ValueError):
+                measurements(partial,trace)
 
     def test_reject_partial_windows(self):
         rows = measurements(*fake_run())
