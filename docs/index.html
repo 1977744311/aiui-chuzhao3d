@@ -3,7 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>云端邮差 · AIUI Chuzhao3D</title>
+  <title>AIUI Chuzhao3D ·《出招吧！》自研 3D 引擎</title>
+  <meta name="description" content="在浏览器里旋转、拆解四个原创 3D 模型，了解《出招吧！》如何在 Rokid AIUI 和 Canvas 2D 上实现建模、动画与逐像素遮挡。">
   <link rel="icon" href="data:,">
   <style>
 *{box-sizing:border-box}
@@ -14,8 +15,8 @@ header,footer,.brand,.controls,.settings,.pair,label,button,.status{display:flex
 header,footer,.controls{justify-content:space-between}
 header{height:92px}
 .brand{gap:10px}
-.brand strong{font-size:26px;letter-spacing:-1.4px;font-weight:800}
-.brand strong span{color:var(--sun)}
+.brand h1{font-size:26px;letter-spacing:-1.4px;font-weight:800}
+.brand h1 span{color:var(--sun)}
 small,footer,.status,output{font:600 12px/1.3 'SFMono-Regular',Consolas,monospace;letter-spacing:.06em}
 .brand small{padding:3px 6px;border:1px solid;border-radius:5px}
 a{color:inherit;font-weight:600;text-decoration:none}
@@ -34,7 +35,7 @@ canvas:active{cursor:grabbing}
 .caption,.status,.reset,#help{position:absolute;pointer-events:none}
 .caption{left:3%;top:6%}
 .caption small{letter-spacing:.12em}
-h1{font-size:clamp(28px,3vw,42px);letter-spacing:.02em;font-weight:850;line-height:1.25;margin-top:6px}
+.caption h2{font-size:clamp(28px,3vw,42px);letter-spacing:.02em;font-weight:850;line-height:1.25;margin-top:6px}
 .reset{top:6%;right:3%;background:#ffffff8c;border:0;height:40px;font-size:14px;pointer-events:auto;padding:0 15px}
 .reset:hover{background:white}
 .status,#help{bottom:5%;font-size:13px}
@@ -71,18 +72,18 @@ footer{border-top:1px solid var(--line);padding:18px 0 26px;color:#607082}
 @media(max-width:650px){
   header{height:70px}
   .brand{gap:6px}
-  .brand strong{font-size:21px}
+  .brand h1{font-size:21px}
   .brand svg{width:32px}
   .brand small{font-size:10px}
   a{font-size:13px}
   .stage{height:clamp(400px,53svh,520px);border-radius:18px}
   .caption{top:20px;left:20px}
   .caption small,footer,.status{font-size:10px}
-  .orbit{top:20px;right:98px;height:36px;font-size:13px;padding-inline:12px}
+  .orbit{top:20px;right:105px;height:36px;font-size:13px;padding-inline:12px}
   .settings{display:grid;grid-template-columns:1fr 1fr;column-gap:20px;row-gap:6px}
   .settings label{justify-content:space-between;border-bottom:1px solid var(--line)}
   .reset{top:20px;right:16px;height:36px;font-size:13px}
-  h1{font-size:27px;margin-top:3px}
+  .caption h2{font-size:27px;margin-top:3px}
   #help{display:none}
   .status{left:14px;right:auto;bottom:16px;gap:6px;font-size:11px}
   .scrub{left:14px;right:14px;bottom:37px;font-size:12px}
@@ -94,25 +95,148 @@ footer{border-top:1px solid var(--line);padding:18px 0 26px;color:#607082}
   .scale input{flex:1;min-width:0}
   .controls{gap:12px}
 }
-@media(max-width:390px){.caption small{display:none}.caption{top:21px;left:14px}h1{font-size:21px}.orbit{right:83px}.reset{right:10px;padding:0 11px}.brand small{display:none}label{font-size:12px}.settings select{padding-left:0}}
+@media(max-width:390px){.caption small{display:none}.caption{top:21px;left:14px}.caption h2{font-size:21px}.orbit{right:91px}.reset{right:10px;padding:0 11px}.brand small{display:none}label{font-size:12px}.settings select{padding-left:0}}
 @media(prefers-reduced-motion:reduce){*{transition:none}}
+
+/* The four miniatures use the very same geometry as the main viewport. */
+h2,figure,pre{margin:0}
+header{height:78px}
+nav{display:flex;gap:clamp(16px,3vw,38px);align-items:center;font-size:14px}
+.repo{padding:8px 16px;border:1px solid #a4b1b8;border-radius:28px}
+.stage{height:clamp(425px,55svh,682px)}
+.caption p{width:15em;margin:13px 0;line-height:1.7;font-size:14px;font-weight:500}
+.caption a{font-size:13px;pointer-events:auto;text-decoration:underline;text-underline-offset:4px}
+.stage[data-model=planet]{color:#f7f9ff;background:#0e1737}
+.stage[data-model=planet] button{background:#3a517d;color:#f7f9ff}
+.stage[data-model=planet] button:hover{background:#536998}
+.stage.mono{color:#40ff5e}
+.stage.mono button{background:#10381b;color:#40ff5e}
+.stage.mono .scrub input{accent-color:#40ff5e}
+#gallery{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:14px}
+.model{position:relative;gap:14px;height:98px;padding:0 12px 0 5px;border-radius:16px;background:transparent;border:1px solid var(--line);text-align:left;min-width:0}
+.model canvas{position:static;width:clamp(80px,8.6vw,113px);height:auto;touch-action:auto;pointer-events:none}
+.model>span{display:flex;flex-direction:column;gap:4px;white-space:nowrap}
+.model strong{font-size:17px;letter-spacing:.01em}
+.model span span{font-size:12px;color:#52697b;font-weight:500;letter-spacing:.07em}
+.model[aria-pressed=true],.model[aria-pressed=true]:hover{background:#fffefa;color:var(--navy);border-color:var(--navy);box-shadow:inset 0 0 0 1px var(--navy)}
+.model:hover{background:#f3eee2;border-color:#a7b1b5}
+.model[aria-pressed=true]:after{position:absolute;right:13px;top:12px;content:'';width:7px;height:7px;border-radius:50%;background:var(--sun)}
+.controls{padding:21px 0 30px}
+.about{border-top:1px solid var(--line);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:7.5%;padding:72px 2%;align-items:center;scroll-margin-top:10px}
+.eyebrow{letter-spacing:.1em;color:#b93e20}
+.about h2{font-size:clamp(28px,2.7vw,39px);font-weight:750;letter-spacing:-.02em;margin:9px 0 18px;line-height:1.35}
+.about p{font-size:16px;color:#425971;line-height:1.9;margin-top:12px}
+.about p code{font-size:14px;color:#123f66}
+.textlink,.links{display:flex;align-items:center;gap:19px;margin-top:25px;font-size:15px;flex-wrap:wrap}
+.textlink,.inline-link{color:#095784}
+.inline-link{text-decoration:underline;text-underline-offset:3px}
+figcaption{text-align:center;font-size:13px;letter-spacing:.03em;color:#556779;margin-top:10px}
+.comparison{position:relative;aspect-ratio:888/540;border-radius:19px;overflow:hidden;background:#d2edfb}
+.comparison canvas{pointer-events:none}
+#after{clip-path:inset(0 0 0 var(--split))}
+.comparison span{position:absolute;top:14px;left:16px;border-radius:6px;font-size:13px;font-weight:600;color:#133855}
+.comparison span+span{left:auto;right:16px}
+.divider{position:absolute;left:var(--split);height:100%;top:0;border-left:2px solid #fff;box-shadow:0 0 4px #13234139}
+.divider b{display:grid;place-items:center;background:#fff;line-height:1;position:absolute;top:50%;transform:translate(-53%,-50%);border-radius:40px;width:34px;height:34px;font-size:18px;box-shadow:0 2px 7px #13234135}
+#wipe{width:100%;height:100%;position:absolute;inset:0;opacity:0;margin:0;cursor:ew-resize;touch-action:pan-y}
+.comparison:focus-within{outline:3px solid #ee693e;outline-offset:3px}
+.primary{background:var(--navy);color:white;padding:11px 22px;border-radius:24px}
+.snippet{padding:22px 30px;border-radius:18px;background:#102942;color:#f4f9ff}
+.snippet div{display:flex;align-items:center;justify-content:space-between;color:#a2cbe0}
+.snippet button{font-size:13px;height:32px;padding-inline:14px;border-color:#65839b;color:white}
+.snippet button:hover{background:#25476e}
+.snippet pre{margin:12px 0 6px;overflow:auto;line-height:1.55}
+.snippet code{font:14px/1.55 'SFMono-Regular',Menlo,Consolas,monospace}
+.snippet i,.snippet b,.snippet em{font-style:normal;font-weight:500}
+.snippet i{color:#91e2c7}.snippet b{color:#ffc07a}.snippet em{color:#8ed7ff}
+footer{gap:24px;padding:25px 0 32px}
+footer a:first-of-type{margin-left:auto}
+@media(max-width:1020px) {
+  .caption p{width:11em;font-size:13px}
+  .model{height:83px;gap:6px}
+  .model strong{font-size:15px}
+  .about{gap:5%;padding:50px 0}
+}
+@media(max-width:850px){
+  .caption p{display:none}
+  .caption a{display:inline-block;margin-top:8px}
+  #gallery{gap:8px}
+  .model{flex-direction:column;gap:0;height:96px;padding:0 3px 6px;text-align:center}
+  .model span span{display:none}
+  .model[aria-pressed=true]:after{right:8px;top:8px;width:6px;height:6px}
+  .about{grid-template-columns:minmax(0,1fr);gap:26px;padding:42px 3%}
+  .about p{font-size:15px}
+  .snippet{padding:20px}
+}
+@media(max-width:650px){
+  header{height:64px}
+  .brand small{display:none}
+  .brand h1{font-size:20px}
+  nav{gap:14px}
+  nav a{font-size:13px}
+  .repo{padding:0;border:0}
+  nav a[href="#start"]{display:none}
+  .stage{height:clamp(366px,50svh,498px)}
+  .caption h2{font-size:24px;line-height:1.2}
+  .caption a{font-size:12px;margin-top:5px}
+  .caption small{font-size:9px}
+  #gallery{gap:6px;margin-top:10px}
+  .model{height:83px;border-radius:11px}
+  .model canvas{width:min(77px,18vw)}
+  .model strong{font-size:13px;font-weight:650}
+  .controls{padding:14px 0 22px}
+  footer{flex-wrap:wrap;gap:10px}
+  footer a{font-size:11px}
+  .snippet code{font-size:12px}
+  .textlink,.links{font-size:14px;gap:14px}
+  .primary{padding:10px 16px}
+}
+@media(max-width:390px) {
+  .caption h2{font-size:20px}
+  .model strong{font-size:12px;letter-spacing:0}
+  .model{height:74px}
+}
+@media(max-width:355px){
+  .model strong{font-size:10.5px}
+  .brand h1{font-size:17px}
+  .brand svg{width:27px}
+  .orbit,.reset{font-size:11px}
+  .caption h2{font-size:18px}
+  .about h2{font-size:24px}
+  nav{gap:9px}
+}
+
+@media(max-width:650px){
+  #help{display:block;right:14px;bottom:15px;font-size:0}
+  #help::after{content:'拖动旋转';font-size:11px}
+  .caption a{padding:4px 0}
+}
 </style>
 </head>
 <body>
-<main>
+<main id="top">
   <header>
     <div class="brand">
       <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2">
         <circle cx="20" cy="20" r="17"/><ellipse cx="20" cy="20" rx="8" ry="17" transform="rotate(32 20 20)"/><ellipse cx="20" cy="20" rx="17" ry="7" transform="rotate(32 20 20)"/>
         <circle cx="36" cy="12" r="4" fill="#ff5a2d" stroke="none"/>
       </svg>
-      <strong>Chuzhao<span>3D</span></strong><small>AIUI</small>
+      <h1>Chuzhao<span>3D</span></h1><small>AIUI</small>
     </div>
-    <a href="https://github.com/1977744311/aiui-chuzhao3d" target="_blank" rel="noopener noreferrer">查看源码 <span aria-hidden="true">↗</span></a>
+    <nav aria-label="首页导航">
+      <a href="#engine">引擎介绍</a>
+      <a href="#start">快速接入</a>
+      <a class="repo" href="https://github.com/1977744311/aiui-chuzhao3d" target="_blank" rel="noopener noreferrer">GitHub <span aria-hidden="true">↗</span></a>
+    </nav>
   </header>
-  <section class="stage" aria-labelledby="title">
+  <section class="stage" id="showcase" aria-labelledby="title">
     <canvas id="view" tabindex="0" aria-label="云端邮差三维模型，拖动或用方向键旋转，空格切换播放"></canvas>
-    <div class="caption"><small>01 &nbsp; / &nbsp; CLOUD POST</small><h1 id="title">云端邮差</h1></div>
+    <div class="caption" aria-live="polite">
+      <small id="edition">01 / CLOUD POST</small>
+      <h2 id="title">云端邮差</h2>
+      <p id="description"></p>
+      <a id="source" href="https://github.com/1977744311/aiui-chuzhao3d/blob/main/examples/aiui/models/flight.js" target="_blank" rel="noopener noreferrer">模型源码 ↗</a>
+    </div>
     <button class="orbit" id="orbit" aria-pressed="false">环绕一周</button>
     <button class="reset" id="reset" title="重置镜头">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4v6h6M3.8 10a8.5 8.5 0 1 1 1 7"/></svg>复位
@@ -121,6 +245,7 @@ footer{border-top:1px solid var(--line);padding:18px 0 26px;color:#607082}
     <label class="scrub"><span>方位</span><input type="range" id="yaw" min="-180" max="180" step="1" value="-43" aria-label="方位角"><output id="heading" for="yaw">-43°</output></label>
     <p id="help">拖动旋转 · 滚轮缩放</p>
   </section>
+  <div id="gallery" role="group" aria-label="选择模型"></div>
   <section class="controls" aria-label="查看选项">
     <div class="pair">
       <button class="play" id="play">暂停</button>
@@ -134,7 +259,59 @@ footer{border-top:1px solid var(--line);padding:18px 0 26px;color:#607082}
     </div>
     <label class="scale">缩放 <input id="zoom" type="range" min="65" max="160" step="1" value="100" aria-label="缩放比例"><output id="ratio" for="zoom">100%</output></label>
   </section>
-  <footer><span>《出招吧！》自研 3D 引擎</span><span>CANVAS 2D &nbsp; / &nbsp; MIT</span></footer>
+  <section class="about" id="engine" aria-labelledby="intro">
+    <article>
+      <small class="eyebrow">01 &nbsp; / &nbsp; THE ENGINE</small>
+      <h2 id="intro">用 Canvas 2D 画出立体感</h2>
+      <p>Chuzhao3D 源自 Rokid 眼镜游戏《出招吧！》。它用椭球拼出模型，给各组部件设置转轴，再把相机看到的轮廓和光照画到普通 2D 画布上。</p>
+      <p>试着从机翼下方看飞机。只按部件中心排序时，机翼上面的圆标会露出来。逐像素模式会沿视线计算最先碰到的表面，挡住背面的细节。</p>
+      <a class="textlink" href="https://github.com/1977744311/aiui-chuzhao3d/blob/main/docs/validation.md" target="_blank" rel="noopener noreferrer">看 1,080 个视角的验证数据 ↗</a>
+    </article>
+    <figure>
+      <div class="comparison" id="comparison">
+        <canvas id="before" width="888" height="540" aria-label="按中心排序的机翼仰视图"></canvas>
+        <canvas id="after" width="888" height="540" aria-label="逐像素遮挡的机翼仰视图"></canvas>
+        <span>中心排序</span><span>逐像素</span>
+        <div class="divider" aria-hidden="true"><b>↔</b></div>
+        <input id="wipe" type="range" min="0" max="100" value="47" aria-label="左右拖动比较两种遮挡方式">
+      </div>
+      <figcaption>左右拖动对比 · 同一架飞机，同一机位</figcaption>
+    </figure>
+  </section>
+  <section class="about start" id="start" aria-labelledby="use">
+    <article>
+      <small class="eyebrow">02 &nbsp; / &nbsp; GET STARTED</small>
+      <h2 id="use">一个文件，画出第一帧</h2>
+      <p>把 <code>chuzhao3d.js</code> 放进项目，传入画布的 2D 上下文就能开始。优先用 Wasm 计算，运行环境不支持时自动切换到 JavaScript。</p>
+      <p>在眼镜上做连续动画，可以让 <a class="inline-link" href="https://github.com/1977744311/aiui-canvas-boost" target="_blank" rel="noopener noreferrer">Canvas Boost</a> 负责双缓冲和提交。SDK 可独立运行，无需联网。</p>
+      <div class="links">
+        <a class="primary" href="https://github.com/1977744311/aiui-chuzhao3d/archive/refs/heads/main.zip">下载源码 ↓</a>
+        <a href="https://github.com/1977744311/aiui-chuzhao3d/blob/main/skills/aiui-chuzhao3d/references/api.md" target="_blank" rel="noopener noreferrer">API 文档 ↗</a>
+        <a href="https://github.com/1977744311/aiui-chuzhao3d/tree/main/skills/aiui-chuzhao3d" target="_blank" rel="noopener noreferrer">Skill ↗</a>
+      </div>
+    </article>
+    <div class="snippet">
+      <div><small>JAVASCRIPT</small><button id="copy" aria-live="polite">复制代码</button></div>
+      <pre tabindex="0"><code id="sample"><em>import</em> { createScene, createModel }
+  <em>from</em> <i>'./chuzhao3d.js'</i>
+
+<em>const</em> scene = createScene()
+<em>const</em> model = createModel()
+model.ellipsoid({
+  radii: [<b>72</b>, <b>48</b>, <b>36</b>],
+  color: <i>'#ff753d'</i>
+})
+
+<em>export function</em> draw(ctx) {
+  scene.draw(ctx, { yaw: <b>35</b> }, [model])
+}</code></pre>
+    </div>
+  </section>
+  <footer>
+    <span>AIUI Chuzhao3D · MIT · Steven</span>
+    <a href="https://github.com/1977744311/aiui-chuzhao3d/raw/main/examples/playground.html">离线版 ↓</a>
+    <a href="#top">回到顶部 ↑</a>
+  </footer>
   <noscript>请启用 JavaScript 查看模型。</noscript>
 </main>
 <script>
@@ -1299,6 +1476,331 @@ footer{border-top:1px solid var(--line);padding:18px 0 26px;color:#607082}
     return { draw, models };
   }
 
+  // examples/models/kit.js
+  function studio(mono) {
+    const models = [];
+    const group = () => {
+      const m = createModel();
+      models.push(m);
+      return m;
+    };
+    const green = (value) => "#" + [64, 255, 94].map((c) => Math.round(c * Math.min(1, value)).toString(16).padStart(2, "0")).join("");
+    const color = (hex2, value) => mono ? green(value) : hex2;
+    function enamel(light, base, dark, rim, k, edge = dark, weight = 1.15) {
+      return material({
+        tones: mono ? [green(k + 0.17), green(k), green(0.38 * k), green(0.81 * k)] : [light, base, dark, rim],
+        edge: color(edge, k + 0.22),
+        lineWidth: weight,
+        shine: color("#fffbed", 0.98)
+      });
+    }
+    const ice = enamel("#ffffff", "#ebf4f6", "#829bbf", "#c3eeff", 0.75, "#6c88ae");
+    const cream = enamel("#ffffff", "#fff0cf", "#db9961", "#ffe9bc", 0.8, "#d28050");
+    const gold = enamel("#fff6a9", "#ffbd31", "#ce5122", "#ffb543", 0.65, "#d36623");
+    const navy = enamel("#456084", "#1b2c4d", "#08152b", "#67748e", 0.15, "#102449");
+    const blue = enamel("#91fff3", "#0db5c5", "#125188", "#73e5ff", 0.43, "#1b5c80");
+    const ruby = enamel("#ffbc71", "#ff5739", "#ae172f", "#ff9270", 0.55, "#b33223");
+    function ball(m, center, radii, mat, style = {}) {
+      return m.ellipsoid({ center, radii, material: mat, ...style });
+    }
+    function bar(m, from, to, radius, mat) {
+      return m.segment({ from, to, radius, material: mat });
+    }
+    return { models, group, ball, bar, enamel, color, ice, cream, gold, navy, blue, ruby };
+  }
+  var tau = 2 * Math.PI;
+  function dot2(c, x, y, rx, ry, fill) {
+    c.beginPath();
+    c.ellipse(x, y, rx, ry, 0, 0, tau);
+    c.fillStyle = fill;
+    c.fill();
+  }
+
+  // examples/models/fox.js
+  function createFox(mono = false) {
+    const { models, group, ball, bar, enamel, color, cream, gold } = studio(mono);
+    const orange = enamel("#ffda84", "#ff832d", "#bb3022", "#ff7d34", 0.58, "#bf4820");
+    const bark = enamel("#bc7657", "#613741", "#291836", "#824645", 0.2, "#512b38");
+    const pink = enamel("#ffe8ae", "#ffa58c", "#e5504e", "#ffd58c", 0.41, "#ca4c44");
+    const scarf = enamel("#9ef5c0", "#23ae88", "#0c4960", "#4eded1", 0.34, "#145763");
+    const black = color("#301a2b", 0.01), white = color("#fffdeb", 1);
+    const torso = group(), head = group(), feet = group(), tail = group(), collar = group();
+    let blink = 1;
+    const eye = (c) => {
+      dot2(c, 0, 0, 8.5, 11.5 * blink, black);
+      if (blink > 0.6) {
+        dot2(c, 0, 3, 5, 5, color("#9a4941", 0.36));
+        dot2(c, -2, -4, 3, 3, white);
+        dot2(c, 3, 4.5, 1.1, 1.1, white);
+      }
+    };
+    function face(s) {
+      for (const side of [-1, 1]) {
+        s.decal(side * 26, 6, eye);
+        s.decal(side * 30, 25, (c) => dot2(c, 0, 0, 6, 2.8, white));
+        s.decal(side * 45, -10, (c) => dot2(c, 0, 0, 7, 3.5, color("#e95138", 0.23)));
+      }
+    }
+    ball(head, [0, 0, 0], [57, 48, 46], orange, { surface: face });
+    for (const d of [-1, 1]) {
+      ball(head, [d * 34, 37, 1], [20, 33, 14], bark, { tilt: 23 * d });
+      ball(head, [d * 32, 35, -2], [19, 30, 14], orange, { tilt: 23 * d });
+      ball(head, [d * 35, 41, -9], [11, 18, 8], pink, { tilt: 25 * d });
+      ball(head, [d * 36, -15, -14], [26, 16, 20], cream, { tilt: -13 * d });
+      ball(head, [d * 16, -18, -33], [23, 16, 18], cream, { tilt: 6 * d });
+      ball(torso, [d * 33, -33, -20], [14, 27, 15], orange, { tilt: -16 * d });
+      ball(torso, [d * 39, -51, -27], [13, 14, 14], bark);
+      ball(feet, [d * 24, -82, -9], [21, 13, 27], bark);
+      for (let n = -1; n <= 1; n++) ball(feet, [d * 24 + n * 8, -85, -32], [4, 3, 5], cream);
+      ball(torso, [d * 28, -62, 2], [21, 22, 25], orange);
+    }
+    ball(head, [0, -12, -49], [9.4, 6.4, 7.5], bark);
+    ball(head, [0, -22, -45], [5, 4, 6], pink);
+    ball(torso, [0, -40, 0], [43, 49, 39], orange, { breathe: true });
+    ball(torso, [0, -43, -24], [32, 37, 22], cream, { breathe: true });
+    ball(collar, [0, -1, 0], [49, 12, 45], scarf);
+    ball(collar, [0, -8, 0], [46, 9, 45], scarf, { tilt: -10 });
+    ball(collar, [0, -11, -45], [12, 13, 10], gold, { surface: (s) => {
+      s.stroke([[-30, -18], [0, -22], [30, -18]], { color: black, width: 1.4 });
+    } });
+    bar(collar, [-28, -5, -12], [-71, -37, 10], 12, scarf);
+    bar(collar, [-33, -7, 0], [-79, -17, 10], 10, scarf);
+    bar(tail, [-12, -5, -7], [52, 1, 32], 20, orange);
+    ball(tail, [54, 15, 26], [29, 41, 26], orange, { tilt: 39 });
+    ball(tail, [71, 38, 27], [31, 40, 28], orange, { tilt: 13 });
+    ball(tail, [73, 58, 26], [29, 31, 26], cream, { tilt: -6 });
+    ball(tail, [67, 71, 25], [21, 31, 21], cream, { tilt: -23 });
+    ball(tail, [57, 86, 24], [10, 21, 12], cream, { tilt: -46 });
+    const track = [[0, 1], [2.5, 1], [2.59, 0.1], [2.71, 1], [4, 1]];
+    function draw(ctx2, scene2, { time: time2 = 0, yaw: yaw2 = -23, pitch: pitch2 = 7, roll = 0, zoom: zoom2 = 1, spread: spread2 = 0, quality = "gloss" } = {}) {
+      const t = time2 * tau / 4, k = spread2, rise = Math.sin(2 * t);
+      blink = sampleTrack(track, time2, true);
+      head.setPose({ position: [0, 43 + rise * 1.3 + k * 65, -6], lean: 5 * Math.sin(t), yaw: 9 * Math.sin(t) });
+      torso.setPose({ breath: 1 + 0.01 * rise, position: [0, -k * 17, 0] });
+      collar.setPose({ position: [0, 12 + rise + 19 * k, -6 - 46 * k] });
+      feet.setPose({ position: [0, -k * 54, 0] });
+      tail.setPose({ position: [16 + 58 * k, -66 - 8 * k, 15 + 18 * k], yaw: 14 * Math.sin(2 * t), lean: -7 - 7 * Math.cos(2 * t) });
+      return scene2.draw(ctx2, { target: [12, 10, 0], yaw: yaw2, pitch: pitch2, roll, zoom: zoom2 / (1 + 0.54 * k), distance: 610 }, models, quality);
+    }
+    return { models, draw };
+  }
+
+  // examples/models/rover.js
+  function createRover(mono = false) {
+    const { models, group, ball, bar, enamel, color, ice, gold, navy, ruby, blue } = studio(mono);
+    const visor = enamel("#3f7395", "#102947", "#060f25", "#306680", 0.11, "#182c58");
+    const rubber = enamel("#7a8098", "#303a56", "#0d1432", "#576785", 0.2, "#1f2841");
+    const lens = enamel("#b7fffd", "#47f0e6", "#1f94ba", "#6bffff", 0.78, "#99ffff");
+    const bright = color("#a1ffff", 1), dark = color("#0c2038", 0.08);
+    const chassis = group(), neck = group(), scanner = group(), mast = group(), arms = group();
+    const bogies = [group(), group()];
+    const wheels = [];
+    ball(chassis, [0, -19, 0], [67, 25, 70], navy);
+    ball(chassis, [0, -8, 0], [70, 22, 71], ice);
+    ball(chassis, [0, -2, -3], [60, 17, 64], gold);
+    ball(chassis, [0, -19, -60], [45, 13, 16], navy);
+    for (const d of [-1, 1]) {
+      ball(chassis, [d * 28, -17, -70], [8, 7, 8], lens);
+      ball(chassis, [d * 27, -17, 67], [8, 6, 7], ruby);
+      bar(chassis, [d * 42, -22, -36], [d * 42, -22, 36], 9, blue);
+    }
+    ball(neck, [0, 7, 0], [33, 10, 34], blue);
+    ball(neck, [0, 14, 0], [26, 11, 27], navy);
+    bar(neck, [0, 8, 0], [0, 59, 0], 20, ice);
+    ball(neck, [0, 37, 0], [25, 10, 26], gold);
+    ball(scanner, [0, 0, 0], [56, 35, 33], ice);
+    ball(scanner, [0, 0, -15], [50, 29, 27], navy);
+    ball(scanner, [0, 0, -21], [47, 26, 24], visor, {
+      surface: (s) => s.decal(0, -14, (c) => {
+        c.lineWidth = 1.8;
+        c.lineCap = "round";
+        c.strokeStyle = bright;
+        c.beginPath();
+        c.moveTo(-5, 0);
+        c.quadraticCurveTo(0, 3, 5, 0);
+        c.stroke();
+      })
+    });
+    for (const d of [-1, 1]) {
+      ball(scanner, [d * 20, 4, -42], [5.8, 10, 4], lens);
+      ball(scanner, [d * 53, 0, 0], [10, 17, 17], gold);
+      ball(scanner, [d * 58, 0, 0], [7, 11, 11], blue);
+      ball(scanner, [d * 59, 1, 0], [7, 5, 5], navy);
+      bar(arms, [d * 44, -7, -23], [d * 78, 17, -39], 7, navy);
+      ball(arms, [d * 77, 16, -37], [11, 11, 11], gold);
+      bar(arms, [d * 77, 19, -38], [d * 83, 6, -70], 7, ice);
+      ball(arms, [d * 82, 7, -69], [9, 9, 9], blue);
+      for (const k of [-1, 1]) {
+        bar(arms, [d * 82, 7, -69], [d * 82, 7 + k * 10, -80], 4, navy);
+        bar(arms, [d * 82, 7 + k * 10, -79], [d * 82, 7 + k * 6, -91], 3.1, gold);
+      }
+    }
+    bar(mast, [20, 0, 39], [32, 93, 47], 3.6, navy);
+    ball(mast, [32, 95, 47], [9, 9, 9], ruby);
+    bar(mast, [-22, 2, 39], [-27, 53, 56], 4, blue);
+    ball(mast, [-27, 56, 56], [16, 6, 16], ice, { splay: -20 });
+    ball(mast, [-27, 60, 52], [6, 6, 6], gold);
+    let spin = 0;
+    for (let i = 0; i < 2; i++) {
+      const d = 2 * i - 1, chassisSide = bogies[i];
+      const hub = (s) => s.decal(d * 90, 0, (c) => {
+        dot2(c, 0, 0, 5.6, 5.6, dark);
+        for (let n = 0; n < 4; n++) {
+          const a = spin * d + n * tau / 4;
+          dot2(c, 8 * Math.cos(a), 8 * Math.sin(a), 1.6, 1.6, dark);
+        }
+      });
+      for (let j = -1; j <= 1; j++) {
+        const z = 49 * j;
+        bar(chassisSide, [d * 31, -13, z * 0.66], [d * 63, -46, z], 6, navy);
+        const tire = ball(chassisSide, [d * 65, -45, z], [14, 23, 23], rubber);
+        const rim = ball(chassisSide, [d * 74, -45, z], [8, 17, 17], ice);
+        const cap = ball(chassisSide, [d * 80, -45, z], [5.6, 12, 12], gold, { surface: hub });
+        wheels.push({ d, j, z, tire, rim, cap });
+      }
+    }
+    function draw(ctx2, scene2, { time: time2 = 0, yaw: yaw2 = -36, pitch: pitch2 = 14, roll = 0, zoom: zoom2 = 1, spread: spread2 = 0, quality = "gloss" } = {}) {
+      const t = time2 * tau / 5, k = spread2;
+      const bob = 2 * Math.sin(3 * t);
+      spin = time2 * 2.6;
+      for (const { d, j, z, tire, rim, cap } of wheels) {
+        const y = -45 + 3 * Math.sin(3 * t + j * 1.6 + d * 0.28);
+        tire.move([d * 65, y, z]);
+        rim.move([d * 74, y, z]);
+        cap.move([d * 80, y, z]);
+      }
+      chassis.setPose({ position: [0, bob, 0], lean: 2 * Math.sin(t) });
+      neck.setPose({ position: [0, bob + 15 * k, 0] });
+      scanner.setPose({ position: [0, 63 + bob + 47 * k, -6], yaw: 17 * Math.sin(t), lean: 3 * Math.sin(2 * t) });
+      mast.setPose({ position: [0, bob + 15 * k, 62 * k] });
+      arms.setPose({ position: [0, bob + 8 * k, -56 * k], spin: 3 * Math.sin(2 * t) });
+      for (let i = 0; i < 2; i++) bogies[i].setPose({ position: [(i * 2 - 1) * 36 * k, -32 * k, 0] });
+      return scene2.draw(ctx2, { target: [0, 13, 0], yaw: yaw2, pitch: pitch2, roll, distance: 680, zoom: 1.16 * zoom2 / (1 + 0.43 * k) }, models, quality);
+    }
+    return { models, draw };
+  }
+
+  // examples/models/planet.js
+  function createPlanet(mono = false) {
+    const { models, group, ball, bar, enamel, ice, blue, gold, ruby, cream, color } = studio(mono);
+    const gas = enamel("#fff2b4", "#ffaf63", "#ae415d", "#ffc48b", 0.6, "#ffcf91", 1.7);
+    const rock = enamel("#dfe2fe", "#adb9f3", "#525296", "#c6cdfb", 0.46, "#d8dbff");
+    const rim = enamel("#befcf9", "#5be3e2", "#1474a2", "#8cdcea", 0.75, "#6cdef1", 0.6);
+    const band = enamel("#fffadd", "#ffdcaa", "#eb8a38", "#fff08e", 0.78, "#ffc277", 0.55);
+    const globe = group(), inner = group(), outer = group();
+    const moon = group(), comet = group(), probe = group();
+    const swing = Array.from({ length: 97 }, (_, i) => {
+      const a = i * 360 / 96 - 180;
+      return [a, -13 + 4 * Math.sin(a * tau / 90)];
+    });
+    ball(globe, [0, 0, 0], [70, 64, 70], gas, { surface: (s) => {
+      s.band(41, { width: 3, color: color("#ffedbe", 0.85), steps: 88 });
+      s.band(30, { width: 10, color: color("#ffce79", 0.72), steps: 88 });
+      s.band(21, { width: 2, color: color("#fff5d3", 0.97), steps: 80 });
+      s.band(1, { width: 8, color: color("#dd6461", 0.27), steps: 88 });
+      s.stroke(swing, { color: color("#ffdf98", 0.67), width: 4.5 });
+      s.band(-38, { color: color("#ec9764", 0.31), width: 7, steps: 72 });
+      s.decal(-33, 5, (c) => {
+        dot2(c, 0, 0, 16, 7.5, color("#ffd796", 0.84));
+        dot2(c, 0, 0, 12, 5, color("#d3504b", 0.32));
+        dot2(c, 1, -1, 7, 2.3, color("#f88850", 0.51));
+      });
+    } });
+    const at = (r, a) => [r * Math.cos(a), 0, r * Math.sin(a)];
+    for (let i = 0; i < 48; i++) {
+      const a = i * tau / 48;
+      bar(inner, at(105, a - 0.105), at(105, a + 0.105), 7.2, i % 6 === 0 ? cream : band);
+    }
+    for (let i = 0; i < 44; i++) {
+      const a = i * tau / 44;
+      bar(outer, at(125, a - 0.091), at(125, a + 0.091), 3.1, i % 4 === 0 ? ice : rim);
+    }
+    function craters(s) {
+      for (const [a, e, r] of [[-30, 22, 4], [18, 7, 2.5], [40, -30, 3.2], [110, 15, 5], [-123, 32, 3.7], [172, -29, 4]]) {
+        s.decal(a, e, (c) => {
+          dot2(c, 0, 0, r, r, color("#737bb1", 0.22));
+          dot2(c, 0.6, 0.6, r * 0.79, r * 0.77, color("#b7bbf0", 0.46));
+        });
+      }
+    }
+    ball(moon, [0, 0, 0], [19, 19, 19], rock, { surface: craters });
+    ball(comet, [0, 0, 0], [9, 9, 9], ruby);
+    bar(comet, [2, -1, 2], [28, 15, 15], 4.5, gold);
+    bar(comet, [0, -2, 1], [19, 2, 16], 2.7, cream);
+    ball(probe, [0, 0, 0], [9.4, 11, 9], ice);
+    ball(probe, [0, 1, -6], [6, 6, 6], blue);
+    ball(probe, [0, 10, 0], [4, 5, 4], ruby);
+    for (const side of [-1, 1]) {
+      bar(probe, [0, 0, 0], [side * 32, 0, 0], 1.6, band);
+      for (let j = 0; j < 3; j++) ball(probe, [side * (14 + 7 * j), 0, 0], [4, 7, 2.6], blue);
+    }
+    function draw(ctx2, scene2, { time: time2 = 0, yaw: yaw2 = -18, pitch: pitch2 = 16, roll = 0, zoom: zoom2 = 1, spread: spread2 = 0, quality = "gloss" } = {}) {
+      const t = time2 * tau / 20, k = spread2;
+      globe.setPose({ lean: -15, yaw: time2 * 12 });
+      inner.setPose({ lean: -15, yaw: time2 * 6, shift: [0, -35 * k], scale: 1 + 0.1 * k });
+      outer.setPose({ lean: -15, yaw: -time2 * 9, shift: [0, -62 * k], scale: 1 + 0.14 * k });
+      const a = t - 2.13;
+      moon.setPose({ position: [137 * Math.cos(a), 55 + 9 * Math.sin(2 * t) + 38 * k, 130 * Math.sin(a)], yaw: time2 * 28 });
+      comet.setPose({ position: [-120 * Math.cos(1.46 * t), -54 + 10 * Math.sin(t) - 50 * k, 110 * Math.sin(t + 0.24)] });
+      probe.setPose({
+        position: [130 * Math.cos(-t + 0.28), 48 + 12 * Math.cos(t) + 51 * k, 124 * Math.sin(-t + 0.28)],
+        lean: -24 + 8 * Math.sin(t * 3),
+        yaw: time2 * 16
+      });
+      return scene2.draw(ctx2, { target: [0, 0, 0], yaw: yaw2, pitch: pitch2, roll, zoom: zoom2 / (1 + 0.32 * k), distance: 720 }, models, quality);
+    }
+    return { models, draw };
+  }
+
+  // examples/web/catalog.js
+  var exhibits = [
+    {
+      id: "plane",
+      title: "云端邮差",
+      english: "Cloud Post",
+      label: "部件装配",
+      yaw: -43,
+      pitch: 14,
+      create: createFlight,
+      source: "examples/aiui/models/flight.js",
+      caption: "拆开机翼和螺旋桨，看看 7 组部件怎样拼成一架飞机。"
+    },
+    {
+      id: "fox",
+      title: "松林小狐",
+      english: "Pine Fox",
+      label: "角色动作",
+      yaw: -23,
+      pitch: 7,
+      create: createFox,
+      source: "examples/models/fox.js",
+      caption: "眨眼来自关键帧。耳朵跟着头摆动，尾巴绕着髋部轻轻摇晃。"
+    },
+    {
+      id: "rover",
+      title: "月面巡游车",
+      english: "Lunar Rover",
+      label: "机械联动",
+      yaw: -36,
+      pitch: 14,
+      create: createRover,
+      source: "examples/models/rover.js",
+      caption: "六个轮子依次起伏。镜头、机械臂和车身都有自己的转轴。"
+    },
+    {
+      id: "planet",
+      title: "星环观测站",
+      english: "Ring Station",
+      label: "曲面遮挡",
+      yaw: -18,
+      pitch: 16,
+      create: createPlanet,
+      source: "examples/models/planet.js",
+      caption: "两道星环穿过行星前后。转到侧面，看哪些部分会被挡住。"
+    }
+  ];
+  var repository = "https://github.com/1977744311/aiui-chuzhao3d";
+
   // examples/web/sky.js
   function sky(ctx2, w, h, mono = false) {
     ctx2.save();
@@ -1347,12 +1849,125 @@ footer{border-top:1px solid var(--line);padding:18px 0 26px;color:#607082}
     }
     ctx2.restore();
   }
+  function ellipse2(c, x, y, w, h, tint, rotation = 0) {
+    c.fillStyle = tint;
+    c.beginPath();
+    c.ellipse(x, y, w, h, rotation, 0, Math.PI * 2);
+    c.fill();
+  }
+  function wash(c, w, h, a, b) {
+    const g = c.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, a);
+    g.addColorStop(1, b);
+    c.fillStyle = g;
+    c.fillRect(0, 0, w, h);
+  }
+  function stars(c, w, h, count) {
+    for (let i = 1; i <= count; i++) {
+      const x = w * (0.5 + 0.496 * Math.sin(i * 5.61)), y = h * (0.5 + 0.49 * Math.sin(i * 7.379));
+      const r = h * (i % 9 === 0 ? 3e-3 : 17e-4);
+      c.globalAlpha = 0.34 + 0.3 * Math.sin(i * 3.79) + 0.25;
+      ellipse2(c, x, y, r, r, "#fffef1");
+      if (i % 9 === 0) {
+        ellipse2(c, x, y, r * 0.48, r * 3.6, "#fffef1");
+        ellipse2(c, x, y, r * 3.6, r * 0.48, "#fffef1");
+      }
+    }
+    c.globalAlpha = 1;
+  }
+  function hills(c, w, h, y, amplitude, shade, phase) {
+    c.beginPath();
+    c.moveTo(0, h);
+    for (let i = 0; i <= 64; i++) {
+      const t = i / 64;
+      const yy = y + amplitude * (0.55 * Math.sin(9 * t + phase) + 0.27 * Math.sin(22 * t + phase) + 0.11 * Math.cos(47 * t));
+      c.lineTo(w * t, h * yy);
+    }
+    c.lineTo(w, h);
+    c.closePath();
+    c.fillStyle = shade;
+    c.fill();
+  }
+  function pine(c, x, y, h, color) {
+    c.fillStyle = color;
+    c.beginPath();
+    for (let i = 0; i < 3; i++) {
+      const b = y - (2 - i) * h * 0.25, r = h * (0.13 + 0.05 * i);
+      c.moveTo(x - r, b);
+      c.lineTo(x, b - h * 0.52);
+      c.lineTo(x + r, b);
+      c.closePath();
+    }
+    c.fill();
+  }
+  function forest(c, w, h) {
+    wash(c, w, h, "#ffcf91", "#fff5d7");
+    const radius = Math.min(w, h) * 0.136;
+    ellipse2(c, 0.79 * w, 0.33 * h, radius, radius, "#ffedbf");
+    hills(c, w, h, 0.67, 0.13, "#ffd195", 0.78);
+    for (let i = 0; i < 27; i++) {
+      const x = i * w / 26;
+      const k = 0.1 + 0.09 * Math.sin(i * 23.2);
+      pine(c, x, 0.8 * h, h * (0.18 + k), "#f7bc7e");
+    }
+    hills(c, w, h, 0.745, 0.08, "#f7bc7e", -1.3);
+    hills(c, w, h, 0.84, 0.07, "#ffe4b4", -0.5);
+    for (const [x, y, size] of [[0.08, 0.88, 0.27], [0.17, 0.81, 0.14], [0.945, 0.86, 0.32], [0.895, 0.855, 0.22]]) {
+      pine(c, w * x, h * y, h * size, "#cf8c5a");
+    }
+    hills(c, w, h, 0.86, 0.055, "#ffe7bd", 0.8);
+  }
+  function lunar(c, w, h) {
+    wash(c, w, h, "#8dbcea", "#ecdcf5");
+    stars(c, w, h, 75);
+    const x = 0.802 * w, y = 0.302 * h, r = Math.min(w, h) * 0.115;
+    ellipse2(c, x, y, r, r, "#e8e8ff");
+    ellipse2(c, x + 0.18 * r, y + 0.19 * r, r * 0.8, r * 0.8, "#ccd3f6");
+    ellipse2(c, x - 0.43 * r, y - 0.28 * r, r * 0.18, r * 0.14, "#ced1ef");
+    hills(c, w, h, 0.69, 0.16, "#adbfe4", -0.82);
+    hills(c, w, h, 0.78, 0.125, "#859ac8", 2.65);
+    hills(c, w, h, 0.795, 0.045, "#d6e0f7", -1);
+    for (const [px, py, k] of [[0.78, 0.86, 0.044], [0.125, 0.835, 0.077], [0.89, 0.79, 0.031], [0.065, 0.79, 0.025]]) {
+      ellipse2(c, w * px, h * py, w * k, h * k * 0.39, "#b1c2e5");
+      ellipse2(c, w * px, h * (py + 0.012), w * k * 0.86, h * k * 0.26, "#c5d2ed");
+    }
+  }
+  function space(c, w, h) {
+    const g = c.createRadialGradient(w * 0.49, h * 0.48, 0, w * 0.5, h * 0.5, Math.max(w, h) * 0.58);
+    g.addColorStop(0, "#334685");
+    g.addColorStop(0.62, "#182957");
+    g.addColorStop(1, "#0c1733");
+    c.fillStyle = g;
+    c.fillRect(0, 0, w, h);
+    stars(c, w, h, 160);
+    c.strokeStyle = "rgba(171,206,255,.25)";
+    c.lineWidth = Math.max(0.7, h * 18e-4);
+    c.beginPath();
+    c.ellipse(w * 0.5, h * 0.55, w * 0.48, h * 0.29, -0.18, 0, 2 * Math.PI);
+    c.stroke();
+  }
+  function backdrop(w, h, id, mono) {
+    const canvas2 = document.createElement("canvas");
+    canvas2.width = w;
+    canvas2.height = h;
+    const c = canvas2.getContext("2d");
+    if (mono || id === "plane") sky(c, w, h, mono);
+    else if (id === "fox") forest(c, w, h);
+    else if (id === "rover") lunar(c, w, h);
+    else space(c, w, h);
+    return canvas2;
+  }
 
   // examples/web/studio.js
   var el = (id) => document.getElementById(id);
   var canvas = el("view");
   var ctx = canvas.getContext("2d");
-  var plane = { color: createFlight(), mono: createFlight(true) };
+  var gallery = el("gallery");
+  var catalog = exhibits.map((meta) => ({ ...meta, color: meta.create(), mono: meta.create(true) }));
+  var active = catalog[0];
+  var background = null;
+  var inView = true;
+  var readModel = () => new URL(location.href).searchParams.get("model");
   var reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var split = createSpring(0, { stiffness: 155, damping: 22 });
   var width;
@@ -1369,13 +1984,14 @@ footer{border-top:1px solid var(--line);padding:18px 0 26px;color:#607082}
   var frame = null;
   var circle = 0;
   function refresh() {
-    if (frame === null && !document.hidden) frame = requestAnimationFrame(tick);
+    if (frame === null && inView && !document.hidden) frame = requestAnimationFrame(tick);
   }
   function resize() {
     const px = Math.min(2, devicePixelRatio || 1);
     width = canvas.width = Math.max(1, Math.round(canvas.clientWidth * px));
     height = canvas.height = Math.max(1, Math.round(canvas.clientHeight * px));
-    scene = createScene({ width, height, cy: height * 0.53, backend: el("backend").value, visibility: el("visibility").value });
+    background = null;
+    scene = createScene({ width, height, cy: height * 0.52, backend: el("backend").value, visibility: el("visibility").value });
     refresh();
   }
   function tick(now) {
@@ -1393,11 +2009,23 @@ footer{border-top:1px solid var(--line);padding:18px 0 26px;color:#607082}
     if (Math.abs(target - spread) < 5e-4 && Math.abs(split.velocity) < 0.01) spread = target;
     const mono = el("palette").value === "mono";
     const fit = 1 + 0.28 * Math.max(0, Math.abs(Math.sin(pitch * Math.PI / 180)) - 0.25);
-    const zoom2 = Math.min(width / 413, height / (canvas.clientWidth < 630 ? 408 : 330) / fit) * (+el("zoom").value / 100);
+    const zoom2 = Math.min(width / 413, height / (canvas.clientWidth < 630 ? 408 : active.id === "rover" ? 355 : 330) / fit) * (+el("zoom").value / 100);
     const orbit2 = yaw;
     const options = { time, yaw: orbit2, pitch, zoom: zoom2, spread, quality: el("mode").value };
-    sky(ctx, width, height, mono);
-    const stats = plane[mono ? "mono" : "color"].draw(ctx, scene, options);
+    if (!background) background = backdrop(width, height, active.id, mono);
+    ctx.drawImage(background, 0, 0);
+    if (!mono && ["fox", "rover"].includes(active.id)) {
+      ctx.save();
+      ctx.translate(width * 0.5, height * 0.52 + zoom2 * 112);
+      ctx.scale(zoom2, zoom2 * 0.25);
+      const shadow = ctx.createRadialGradient(0, 0, 0, 0, 0, 122);
+      shadow.addColorStop(0, "rgba(37,32,66,.27)");
+      shadow.addColorStop(1, "rgba(37,32,66,0)");
+      ctx.fillStyle = shadow;
+      ctx.fillRect(-122, -122, 244, 244);
+      ctx.restore();
+    }
+    const stats = active[mono ? "mono" : "color"].draw(ctx, scene, options);
     el("stats").textContent = (stats.backend === "wasm" ? "Wasm" : "JS") + " · " + stats.submitted + " 个部件";
     const direction = Math.round(orbit2 > 180 || orbit2 < -180 ? ((orbit2 + 180) % 360 + 360) % 360 - 180 : orbit2);
     el("angle").textContent = "俯仰 " + Math.round(pitch) + "°";
@@ -1435,8 +2063,8 @@ footer{border-top:1px solid var(--line);padding:18px 0 26px;color:#607082}
   };
   function reset() {
     stopOrbit();
-    yaw = -43;
-    pitch = 14;
+    yaw = active.yaw;
+    pitch = active.pitch;
     time = 0;
     zoom(100);
   }
@@ -1468,6 +2096,7 @@ footer{border-top:1px solid var(--line);padding:18px 0 26px;color:#607082}
   el("mode").onchange = refresh;
   el("palette").onchange = (e) => {
     canvas.parentElement.classList.toggle("mono", e.target.value === "mono");
+    background = null;
     refresh();
   };
   el("backend").onchange = resize;
@@ -1520,7 +2149,104 @@ footer{border-top:1px solid var(--line);padding:18px 0 26px;color:#607082}
     frame = last = null;
     refresh();
   });
+  function select(entry, writeURL = false) {
+    active = entry;
+    for (const [i, item] of catalog.entries()) {
+      gallery.children[i].setAttribute("aria-pressed", String(item === entry));
+    }
+    const n = String(catalog.indexOf(entry) + 1).padStart(2, "0");
+    el("edition").textContent = n + "  /  " + entry.english.toUpperCase();
+    el("title").textContent = entry.title;
+    el("description").textContent = entry.caption;
+    el("source").href = repository + "/blob/main/" + entry.source;
+    canvas.setAttribute("aria-label", entry.title + "三维模型，拖动或用方向键旋转，空格切换播放");
+    canvas.parentElement.dataset.model = entry.id;
+    background = null;
+    if (writeURL && location.protocol !== "file:") {
+      const url = new URL(location.href);
+      url.searchParams.set("model", entry.id);
+      url.hash = "";
+      history.replaceState(null, "", url);
+    }
+    target = 0;
+    split.reset(0);
+    el("explode").setAttribute("aria-pressed", "false");
+    el("explode").textContent = "拆解模型";
+    reset();
+  }
+  function thumbnails() {
+    const thumb = createScene({ width: 200, height: 150 });
+    for (const item of catalog) {
+      const button = document.createElement("button");
+      button.className = "model";
+      button.setAttribute("aria-label", item.title + " · " + item.label);
+      button.dataset.model = item.id;
+      const icon = document.createElement("canvas");
+      icon.width = 200;
+      icon.height = 150;
+      icon.setAttribute("aria-hidden", "true");
+      item.color.draw(icon.getContext("2d"), thumb, { zoom: 0.58, yaw: item.yaw, pitch: item.pitch, time: 0 });
+      const copy = document.createElement("span");
+      const title = document.createElement("strong");
+      const label = document.createElement("span");
+      title.textContent = item.title;
+      label.textContent = item.label;
+      copy.append(title, label);
+      button.append(icon, copy);
+      button.onclick = () => select(item, true);
+      gallery.append(button);
+    }
+  }
+  function compare() {
+    const wipe = el("wipe");
+    const part = catalog[0].color;
+    for (const [id, visibility] of [["before", "painter"], ["after", "depth"]]) {
+      const output = el(id);
+      const context = output.getContext("2d");
+      const { width: width2, height: height2 } = output;
+      context.fillStyle = visibility === "depth" ? "#ceebfb" : "#f2e3cd";
+      context.fillRect(0, 0, width2, height2);
+      const world2 = createScene({ width: width2, height: height2, cy: height2 * 0.53, visibility });
+      part.draw(context, world2, { yaw: 68, pitch: -26, zoom: 2.08, time: 0 });
+    }
+    wipe.oninput = () => el("comparison").style.setProperty("--split", wipe.value + "%");
+    wipe.oninput();
+  }
+  el("copy").onclick = async () => {
+    const node = el("sample");
+    let ok = false;
+    try {
+      await navigator.clipboard.writeText(node.textContent);
+      ok = true;
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      const selection = getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+      try {
+        ok = document.execCommand("copy");
+      } catch {
+      }
+    }
+    el("copy").textContent = ok ? "已复制" : "已选中，请复制";
+    setTimeout(() => {
+      el("copy").textContent = "复制代码";
+    }, 2e3);
+  };
+  thumbnails();
+  compare();
+  select(catalog.find((item) => item.id === readModel()) || catalog[0]);
   new ResizeObserver(resize).observe(canvas);
+  new IntersectionObserver(([entry]) => {
+    inView = entry.isIntersecting;
+    last = null;
+    if (inView) refresh();
+    else if (frame !== null) {
+      cancelAnimationFrame(frame);
+      frame = null;
+    }
+  }).observe(canvas);
   resize();
   syncPlay();
 })();

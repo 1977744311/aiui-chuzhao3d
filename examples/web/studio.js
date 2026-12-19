@@ -1,23 +1,27 @@
 import { createScene, createSpring } from '../aiui/chuzhao3d.js'
-import { createFlight } from '../aiui/models/flight.js'
-import { sky } from './sky.js'
+import { exhibits, repository } from './catalog.js'
+import { backdrop } from './sky.js'
 
 const el = id => document.getElementById(id)
 const canvas = el('view'), ctx = canvas.getContext('2d')
-const plane = { color: createFlight(), mono: createFlight(true) }
+const gallery = el('gallery')
+const catalog = exhibits.map(meta=>({ ...meta, color:meta.create(), mono:meta.create(true) }))
+let active = catalog[0], background = null, inView = true
+const readModel = () => new URL(location.href).searchParams.get('model')
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
 const split = createSpring(0, { stiffness: 155, damping: 22 })
 let width, height, scene, last, time = 0, spread = 0
 let yaw = -43, pitch = 14, drag = null, playing = !reduce, target = 0
 let frame = null, circle = 0
 function refresh() {
-  if (frame === null && !document.hidden) frame = requestAnimationFrame(tick)
+  if (frame === null && inView && !document.hidden) frame = requestAnimationFrame(tick)
 }
 function resize() {
   const px = Math.min(2,devicePixelRatio || 1)
   width = canvas.width = Math.max(1,Math.round(canvas.clientWidth*px))
   height = canvas.height = Math.max(1,Math.round(canvas.clientHeight*px))
-  scene = createScene({ width,height,cy:height*.53,backend:el('backend').value, visibility:el('visibility').value })
+  background = null
+  scene = createScene({ width,height,cy:height*.52,backend:el('backend').value, visibility:el('visibility').value })
   refresh()
 }
 function tick(now) {
@@ -35,11 +39,23 @@ function tick(now) {
   if (Math.abs(target-spread)<.0005 && Math.abs(split.velocity)<.01) spread = target
   const mono = el('palette').value === 'mono'
   const fit = 1 + .28*Math.max(0,Math.abs(Math.sin(pitch*Math.PI/180))-.25)
-  const zoom = Math.min(width/413,height/(canvas.clientWidth<630?408:330)/fit) * (+el('zoom').value/100)
+  const zoom = Math.min(width/413,height/(canvas.clientWidth<630?408:active.id==='rover'?355:330)/fit) * (+el('zoom').value/100)
   const orbit = yaw
   const options = {time,yaw:orbit,pitch,zoom,spread,quality:el('mode').value}
-  sky(ctx,width,height,mono)
-  const stats = plane[mono ? 'mono' : 'color'].draw(ctx,scene,options)
+  if (!background) background = backdrop(width,height,active.id,mono)
+  ctx.drawImage(background,0,0)
+  if (!mono && ['fox','rover'].includes(active.id)) {
+    ctx.save()
+    ctx.translate(width*.5,height*.52+zoom*112)
+    ctx.scale(zoom,zoom*.25)
+    const shadow=ctx.createRadialGradient(0,0,0,0,0,122)
+    shadow.addColorStop(0,'rgba(37,32,66,.27)')
+    shadow.addColorStop(1,'rgba(37,32,66,0)')
+    ctx.fillStyle=shadow
+    ctx.fillRect(-122,-122,244,244)
+    ctx.restore()
+  }
+  const stats = active[mono ? 'mono' : 'color'].draw(ctx,scene,options)
   el('stats').textContent = (stats.backend === 'wasm' ? 'Wasm' : 'JS') + ' · ' + stats.submitted + ' 个部件'
   const direction = Math.round(orbit > 180 || orbit < -180 ? ((orbit+180)%360+360)%360-180 : orbit)
   el('angle').textContent = '俯仰 ' + Math.round(pitch) + '°'
@@ -77,7 +93,7 @@ el('orbit').onclick = () => {
 }
 function reset() {
   stopOrbit()
-  yaw = -43; pitch = 14; time = 0; zoom(100)
+  yaw = active.yaw; pitch = active.pitch; time = 0; zoom(100)
 }
 function orbit(dx,dy) {
   if (circle>0) stopOrbit()
@@ -103,6 +119,7 @@ el('zoom').oninput = e => zoom(e.target.value)
 el('mode').onchange = refresh
 el('palette').onchange = e => {
   canvas.parentElement.classList.toggle('mono',e.target.value === 'mono')
+  background = null
   refresh()
 }
 el('backend').onchange = resize
@@ -140,6 +157,98 @@ document.addEventListener('visibilitychange',() => {
   frame = last = null
   refresh()
 })
+
+function select(entry,writeURL = false) {
+  active=entry
+  for (const [i,item] of catalog.entries()) {
+    gallery.children[i].setAttribute('aria-pressed',String(item===entry))
+  }
+  const n=String(catalog.indexOf(entry)+1).padStart(2,'0')
+  el('edition').textContent=n+'  /  '+entry.english.toUpperCase()
+  el('title').textContent=entry.title
+  el('description').textContent=entry.caption
+  el('source').href=repository+'/blob/main/'+entry.source
+  canvas.setAttribute('aria-label',entry.title+'三维模型，拖动或用方向键旋转，空格切换播放')
+  canvas.parentElement.dataset.model=entry.id
+  background=null
+  if (writeURL && location.protocol!=='file:') {
+    const url=new URL(location.href)
+    url.searchParams.set('model',entry.id)
+    url.hash=''
+    history.replaceState(null,'',url)
+  }
+  target=0
+  split.reset(0)
+  el('explode').setAttribute('aria-pressed','false')
+  el('explode').textContent='拆解模型'
+  reset()
+}
+
+function thumbnails() {
+  const thumb = createScene({width:200,height:150})
+  for (const item of catalog) {
+    const button=document.createElement('button')
+    button.className='model'
+    button.setAttribute('aria-label',item.title+' · '+item.label)
+    button.dataset.model=item.id
+    const icon=document.createElement('canvas')
+    icon.width=200
+    icon.height=150
+    icon.setAttribute('aria-hidden','true')
+    item.color.draw(icon.getContext('2d'),thumb,{zoom:.58,yaw:item.yaw,pitch:item.pitch,time:0})
+    const copy=document.createElement('span')
+    const title=document.createElement('strong')
+    const label=document.createElement('span')
+    title.textContent=item.title
+    label.textContent=item.label
+    copy.append(title,label)
+    button.append(icon,copy)
+    button.onclick=()=>select(item,true)
+    gallery.append(button)
+  }
+}
+
+function compare() {
+  const wipe=el('wipe')
+  const part=catalog[0].color
+  for (const [id,visibility] of [['before','painter'],['after','depth']]) {
+    const output=el(id)
+    const context=output.getContext('2d')
+    const {width,height}=output
+    context.fillStyle=visibility==='depth'?'#ceebfb':'#f2e3cd'
+    context.fillRect(0,0,width,height)
+    const world=createScene({width,height,cy:height*.53,visibility})
+    part.draw(context,world,{yaw:68,pitch:-26,zoom:2.08,time:0})
+  }
+  wipe.oninput=()=>el('comparison').style.setProperty('--split',wipe.value+'%')
+  wipe.oninput()
+}
+el('copy').onclick=async () => {
+  const node=el('sample')
+  let ok=false
+  try {
+    await navigator.clipboard.writeText(node.textContent)
+    ok=true
+  } catch {
+    const range=document.createRange()
+    range.selectNodeContents(node)
+    const selection=getSelection()
+    selection.removeAllRanges()
+    selection.addRange(range)
+    try { ok=document.execCommand('copy') } catch {}
+  }
+  el('copy').textContent=ok?'已复制':'已选中，请复制'
+  setTimeout(()=>{el('copy').textContent='复制代码'},2000)
+}
+thumbnails()
+compare()
+select(catalog.find(item=>item.id===readModel()) || catalog[0])
 new ResizeObserver(resize).observe(canvas)
+new IntersectionObserver(([entry])=>{
+  inView=entry.isIntersecting
+  last=null
+  if (inView) refresh()
+  else if (frame!==null) { cancelAnimationFrame(frame); frame=null }
+}).observe(canvas)
 resize()
 syncPlay()

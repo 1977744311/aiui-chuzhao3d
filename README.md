@@ -2,11 +2,18 @@
 
 **《出招吧！》自研 3D 引擎的独立开源版。** 用椭球和关节拼模型，用代码驱动表情、姿态和镜头，最后画到 Canvas 2D。适用于 Rokid AIUI 和浏览器，运行时只需一个 JS 文件，无需 WebGL、服务端或外部模型资源。
 
-[下载离线交互示例](https://github.com/1977744311/aiui-chuzhao3d/raw/main/examples/playground.html) · [眼镜端工程](examples/aiui) · [接口文档](skills/aiui-chuzhao3d/references/api.md) · [AI Skill](skills/aiui-chuzhao3d) · [验证数据](docs/validation.md)
+**[打开在线模型展台](https://1977744311.github.io/aiui-chuzhao3d/)** · [下载离线交互示例](https://github.com/1977744311/aiui-chuzhao3d/raw/main/examples/playground.html) · [眼镜端工程](examples/aiui) · [接口文档](skills/aiui-chuzhao3d/references/api.md) · [AI Skill](skills/aiui-chuzhao3d) · [验证数据](docs/validation.md)
 
 ![云端邮差，螺旋桨转动，飞行员和飞机部件拆开后重新组装](docs/cloud-post.gif)
 
-**云端邮差**由 7 组、57 个部件组成。下载 [playground.html](examples/playground.html) 后用浏览器打开。可以拖动镜头、环绕一周、拆解模型，也可以在 180° 暂停，比较两种遮挡方式。浏览器和眼镜端共用[同一份模型代码](examples/aiui/models/flight.js)。
+在[在线展台](https://1977744311.github.io/aiui-chuzhao3d/)拖动镜头、环绕一周、拆解模型，或者暂停在 180° 比较遮挡。下载 [playground.html](examples/playground.html) 后，离线打开也能用。所有模型都由代码实时绘制。
+
+| 模型 | 部件 / 变换组 | 可以观察什么 | 源码 |
+| --- | ---: | --- | --- |
+| [云端邮差](https://1977744311.github.io/aiui-chuzhao3d/?model=plane) | 57 / 7 | 机翼、桨叶和飞行员如何装在一起 | [flight.js](examples/aiui/models/flight.js) |
+| [松林小狐](https://1977744311.github.io/aiui-chuzhao3d/?model=fox) | 40 / 5 | 关键帧眨眼、头部动作和尾巴摇摆 | [fox.js](examples/models/fox.js) |
+| [月面巡游车](https://1977744311.github.io/aiui-chuzhao3d/?model=rover) | 70 / 7 | 轮组起伏、连杆和转动的传感器 | [rover.js](examples/models/rover.js) |
+| [星环观测站](https://1977744311.github.io/aiui-chuzhao3d/?model=planet) | 108 / 6 | 曲面条纹、轨道运动与前后遮挡 | [planet.js](examples/models/planet.js) |
 
 ## 画出第一帧
 
@@ -58,13 +65,13 @@ export function draw(ctx, dt, seconds) {
 
 | 目标 | 操作 |
 | --- | --- |
-| 在浏览器试用 | 打开 `examples/playground.html`，或用 Node.js 22 及以上执行 `npm start` |
+| 在浏览器试用 | 访问[项目主页](https://1977744311.github.io/aiui-chuzhao3d/)或打开 `examples/playground.html`，或用 Node.js 22 及以上执行 `npm start` |
 | 在眼镜上接入 | 导入 `examples/aiui/`，轻点拆解或组装，滑动转向 |
-| 用编程助手接入 | 安装 [aiui-chuzhao3d Skill](skills/aiui-chuzhao3d/SKILL.md)，或执行 `node skills/aiui-chuzhao3d/scripts/install.mjs ./app/lib` |
+| 用编程助手接入 | 用 `npx skills add 1977744311/aiui-chuzhao3d --skill aiui-chuzhao3d` 安装 [Skill](skills/aiui-chuzhao3d/SKILL.md) |
 | 快速验证 | `npm test` 和 `npm run check`，无需下载依赖 |
 | 重编译与像素测试 | `npm ci` 后执行 `npm run build`、`npm run typecheck`、`npm run pixels`、`npm run occlusion` |
 
-修改 [src](src) 或 [wasm](wasm) 后重新构建。构建会同步根目录、眼镜示例和 Skill 中的 SDK，并生成独立 HTML。[验证说明](docs/validation.md)列出了复测命令和证据范围。
+修改 [src](src) 或 [wasm](wasm) 后重新构建。构建会同步根目录、眼镜示例和 Skill 中的 SDK，并生成相同的离线 HTML 和 GitHub Pages 首页。[验证说明](docs/validation.md)列出了复测命令和证据范围。
 
 ## 来源与许可
 
