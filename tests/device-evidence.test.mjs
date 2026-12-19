@@ -38,12 +38,16 @@ for (const device of devices) {
     }
     assert.equal(new Set(report.rows.map(r=>r.sha256[0])).size,8)
     for (const row of report.interaction) check(row.png,row.sha256)
-    if (device==='rg1') {
-      assert.equal(report.navigation.returned,true)
-      assert.equal(report.navigation.reopened,true)
-      assert.equal(report.navigation.dropped,1)
-      assert.equal(report.interaction.at(-1).png,'rg1/reopen.png')
-    }
+    assert.equal(report.navigation.returned,true)
+    assert.equal(report.navigation.launcher,false)
+    assert.equal(report.navigation.reopened,true)
+    assert.equal(report.navigation.dropped,1)
+    assert.equal(report.navigation.from,'1 -43')
+    assert.equal(report.navigation.to,'0 -43')
+    assert.equal(report.interaction.at(-1).png,device+'/reopen.png')
+    assert.equal(report.interaction.at(-1).exploded,false)
+    assert.equal(report.interaction.at(-1).targetYaw,-43)
+    if (device==='rg2') assert.equal(report.navigation.run,'standalone-flight')
     assert.deepEqual(report.interaction.slice(0,5).map(r=>[r.exploded,r.targetYaw]),
       [[false,-43],[true,-43],[true,-8],[false,-8],[false,-43]])
   })

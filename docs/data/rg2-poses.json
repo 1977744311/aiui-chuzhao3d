@@ -250,6 +250,24 @@
       "sha256": "6c612f6fc819bb840c24e676b34f43c116241055f173272a84c475299e8e6e43",
       "exploded": false,
       "targetYaw": -43
+    },
+    {
+      "png": "rg2/reopen.png",
+      "sha256": "1ed4367e4526110048831c2b568d1c5a9be4bc9ff461713f85763e2c63e9c1f6",
+      "exploded": false,
+      "targetYaw": -43,
+      "run": "standalone-flight"
     }
-  ]
+  ],
+  "navigation": {
+    "returned": true,
+    "ended": false,
+    "dismissed": false,
+    "launcher": false,
+    "dropped": 1,
+    "reopened": true,
+    "from": "1 -43",
+    "to": "0 -43",
+    "run": "standalone-flight"
+  }
 }
