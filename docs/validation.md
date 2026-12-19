@@ -1,6 +1,6 @@
 # 云端邮差 · 画面验证
 
-2026-12-20（北京时间） · [返回首页](../README.md) · [场景与材料](../examples/aiui/models/flight.js) · [遮挡测试](../scripts/occlusion.mjs)
+2026-12-20（北京时间） · [返回首页](../README.md) · [场景与材料](../examples/aiui/models/flight.js) · [遮挡测试](../scripts/occlusion.mjs) · [真机性能复测方法](../benchmarks)
 
 本次验证使用 7 组变换、57 个椭球部件。分别检查几何可见性、两种计算路径的输出，以及不同交帧方式的画面一致性。下面的视角数量是离线测试输入，不能换算成眼镜帧率。
 

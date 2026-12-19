@@ -29,7 +29,7 @@ assert.ok(viewer.includes(text('examples/web/style.css').trim()))
 assert.ok(viewer.includes('id="licenses"') && !/<script [^>]*src=|<link rel="stylesheet"/.test(viewer))
 assert.ok(!/^import\s/m.test(text('chuzhao3d.js')))
 assert.ok(!/\b(?:fetch|eval|require|WebSocket)\s*\(/.test(text('chuzhao3d.js')))
-for (const doc of ['README.md','docs/validation.md','skills/aiui-chuzhao3d/SKILL.md','skills/aiui-chuzhao3d/references/api.md']) {
+for (const doc of ['README.md','docs/validation.md','benchmarks/README.md','skills/aiui-chuzhao3d/SKILL.md','skills/aiui-chuzhao3d/references/api.md']) {
   for (const [,dest] of text(doc).matchAll(/\]\(([^)\s]+)\)/g)) {
     if (dest.startsWith('https://') || dest.startsWith('#')) continue
     const file = resolve(dirname(doc),dest.split('#')[0])
@@ -39,7 +39,7 @@ for (const doc of ['README.md','docs/validation.md','skills/aiui-chuzhao3d/SKILL
 const app = json('examples/aiui/app.json')
 assert.deepEqual(app.permissions,[])
 assert.deepEqual(app.pages,['pages/index/index'])
-for (const name of ['examples/aiui/pages/index/index.ink','tests/inklab/poses.ink']) {
+for (const name of ['examples/aiui/pages/index/index.ink','tests/inklab/poses.ink','benchmarks/orbit.ink']) {
   const file = text(name)
   assert.equal(JSON.parse(file.match(/<script def>(.*?)<\/script>/s)[1]).navigationBarTitleText,app.agentName)
   assert.ok(file.includes('<page>') && file.includes('export default {'))

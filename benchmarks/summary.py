@@ -1,0 +1,36 @@
+"""Aggregate frame intervals by duration, preserving the individual stages."""
+import sys
+from pathlib import Path
+import json
+import math
+
+
+def report(rows):
+    names = ['painter' if ch == 'A' else 'depth' for ch in 'ABBABAAB']
+    if [r['visibility'] for r in rows] != names or [r['stage'] for r in rows] != list(range(8)):
+        raise ValueError('Invalid order')
+    for r in rows:
+        if set(r) != {'stage', 'visibility', 'appGapsUs', 'displayGapsNs'}:
+            raise ValueError('Unknown fields')
+        for field, scale in [('appGapsUs',1e6),('displayGapsNs',1e9)]:
+            gaps = r[field]
+            if not gaps or any(type(v) is not int or v<=0 for v in gaps) or not 5*scale<=sum(gaps)<=6*scale:
+                raise ValueError('Invalid sample window')
+
+    def stats(label, chunk):
+        a = [dt for r in chunk for dt in r['appGapsUs']]
+        b = sorted(dt for r in chunk for dt in r['displayGapsNs'])
+        return [label, len(a)*1e6/sum(a), len(b)*1e9/sum(b), b[math.ceil(.95*len(b))-1]/1e6, len(b)]
+
+    out = [stats(str(i+1)+' '+r['visibility'],[r]) for i,r in enumerate(rows)]
+    for name in ['painter','depth']:
+        out.append(stats(name,[r for r in rows if r['visibility']==name]))
+    return out
+
+
+if __name__ == '__main__':
+    values = report(json.loads(Path(sys.argv[1]).read_text(encoding='utf-8')))
+    print('Stage            App/s    Display FPS    P95 ms    Intervals')
+    for label, app, display, p95, n in values:
+        print(f'{label:<13} {app:8.2f} {display:14.2f} {p95:9.2f} {n:12d}')
+    print('Depth vs. painter (display FPS): {:+.2%}'.format(values[-1][2]/values[-2][2]-1))
