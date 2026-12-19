@@ -1,0 +1,45 @@
+{
+  "backend": "wasm",
+  "step": 1,
+  "width": 480,
+  "height": 352,
+  "parts": 57,
+  "rows": [
+    {
+      "pitch": -26,
+      "views": 360,
+      "interior": 55351,
+      "boundary": 11385,
+      "boundaryMatched": 7878,
+      "boundaryMixed": 3507,
+      "confirmedAliases": 1,
+      "boundaryOther": 0,
+      "painterWrong": 7816,
+      "depthWrong": 0
+    },
+    {
+      "pitch": 14,
+      "views": 360,
+      "interior": 46662,
+      "boundary": 14051,
+      "boundaryMatched": 10420,
+      "boundaryMixed": 3631,
+      "confirmedAliases": 1,
+      "boundaryOther": 0,
+      "painterWrong": 7431,
+      "depthWrong": 0
+    },
+    {
+      "pitch": 52,
+      "views": 360,
+      "interior": 67674,
+      "boundary": 16367,
+      "boundaryMatched": 12038,
+      "boundaryMixed": 4329,
+      "confirmedAliases": 0,
+      "boundaryOther": 0,
+      "painterWrong": 9979,
+      "depthWrong": 0
+    }
+  ]
+}

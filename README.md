@@ -1,0 +1,73 @@
+# AIUI Chuzhao3D
+
+**《出招吧！》自研 3D 引擎的独立开源版。** 用椭球和关节拼模型，用代码驱动表情、姿态和镜头，最后画到 Canvas 2D。适用于 Rokid AIUI 和浏览器，运行时只需一个 JS 文件，无需 WebGL、服务端或外部模型资源。
+
+[下载离线交互示例](https://github.com/1977744311/aiui-chuzhao3d/raw/main/examples/playground.html) · [眼镜端工程](examples/aiui) · [接口文档](skills/aiui-chuzhao3d/references/api.md) · [AI Skill](skills/aiui-chuzhao3d) · [验证数据](docs/validation.md)
+
+![云端邮差，螺旋桨转动，飞行员和飞机部件拆开后重新组装](docs/cloud-post.gif)
+
+**云端邮差**由 7 组、57 个部件组成。下载 [playground.html](examples/playground.html) 后用浏览器打开。可以拖动镜头、环绕一周、拆解模型，也可以在 180° 暂停，比较两种遮挡方式。浏览器和眼镜端共用[同一份模型代码](examples/aiui/models/flight.js)。
+
+## 画出第一帧
+
+复制 [chuzhao3d.js](chuzhao3d.js)、[LICENSE](LICENSE) 和 [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt) 到项目。浏览器 TypeScript 项目可一并复制[类型声明](chuzhao3d.d.ts)。
+
+```js
+import { createModel, createScene } from './chuzhao3d.js'
+
+const scene = createScene({ width: 480, height: 352 })
+const toy = createModel()
+toy.ellipsoid({ radii: [76, 56, 48], color: '#26bcce' })
+toy.segment({ from: [0, 38, 0], to: [42, 105, 0], radius: 12, color: '#ffb231' })
+
+export function draw(ctx, dt, seconds) {
+  toy.setPose({ lean: 9 * Math.sin(seconds * 2) })
+  scene.draw(ctx, { yaw: seconds * 45, pitch: 12 }, [toy])
+}
+```
+
+在浏览器里用 `canvas.getContext('2d')` 获取 `ctx`，在 AIUI 的 `onReady` 里用 `wx.createCanvasContext('stage')`。调用 `draw(ctx, 0, 0)` 即可画出第一帧。AIUI 直绘时再调用 `ctx.flush()`。
+
+连续动画可以接入 [AIUI Canvas Boost](https://github.com/1977744311/aiui-canvas-boost)。把 `draw` 传给 `loop.start(draw)`，由 Boost 负责清屏、调度和提交。每帧使用回调传入的上下文。[完整页面](examples/aiui/pages/index/index.ink)包含输入响应、隐藏暂停和卸载清理。
+
+## 一帧怎么画出来
+
+![模型、相机和动作进入 Chuzhao3D，经 Wasm 或 JS 计算，在 Canvas 2D 上绘制，最后由应用或 Canvas Boost 提交](docs/architecture.svg)
+
+- **模型与动作**。中心和三根半轴描述一个椭球。多个部件共用局部变换，耳朵、桨叶等可以单独调整。关键帧和弹簧以秒为单位。
+- **镜头与曲面**。透视相机支持环绕、俯仰、翻滚和插值。贴花随着曲面转向，背向镜头时隐藏。
+- **计算路径**。保留《出招吧！》的 [Wasm 投影与排序内核](wasm/surface.ts)。超出 8 个非空模型或 144 个部件时，整帧转到 JS 保持统一排序。也可以指定 `backend: 'js'`。
+- **可见性**。开源版新增[逐像素深度测试](src/depth.js)，用于解决环绕镜头下的穿插。着色、描边和贴花仍由 Canvas 2D 绘制。
+
+## 为什么要看背面
+
+只按中心排序时，一片机翼只能整片排在机身前面或后面。实际画面中，翼根可能被机身挡住，翼尖却在前景。下图每一列固定同一份模型和镜头，上排用中心排序，下排用逐像素深度测试。注意中间一列的机翼和最右一列的桨毂。
+
+![同一模型在三个机位的遮挡对照，第一行按中心排序，第二行使用逐像素深度](docs/occlusion.png)
+
+| `createScene` 选项 | 建议场景 | 代价和限制 |
+| --- | --- | --- |
+| `visibility: 'depth'`，默认 | 环绕镜头、部件相交、背面细节 | 额外扫描可见区域。480 × 352 的深度与区间数组约 1.93 MiB，另有运行时开销 |
+| `visibility: 'painter'` | 机位固定、部件很少穿插的场景 | 按中心排序，支持紧凑平涂。侧面和背面可能遮错 |
+
+在这架飞机上，三个俯仰角各转 360°，每度取一帧。用独立射线求交核对 169,687 个内部采样点，中心排序有 25,226 个颜色与最近部件不符，逐像素模式为 0。另有 41,803 个边缘采样点单列。[测试方法与逐组数据](docs/validation.md)
+
+模型由椭球组成，不提供 glTF 导入或通用三角网格渲染。相交的半透明部件仍按中心排序。镜头穿进模型、极细轮廓和大面积贴花都可能出现误差。实测结果仅覆盖指定模型和视角。
+
+## 运行和开发
+
+| 目标 | 操作 |
+| --- | --- |
+| 在浏览器试用 | 打开 `examples/playground.html`，或用 Node.js 22 及以上执行 `npm start` |
+| 在眼镜上接入 | 导入 `examples/aiui/`，轻点拆解或组装，滑动转向 |
+| 用编程助手接入 | 安装 [aiui-chuzhao3d Skill](skills/aiui-chuzhao3d/SKILL.md)，或执行 `node skills/aiui-chuzhao3d/scripts/install.mjs ./app/lib` |
+| 快速验证 | `npm test` 和 `npm run check`，无需下载依赖 |
+| 重编译与像素测试 | `npm ci` 后执行 `npm run build`、`npm run typecheck`、`npm run pixels`、`npm run occlusion` |
+
+修改 [src](src) 或 [wasm](wasm) 后重新构建。构建会同步根目录、眼镜示例和 Skill 中的 SDK，并生成独立 HTML。[验证说明](docs/validation.md)列出了复测命令和证据范围。
+
+## 来源与许可
+
+《出招吧！》贡献了原始相机、椭球投影、光照、曲面采样、帧队列和动作计算。独立版重新设计了场景与模型接口，新增逐像素遮挡和原创演示模型。仓库只包含通用引擎和示例，游戏的角色、招式、剧情和服务端均保留在原项目。
+
+原创代码和示例按 [MIT](LICENSE) 开源。内嵌 Wasm 的标准库声明见 [第三方声明](THIRD_PARTY_NOTICES.txt)。眼镜示例附带 [Canvas Boost v0.1.0](https://github.com/1977744311/aiui-canvas-boost/tree/v0.1.0) 及其 [MIT 许可](examples/aiui/canvas-boost.LICENSE)。

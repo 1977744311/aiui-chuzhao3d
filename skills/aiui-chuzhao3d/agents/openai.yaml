@@ -1,0 +1,4 @@
+interface:
+  display_name: "AIUI Chuzhao3D"
+  short_description: "用《出招吧！》的三维引擎在 AIUI 画布上建模、调镜头、验证画面"
+  default_prompt: "使用 $aiui-chuzhao3d 在当前 AIUI 页面加入可旋转的立体模型，保留现有画布调度，并核对 Wasm 和 JS 的画面。"

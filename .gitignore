@@ -1,0 +1,13 @@
+.DS_Store
+.aix/
+*.aix
+node_modules/
+dist/
+out/
+__pycache__/
+*.pyc
+e2e/report/
+.env*
+coverage/
+playwright-report/
+.playwright-cli/

@@ -1,0 +1,30 @@
+---
+name: aiui-chuzhao3d
+description: Build or debug a 3D character, articulated model, orbit camera or surface drawing on Rokid AIUI and browser Canvas 2D with Chuzhao3D. 适合出招吧自研引擎、AIUI 椭球建模、曲面贴花、单绿眼镜和 Wasm 或 JS 画面核对。
+---
+
+# AIUI Chuzhao3D
+
+Use the bundled ES module for stylized, part-based 3D scenes. It handles projection, stable depth ordering, shading and Canvas 2D commands. Use it for ellipsoids and articulated parts. It has no glTF importer or frame scheduler.
+
+1. Locate the target canvas, its actual pixel dimensions, its owner and the existing frame clock. For a review, inspect and report without installing files. Preserve the app's input routing, drawing order and lifecycle.
+2. During integration run `node <skill-dir>/scripts/install.mjs <app-root>/lib` with the real paths. This copies the SDK and notices locally, and refuses to replace different files. No developer account, network request or runtime package install is needed.
+3. Construct the scene, reusable materials and models once. Use +X right, +Y up and −Z toward the default camera. Angles use degrees and animation uses seconds. Read [the API guide](references/api.md) for transforms, colors, camera interpolation and callbacks.
+4. In a synchronous frame callback change poses or part endpoints, then call `scene.draw(ctx, camera, models)`. Clear and submit once at the owner. With Canvas Boost, use the current `ctx` every time and let Boost clear and flush. On an unbuffered AIUI page acquire the context in `onReady`, stop on hide, resume on show, and release on unload.
+5. For eyes and markings use `surface.decal` and `surface.stroke`. Store model parameters, never a surface callback's tools. Keep `visibility: 'depth'` for intersecting opaque shapes, orbit views and back details. Check front, back, both sides and below. Each decal is tangent to one small patch. Transparent parts are still ordered by center depth.
+6. Check the returned frame stats. If `fallback` reports `parts` or `groups`, the complete frame used JS. For a slow scene try flat shading and fewer details. Only use `visibility: 'painter'` after inspecting occlusion from every required camera angle. Test the identical camera, time and pose in both backends. Compare pixels and report measured differences. Keep browser, InkLab, device screenshots and device display rates separate.
+
+For a minimal model start with the following, then adapt the import to the page location.
+
+```js
+import { createScene, createModel } from '../../lib/chuzhao3d.js'
+
+const scene = createScene({ width: 480, height: 352 })
+const head = createModel()
+head.ellipsoid({ radii: [60, 52, 42], color: '#40ff5e' })
+
+function draw(ctx, dt, seconds) {
+  head.setPose({ lean: 12 * Math.sin(seconds) })
+  scene.draw(ctx, { yaw: 30, pitch: 12 }, [head])
+}
+```

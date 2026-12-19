@@ -1,0 +1,118 @@
+/** World: X right, Y up, Z away from the default camera. Degrees and seconds. */
+export type Vec3 = readonly [number, number, number]
+export type Vec2 = readonly [number, number]
+export type Backend = 'wasm' | 'js'
+export type Quality = 'gloss' | 'flat'
+export type Hex = `#${string}`
+
+export interface Camera {
+  target?: Vec3
+  yaw?: number
+  pitch?: number
+  roll?: number
+  distance?: number
+  zoom?: number
+}
+export type Visibility = 'depth' | 'painter'
+export interface SceneOptions {
+  visibility?: Visibility
+  width?: number
+  height?: number
+  cx?: number
+  cy?: number
+  near?: number
+  light?: Vec3
+  quality?: Quality
+  backend?: Backend | 'auto'
+}
+export interface FrameStats {
+  visibility: Visibility
+  backend: Backend
+  fallback: null | 'unavailable' | 'groups' | 'parts'
+  quality: Quality
+  submitted: number
+  drawn: number
+  culled: number
+  packed: number
+}
+export interface Projection {
+  x: number
+  y: number
+  s: number
+  zc: number
+}
+export interface Pose {
+  position?: Vec3
+  yaw?: number
+  lean?: number
+  spin?: number
+  pivot?: number
+  scale?: number
+  stretch?: Vec2
+  shift?: Vec2
+  breath?: number
+}
+
+export interface MaterialOptions {
+  color?: Hex
+  tones?: readonly [Hex,Hex,Hex,Hex]
+  edge?: Hex
+  lineWidth?: number
+  opacity?: number
+  shine?: Hex | false
+}
+declare const preparedMaterial: unique symbol
+export interface Material { readonly [preparedMaterial]: true }
+export type Paint = Material | MaterialOptions | Hex
+export interface Stroke {
+  color?: string
+  width?: number
+  lift?: number
+}
+export interface Surface {
+  decal(azimuth: number, elevation: number, paint: (ctx: CanvasRenderingContext2D, scale: number) => void): boolean
+  stroke(points: readonly Vec2[], style?: Stroke): boolean
+  band(elevation: number, style?: Stroke & { steps?: number }): boolean
+}
+type Style = {
+  color?: Hex
+  material?: Paint
+  bias?: number
+} & ({ breathe?: boolean, surface?: never } | { breathe?: false, surface: (surface: Surface) => void })
+export type Ellipsoid = Style & { center?: Vec3, radii?: Vec3, tilt?: number, splay?: number }
+export type Segment = Style & { from: Vec3, to: Vec3, radius: number }
+export interface Part {
+  move(center: Vec3): this
+  shape(radii: Vec3, tilt?: number, splay?: number): this
+  endpoints(from: Vec3, to: Vec3, radius: number): this
+  paint(value: Paint): this
+}
+export interface Model {
+  readonly count: number
+  setPose(change: Pose): this
+  ellipsoid(options?: Ellipsoid): Part
+  segment(options: Segment): Part
+}
+export interface Scene {
+  readonly visibility: Visibility
+  readonly backend: Backend
+  project(camera: Camera, points: readonly Vec3[]): (Projection | null)[]
+  draw(ctx: CanvasRenderingContext2D, camera: Camera, models: readonly Model[], quality?: Quality): FrameStats
+}
+
+export function createScene(options?: SceneOptions): Scene
+export function createModel(pose?: Pose): Model
+export function material(value: Paint): Material
+export function lerpCamera(from: Camera, to: Camera, t: number): Required<Camera>
+export type Easing = 'lin' | 'io' | 'in' | 'out' | 'snap' | 'back' | 'soft' | 'whip' | 'step'
+export type TrackKey = readonly [seconds: number, value: number, easing?: Easing]
+export function ease(name: Easing, t: number): number
+export function sampleTrack(keys: readonly TrackKey[], seconds: number, loop?: boolean): number
+export interface Spring {
+  readonly value: number
+  readonly velocity: number
+  step(target: number, seconds: number): number
+  kick(impulse: number): void
+  reset(value?: number): void
+}
+export function createSpring(initial?: number, options?: { stiffness?: number, damping?: number }): Spring

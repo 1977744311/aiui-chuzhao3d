@@ -1,0 +1,129 @@
+import { createDepth, footprint } from './depth.js'
+import { viewport, makeView } from './camera.js'
+import { Model } from './model.js'
+import { createKernel, compileJS, projectJS } from './kernel.js'
+import { paint, flatPaint, identity } from './paint.js'
+import { detail } from './surface.js'
+
+export { createModel } from './model.js'
+export { material } from './paint.js'
+export { lerpCamera } from './camera.js'
+export { createSpring, ease, sampleTrack } from './motion.js'
+
+export function createScene(options = {}) {
+  const screen = viewport(options)
+  const requested = options.backend ?? 'auto'
+  let kernel = createKernel(requested)
+  const visibility = options.visibility ?? 'depth'
+  if (!['depth','painter'].includes(visibility)) throw new RangeError('Expected depth or painter')
+  let busy = false, nativeDepth, jsDepth
+  function project(camera, points) {
+    if (!Array.isArray(points)) throw new TypeError('Expected an array of world points')
+    const view = makeView(camera,screen)
+    return kernel && !busy ? kernel.project(view,points) : projectJS(view,points)
+  }
+  function draw(ctx, camera, models, quality = options.quality ?? 'gloss') {
+    if (busy) throw new Error('Do not draw recursively on the same scene')
+    if (quality !== 'flat' && quality !== 'gloss') throw new RangeError('Expected gloss or flat')
+    if (!Array.isArray(models)) throw new TypeError('Expected an array of models')
+    if (!ctx || typeof ctx.ellipse !== 'function') throw new TypeError('Canvas 2D with ellipse() required')
+    const v = makeView(camera,screen)
+    const flat = quality === 'flat' || typeof ctx.createRadialGradient !== 'function'
+    const parts = []
+    let groups = 0
+    for (const model of models) {
+      if (!(model instanceof Model)) throw new TypeError('Expected createModel() instances')
+      if (model.count) groups++
+      for (const part of model.items) parts.push(part)
+    }
+    const count = parts.length
+    if (visibility==='depth' && kernel && !nativeDepth && count<=kernel.capacity && groups<=kernel.groupLimit) {
+      try { nativeDepth = createDepth(screen,true) }
+      catch (err) {
+        if (requested === 'wasm') throw err
+        kernel = null
+      }
+    }
+    const reason = !kernel ? (requested === 'js' ? null : 'unavailable')
+      : groups > kernel.groupLimit ? 'groups' : count > kernel.capacity ? 'parts' : null
+    const wasm = kernel && !reason
+    // Choose one backend for the whole frame before the first canvas command.
+    let depth = null
+    if (visibility === 'depth') {
+      if (wasm) {
+        depth = nativeDepth
+      } else {
+        if (!jsDepth) jsDepth = createDepth(screen,false)
+        depth = jsDepth
+      }
+      depth.clear()
+    }
+    const f = wasm ? kernel.compile(v,models,flat,depth) : compileJS(v,models,count,depth)
+    const b = f.data
+    // Blended surfaces read the opaque depth buffer but must never seal it.
+    // Their mutual order remains the stable back-to-front model order.
+    let reordered
+    if (depth && parts.some(p => p.material.opacity<1)) {
+      const solid = [], blended = []
+      for (let j=0; j<f.size; j++) {
+        const i = b[f.order+j]
+        if (i>=0) (parts[i].material.opacity===1 ? solid : blended).push(i)
+      }
+      reordered = solid.concat(blended)
+    }
+    let drawn = 0, packed = 0, pos = f.paint
+    ctx.save()
+    busy = true
+    try {
+      identity(ctx)
+      ctx.lineJoin = 'round'
+      for (let j=0; j<f.size; j++) {
+        const span = f.packed ? b[f.bands+j] : 0
+        if (span) {
+          const end = j+span
+          for (; j<end; j++, pos+=12) {
+            const part = parts[b[f.order+j]]
+            flatPaint(ctx,part.material,b[pos],b[pos+1],b[pos+2],b[pos+3],b[pos+4],b[pos+10],b[pos+11])
+          }
+          drawn += span; packed += span; j--
+          continue
+        }
+        const i = reordered ? reordered[j] : b[f.order+j]
+        if (i < 0 || parts[i].material.opacity===0) continue
+        const part = parts[i]
+        const at = f.projected+16*i
+        let spans = -1
+        if (depth) {
+          const shape = wasm ? f.shape(i) : f.shapes[i]
+          const coeff = footprint(v,shape,b,at)
+          if (!coeff) continue
+          const pad = 1.5+.64*part.material.lineWidth
+          spans = depth.raster(...coeff,pad,part.material.opacity===1 ? 1 : 0)
+          if (spans===0) continue
+        }
+        if (spans>0 || (depth && part.surface)) ctx.save()
+        try {
+          if (spans>0) depth.clip(ctx,spans)
+          paint(ctx,part.material,b,at,flat,!depth && (!wasm || (flat && !part.surface)))
+          if (part.surface) {
+            if (depth) {
+              ctx.setTransform(b[at+4],b[at+5],0,b[at+6],b[at],b[at+1])
+              ctx.beginPath(); ctx.arc(0,0,1,0,Math.PI*2); ctx.clip()
+              identity(ctx)
+            }
+            detail(ctx,v,f,i,part.surface)
+          }
+          drawn++
+        } finally {
+          if (spans>0 || (depth && part.surface)) ctx.restore()
+        }
+      }
+    } finally {
+      busy = false
+      ctx.restore()
+    }
+    return { backend: wasm ? 'wasm' : 'js', fallback: reason, visibility, quality: flat ? 'flat' : 'gloss',
+      submitted: count, drawn, culled: count-drawn, packed }
+  }
+  return Object.freeze({ visibility, get backend() { return kernel ? 'wasm' : 'js' }, draw, project })
+}

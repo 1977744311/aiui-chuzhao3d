@@ -1,0 +1,10 @@
+{
+  "agentName": "出招 3D",
+  "agentDesc": "在眼镜上查看三维飞机，轻点拆解或组装，滑动切换观察角度。",
+  "pages": ["pages/index/index"],
+  "permissions": [],
+  "window": {
+    "navigationBarTitleText": "出招 3D",
+    "viewport": { "width": "device-width" }
+  }
+}
