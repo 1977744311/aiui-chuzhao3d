@@ -73,3 +73,16 @@ node scripts/report.mjs dist/flight-report dist/poses-report
 [交互步骤](../tests/inklab/flight.mjs) · [固定姿势页面](../tests/inklab/poses.ink) · [截图步骤](../tests/inklab/poses.mjs) · [汇总脚本](../scripts/report.mjs)
 
 如需重新生成首页动画，安装 FFmpeg 后执行 `npm run preview`。循环动画由引擎逐帧渲染，播放速度由 GIF 编码设置。
+
+## 二代 RG 实测 · 初版遮挡开销
+
+2026-12-20，北京时间。使用公开版本 [cc1240c](https://github.com/1977744311/aiui-chuzhao3d/tree/cc1240c9f4f538fbb289901acd6089b79ec41acd) 生成独立测试页，在一副 RG-glasses2 上测量。系统 1.31.012，Ink 0.21.1-rc.20261207115832。安装前后核对了调试包摘要，测试结束移除本次调试包。
+
+| 模式 | 4 段系统合成 FPS，按出现顺序 | 合并应用提交 / 秒 | 合并系统合成 FPS | 系统合成 P95 间隔 |
+| --- | --- | ---: | ---: | ---: |
+| 中心排序 | 29.57、29.82、29.82、29.91 | 29.93 | 29.78 | 33.54 ms |
+| 初版逐像素 | 3.74、3.75、3.74、3.71 | 3.73 | 3.73 | 285.06 ms |
+
+在这次单绿高光、Wasm、Canvas Boost 双缓冲的 57 部件飞行场景中，逐像素模式合成 FPS 低 87.47%。可见性和投影精度也有区别。不能把这个差值理解成单独一条指令的耗时，或据此推算《出招吧！》对局帧率。初版逐像素模式适合观察遮挡正确性，在这副眼镜上的连续动画明显不流畅。
+
+[原始间隔](data/rg2-baseline.json)含 712 个中心排序和 85 个逐像素的系统合成间隔。运行 `python3 -B benchmarks/summary.py docs/data/rg2-baseline.json` 可重新计算表格。详细采集窗口和时间轴选择见[实验方法](../benchmarks/README.md)。第一次尝试在开始测量前未从最近的系统日志中读到就绪标记，重新打开并验证就绪标记后得到这组完整结果。
