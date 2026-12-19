@@ -24,6 +24,7 @@ for (const dir of ['examples/aiui','skills/aiui-chuzhao3d/assets']) {
 assert.equal(digest('examples/aiui/canvas-boost.js'),'06861f1e6be713c0158eadc404c45b282df5fef6ecfe4594b32ded5d9076049c')
 assert.ok(bytes('LICENSE').equals(bytes('examples/aiui/canvas-boost.LICENSE')))
 const viewer = text('examples/playground.html')
+assert.equal(text('docs/index.html'),viewer,'The online viewer must match the offline example')
 assert.ok(viewer.includes(text('examples/web/style.css').trim()))
 assert.ok(viewer.includes('id="licenses"') && !/<script [^>]*src=|<link rel="stylesheet"/.test(viewer))
 assert.ok(!/^import\s/m.test(text('chuzhao3d.js')))

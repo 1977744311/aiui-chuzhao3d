@@ -51,3 +51,4 @@ const viewer = read('examples/web/index.html')
     '<script>\n'+web.outputFiles[0].text+'</script>\n<script type="text/plain" id="licenses">\n'+
     read('LICENSE')+'\n\n'+read('THIRD_PARTY_NOTICES.txt')+'\n</script>')
 writeFileSync('examples/playground.html',viewer+'\n')
+copyFileSync('examples/playground.html','docs/index.html')
