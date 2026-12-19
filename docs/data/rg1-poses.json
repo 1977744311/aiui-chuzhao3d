@@ -1,0 +1,271 @@
+{
+  "model": "RG-glasses",
+  "build": "1.31.009-20261208-150201",
+  "ink": "0.21.1-rc.20261207115832",
+  "width": 480,
+  "height": 640,
+  "modes": [
+    {
+      "backend": "wasm",
+      "buffered": false
+    },
+    {
+      "backend": "js",
+      "buffered": false
+    },
+    {
+      "backend": "js",
+      "buffered": true
+    },
+    {
+      "backend": "wasm",
+      "buffered": true
+    }
+  ],
+  "rows": [
+    {
+      "pose": {
+        "time": 0,
+        "yaw": -43,
+        "pitch": 14,
+        "spread": 0,
+        "mono": false,
+        "quality": "gloss",
+        "zoom": 1.12
+      },
+      "sha256": [
+        "ac62c00b176a43ce3d01fe30f699bc4ffd52a948c7f3a0c5b3e3f75e4e1c2acc",
+        "ac62c00b176a43ce3d01fe30f699bc4ffd52a948c7f3a0c5b3e3f75e4e1c2acc",
+        "ac62c00b176a43ce3d01fe30f699bc4ffd52a948c7f3a0c5b3e3f75e4e1c2acc",
+        "ac62c00b176a43ce3d01fe30f699bc4ffd52a948c7f3a0c5b3e3f75e4e1c2acc"
+      ],
+      "changedPixels": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "png": "rg1/pose-1.png"
+    },
+    {
+      "pose": {
+        "time": 0.34,
+        "yaw": 0,
+        "pitch": 0,
+        "spread": 0,
+        "mono": true,
+        "quality": "gloss",
+        "zoom": 1.12
+      },
+      "sha256": [
+        "334bf0b97dc33df6aa3667fc5918386e3ae789000a3c62cc7b040e568791fc71",
+        "334bf0b97dc33df6aa3667fc5918386e3ae789000a3c62cc7b040e568791fc71",
+        "334bf0b97dc33df6aa3667fc5918386e3ae789000a3c62cc7b040e568791fc71",
+        "334bf0b97dc33df6aa3667fc5918386e3ae789000a3c62cc7b040e568791fc71"
+      ],
+      "changedPixels": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "png": "rg1/pose-2.png"
+    },
+    {
+      "pose": {
+        "time": 0.87,
+        "yaw": 38,
+        "pitch": 23,
+        "spread": 1,
+        "mono": false,
+        "quality": "flat",
+        "zoom": 1.12
+      },
+      "sha256": [
+        "108c424be880aef931f2e2caac228e3b39c1fb3b5f442aed27efc8d47538dae7",
+        "108c424be880aef931f2e2caac228e3b39c1fb3b5f442aed27efc8d47538dae7",
+        "108c424be880aef931f2e2caac228e3b39c1fb3b5f442aed27efc8d47538dae7",
+        "108c424be880aef931f2e2caac228e3b39c1fb3b5f442aed27efc8d47538dae7"
+      ],
+      "changedPixels": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "png": "rg1/pose-3.png"
+    },
+    {
+      "pose": {
+        "time": 1.21,
+        "yaw": 84,
+        "pitch": -16,
+        "spread": 0,
+        "mono": true,
+        "quality": "flat",
+        "zoom": 1.12
+      },
+      "sha256": [
+        "392697953223790bb90682ee9219dcbd89fc21924f55269943cff673ff649e52",
+        "392697953223790bb90682ee9219dcbd89fc21924f55269943cff673ff649e52",
+        "392697953223790bb90682ee9219dcbd89fc21924f55269943cff673ff649e52",
+        "392697953223790bb90682ee9219dcbd89fc21924f55269943cff673ff649e52"
+      ],
+      "changedPixels": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "png": "rg1/pose-4.png"
+    },
+    {
+      "pose": {
+        "time": 1.84,
+        "yaw": 167,
+        "pitch": 8,
+        "spread": 1,
+        "mono": true,
+        "quality": "gloss",
+        "zoom": 1.12
+      },
+      "sha256": [
+        "881b475e2fc6cc3711a7f15cb1a48c8c5b20f80ef184e28e2325ce1a1a1d26fa",
+        "881b475e2fc6cc3711a7f15cb1a48c8c5b20f80ef184e28e2325ce1a1a1d26fa",
+        "881b475e2fc6cc3711a7f15cb1a48c8c5b20f80ef184e28e2325ce1a1a1d26fa",
+        "881b475e2fc6cc3711a7f15cb1a48c8c5b20f80ef184e28e2325ce1a1a1d26fa"
+      ],
+      "changedPixels": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "png": "rg1/pose-5.png"
+    },
+    {
+      "pose": {
+        "time": 2.23,
+        "yaw": -126,
+        "pitch": 42,
+        "spread": 0,
+        "mono": false,
+        "quality": "gloss",
+        "zoom": 1.12
+      },
+      "sha256": [
+        "aeaa057be35bf19f9102ba8ebc3d61a8871865a24a0cdce4c9d098c50a5656f3",
+        "aeaa057be35bf19f9102ba8ebc3d61a8871865a24a0cdce4c9d098c50a5656f3",
+        "aeaa057be35bf19f9102ba8ebc3d61a8871865a24a0cdce4c9d098c50a5656f3",
+        "aeaa057be35bf19f9102ba8ebc3d61a8871865a24a0cdce4c9d098c50a5656f3"
+      ],
+      "changedPixels": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "png": "rg1/pose-6.png"
+    },
+    {
+      "pose": {
+        "time": 2.53,
+        "yaw": -16,
+        "pitch": 12,
+        "spread": 1,
+        "mono": true,
+        "quality": "flat",
+        "zoom": 1.12
+      },
+      "sha256": [
+        "ccd11e4025f15851994d471173dfdac28899641a8a740e80079370ae37582484",
+        "ccd11e4025f15851994d471173dfdac28899641a8a740e80079370ae37582484",
+        "ccd11e4025f15851994d471173dfdac28899641a8a740e80079370ae37582484",
+        "ccd11e4025f15851994d471173dfdac28899641a8a740e80079370ae37582484"
+      ],
+      "changedPixels": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "png": "rg1/pose-7.png"
+    },
+    {
+      "pose": {
+        "time": 3.77,
+        "yaw": -67,
+        "pitch": 29,
+        "spread": 0,
+        "mono": false,
+        "quality": "flat",
+        "zoom": 1.12
+      },
+      "sha256": [
+        "fd11392de75d76c4a268b6aa220ae540963b0a1cb2cf04c85d790330b16330b5",
+        "fd11392de75d76c4a268b6aa220ae540963b0a1cb2cf04c85d790330b16330b5",
+        "fd11392de75d76c4a268b6aa220ae540963b0a1cb2cf04c85d790330b16330b5",
+        "fd11392de75d76c4a268b6aa220ae540963b0a1cb2cf04c85d790330b16330b5"
+      ],
+      "changedPixels": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "png": "rg1/pose-8.png"
+    }
+  ],
+  "visibility": "contour",
+  "version": "v0.2.0",
+  "sdkSha256": "0d97671813679c22aaa1ceba60cb5c3cf186538540be370c135e86c7789ef5f2",
+  "diagnosticSha256": "8af10f6959444670038cad7c159e3421f6ab2fa556debb48cc1536593397dbc2",
+  "interaction": [
+    {
+      "png": "rg1/flight-0.png",
+      "sha256": "69e154ba5ca31c03d15bdf96fe0ef58c9a6caefd5730e998c072da7ba566b581",
+      "exploded": false,
+      "targetYaw": -43
+    },
+    {
+      "png": "rg1/flight-1.png",
+      "sha256": "bb4b5b688d08eb854cf7f8e33a5751313eb0e4669c00e3bc8fcf320e06694e9d",
+      "exploded": true,
+      "targetYaw": -43
+    },
+    {
+      "png": "rg1/flight-2.png",
+      "sha256": "9292f5f16a163a49a3fbd3e62c6fb8611f8e7f3c6edcbd50fa0b8d6ac0d189aa",
+      "exploded": true,
+      "targetYaw": -8
+    },
+    {
+      "png": "rg1/flight-3.png",
+      "sha256": "d94b74f80f5cef0d6ec3d30067017f2ece2ff7629f10d9cea3a689db2c9aab16",
+      "exploded": false,
+      "targetYaw": -8
+    },
+    {
+      "png": "rg1/flight-4.png",
+      "sha256": "900711fd6a933793cb623540a009fd4def7b59afedc9886e0e89f0c7b0a235da",
+      "exploded": false,
+      "targetYaw": -43
+    },
+    {
+      "png": "rg1/reopen.png",
+      "sha256": "92e2b1f69d9c1f22e00fa0ba903a2025fc4898666aaa9f67a3027253c17ca47b",
+      "exploded": false,
+      "targetYaw": -43
+    }
+  ],
+  "navigation": {
+    "returned": true,
+    "ended": false,
+    "dismissed": false,
+    "launcher": false,
+    "dropped": 1,
+    "reopened": true,
+    "from": "1 -43",
+    "to": "0 -43"
+  }
+}

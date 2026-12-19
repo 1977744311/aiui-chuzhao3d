@@ -1,0 +1,67 @@
+{
+  "width": 480,
+  "height": 352,
+  "devices": [
+    {
+      "id": "rg1",
+      "top": 180
+    },
+    {
+      "id": "rg2",
+      "top": 0
+    }
+  ],
+  "total": 1351680,
+  "changed": 1311,
+  "maxChannelDelta": 2,
+  "rows": [
+    {
+      "pose": 1,
+      "changed": 199,
+      "greaterThanOne": 0,
+      "maxChannelDelta": 1
+    },
+    {
+      "pose": 2,
+      "changed": 222,
+      "greaterThanOne": 1,
+      "maxChannelDelta": 2
+    },
+    {
+      "pose": 3,
+      "changed": 154,
+      "greaterThanOne": 0,
+      "maxChannelDelta": 1
+    },
+    {
+      "pose": 4,
+      "changed": 68,
+      "greaterThanOne": 0,
+      "maxChannelDelta": 1
+    },
+    {
+      "pose": 5,
+      "changed": 108,
+      "greaterThanOne": 0,
+      "maxChannelDelta": 1
+    },
+    {
+      "pose": 6,
+      "changed": 234,
+      "greaterThanOne": 0,
+      "maxChannelDelta": 1
+    },
+    {
+      "pose": 7,
+      "changed": 111,
+      "greaterThanOne": 0,
+      "maxChannelDelta": 1
+    },
+    {
+      "pose": 8,
+      "changed": 215,
+      "greaterThanOne": 0,
+      "maxChannelDelta": 1
+    }
+  ]
+}

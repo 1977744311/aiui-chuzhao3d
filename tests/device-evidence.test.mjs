@@ -13,7 +13,7 @@ const root = fileURLToPath(new URL('..',import.meta.url))
 const dir = join(root,'docs/data')
 const json = file => JSON.parse(readFileSync(join(dir,file),'utf8'))
 const digest = data => createHash('sha256').update(data).digest('hex')
-const devices = ['rg2']
+const devices = ['rg1','rg2']
 
 for (const device of devices) {
   test(device+' · whole-screen samples match their hashes and camera settings', () => {
@@ -38,6 +38,12 @@ for (const device of devices) {
     }
     assert.equal(new Set(report.rows.map(r=>r.sha256[0])).size,8)
     for (const row of report.interaction) check(row.png,row.sha256)
+    if (device==='rg1') {
+      assert.equal(report.navigation.returned,true)
+      assert.equal(report.navigation.reopened,true)
+      assert.equal(report.navigation.dropped,1)
+      assert.equal(report.interaction.at(-1).png,'rg1/reopen.png')
+    }
     assert.deepEqual(report.interaction.slice(0,5).map(r=>[r.exploded,r.targetYaw]),
       [[false,-43],[true,-43],[true,-8],[false,-8],[false,-43]])
   })
@@ -88,4 +94,15 @@ test('the four-page project keeps profiling code out of the orbit and pose tests
       }
     }
   } finally { rmSync(tmp,{recursive:true,force:true}) }
+})
+
+
+test('cross-device report counts every differing pixel in the fixed viewport', () => {
+  const report = json('device-pixels.json')
+  assert.deepEqual(report.devices,[{id:'rg1',top:180},{id:'rg2',top:0}])
+  assert.equal(report.total,poses.length*480*352)
+  assert.equal(report.rows.length,poses.length)
+  assert.equal(report.changed,report.rows.reduce((n,r)=>n+r.changed,0))
+  assert.equal(report.maxChannelDelta,Math.max(...report.rows.map(r=>r.maxChannelDelta)))
+  assert.ok(report.rows.every(row=>row.changed>=row.greaterThanOne))
 })
