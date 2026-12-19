@@ -1,0 +1,65 @@
+// Generate the four-page device project in a fresh directory. It contains
+// a stock SDK for performance and screenshots and a separate diagnostic copy.
+// There is no ADB, installation or device interaction in this script.
+import { execFileSync } from 'node:child_process'
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { dirname, join, resolve } from 'node:path'
+import { tmpdir } from 'node:os'
+import { fileURLToPath } from 'node:url'
+
+const root = fileURLToPath(new URL('..',import.meta.url))
+const target = resolve(process.argv[2] || 'dist/suite')
+if (existsSync(target)) throw new Error('Choose a fresh output directory')
+
+// Instrument the same call sites as the recorded run. Refuse to silently
+// measure a different section after an SDK rebuild changes the bundle.
+function instrument(source) {
+  function patch(before,after) {
+    if (source.split(before).length!==2) throw new Error('Check timing marker: '+before)
+    source = source.replace(before,after)
+  }
+  patch('    const v = makeView(camera2, screen);','    const prof0 = ts(); const v = makeView(camera2, screen);')
+  patch('      depth.clear();','      const pre=ts();depth.clear();timings[0]+=ts()-pre;')
+  patch('    const b = f.data;','    timings[1]+=ts()-prof0; const b = f.data;')
+  patch('          const shape = wasm ?', '          const ob=ts();const shape = wasm ?')
+  patch('          spans = depth.raster(', '          const mid=ts();timings[2]+=mid-ob;spans = depth.raster(')
+  patch('          if (spans === 0) continue;', '          timings[3]+=ts()-mid;if(spans>0)timings[6]++;if (spans === 0) continue;')
+  patch('          if (spans > 0) depth.clip(ctx, spans);', '          const aa=ts();if (spans > 0) depth.clip(ctx, spans);const bb=ts();timings[4]+=bb-aa;')
+  patch('          drawn++;','          timings[5]+=ts()-bb;drawn++;')
+  patch('      ctx.rect(start - y * width, y, len, rows);','      timings[7]++;ctx.rect(start-y*width,y,len,rows);')
+  patch('const code = runs[j], y =','timings[7]++; const code = runs[j], y =')
+  return `const timings = [0,0,0,0,0,0,0,0,0,0]
+const ts=()=>performance.now()
+export function sampleAndReset(){
+ const q=timings.slice();timings.fill(0);return q
+}
+` + source
+}
+
+const tmp = mkdtempSync(join(tmpdir(),'chuzhao3d-suite-'))
+try {
+  for (const name of ['flight','poses','orbit']) {
+    execFileSync(process.execPath,[join(root,'scripts/demo.mjs'),name,join(tmp,name),'contour'])
+  }
+  const work = join(tmp,'flight')
+  // Device project only. InkLab scenarios remain in the individual projects.
+  rmSync(join(work,'e2e'),{recursive:true})
+  for (const name of ['poses','orbit','profile']) {
+    const from = name==='profile' ? join(root,'benchmarks/profile.ink') : join(tmp,name,'pages/index/index.ink')
+    cpSync(from,join(work,'pages',name,'index.ink'))
+  }
+  cpSync(join(tmp,'poses/poses.js'),join(work,'poses.js'))
+  const flight = readFileSync(join(work,'models/flight.js'),'utf8')
+  writeFileSync(join(work,'models/diag.js'),flight.replace('../chuzhao3d.js','../diag.js'))
+  const sdk = readFileSync(join(work,'chuzhao3d.js'),'utf8')
+  writeFileSync(join(work,'diag.js'),instrument(sdk))
+  const app = JSON.parse(readFileSync(join(work,'app.json'),'utf8'))
+  app.pages = ['pages/orbit/index','pages/profile/index','pages/poses/index','pages/index/index']
+  writeFileSync(join(work,'app.json'),JSON.stringify(app,null,2)+'\n')
+  mkdirSync(dirname(target),{recursive:true})
+  mkdirSync(target)
+  cpSync(work,target,{recursive:true,errorOnExist:true,force:false})
+  console.log(target)
+} finally {
+  rmSync(tmp,{recursive:true,force:true})
+}

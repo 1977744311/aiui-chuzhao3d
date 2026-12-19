@@ -41,3 +41,29 @@ inklab-e2e "$PWD/dist/orbit" --runtime latest --scenario orbit --no-video
 ```
 
 单元测试使用合成时间线，InkLab 场景检查八段切换和结束状态。眼镜显示性能需要上面的真机采集。
+
+## 复现 v0.2.0 的四页真机测试包
+
+在仓库根目录执行以下命令。生成器只在本地创建目录。安装和切换页面仍由调试工具负责。四页使用同一模型、同一版 SDK 和 Canvas Boost。各项检查按顺序进行，合成帧率采集时不截屏、不运行诊断。
+
+```sh
+node benchmarks/suite.mjs dist/suite
+```
+
+| 页面 | 操作与产物 |
+| --- | --- |
+| `pages/orbit/index` | 先启动上面的 `--contour` 记录器，再轻点开始。输出 8 段间隔。 |
+| `pages/profile/index` | 进入后自动绘制 60 帧，等待 `CZ3D_DIAG DONE 60`。用下面的命令取出本轮数字。 |
+| `pages/poses/index` | 按[固定姿势](../tests/poses.js)依次展示 32 张画面。等待每个 `CZ3D_POSE` 标记和画面稳定后截屏，按 Enter 前进。每四张比较整屏 PNG 的 SHA-256。 |
+| `pages/index/index` | 观察初始画面，依次输入 Enter、上、Enter、下。核对 `CZ3D_VIEW` 中的拆解开关、目标方位、计算路径和部件数。 |
+
+[生成脚本](suite.mjs)只给[诊断页](profile.ink)生成单独的 `diag.js` 和模型导入。其他三页使用原版 `chuzhao3d.js`。诊断页用直接绘制和显式 `flush()`，每次间隔约 42 ms 再发起下一帧。计时会增加开销，不能用 1000 除以耗时来代替系统合成帧率。
+
+```sh
+adb -s "$SERIAL" logcat -d -s Ink:I | node benchmarks/profile.mjs --extract > dist/profile.json
+node benchmarks/profile.mjs dist/profile.json
+```
+
+前 30 帧使用 Wasm，后 30 帧使用 JS。每组 10 帧，依次为逐像素、轮廓采样、中心排序。相邻机位相差 36°，动画时间从 0 到 1.8 秒。汇总丢弃每组首帧，其他 9 帧取算术平均。
+
+原始数组依次保存序号、`draw`、`flush`、`clear`、`setup`、`project`、`scan`、`clip`、`paint`、`masks`、`pathOps` 和两个保留零值。耗时单位为毫秒。`draw` 覆盖模型更新与绘制，不含 `flush`。`setup` 是场景准备和投影队列，已包含清空深度数组的 `clear`。`project` 单列精确椭圆的额外准备，`scan` 包含深度测试及轮廓追踪，`clip` 是创建遮挡裁剪路径的时间，`paint` 包括着色与贴花。各项并非互斥或穷尽。`masks` 是发生部分裁剪的部件数，`pathOps` 是逐像素裁剪矩形数或轮廓顶点数。
