@@ -1,10 +1,10 @@
 # AIUI Chuzhao3D
 
-**面向 Rokid AIUI 的轻量级、风格化 3D 渲染引擎。**
+**Chuzhao3D 是面向 Rokid AIUI 的轻量级、风格化 3D 渲染引擎。**
 
-Chuzhao3D 源自眼镜游戏《出招吧！》，以**参数化椭球**为核心几何单元，支持三维相机、曲面光照、逐像素遮挡和关节动画。
+引擎源自眼镜游戏《出招吧！》，以**参数化椭球**为核心几何单元，支持三维相机、曲面光照、逐像素遮挡和关节动画。
 
-引擎采用 JavaScript 和 WebAssembly 实现，打包为单个 JS 模块，可在 Canvas 2D 上离线运行，无需 WebGL。
+JavaScript 和 WebAssembly 打包在同一个 JS 模块中，可在 Canvas 2D 上离线运行，无需 WebGL。
 
 **[在线体验](https://1977744311.github.io/aiui-chuzhao3d/)** · **[AIUI 示例工程](examples/aiui)** · [快速接入](#快速接入) · [真机性能](#真机性能) · [API 文档](skills/aiui-chuzhao3d/references/api.md) · [Agent Skill](#让-agent-建模)
 
