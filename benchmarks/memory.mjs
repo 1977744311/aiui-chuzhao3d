@@ -8,7 +8,7 @@ const frames=Number(process.argv[2]||300),cycles=Number(process.argv[3]||120)
 assert.ok(globalThis.gc,'Run with node --expose-gc')
 assert.ok([frames,cycles].every(n=>Number.isSafeInteger(n)&&n>0))
 globalThis.Path2D=Path2D
-const {createScene}=await import('../examples/aiui/chuzhao3d.js')
+const {createScene,clearSceneCache}=await import('../examples/aiui/chuzhao3d.js')
 const {createFlight}=await import('../examples/aiui/models/flight.js')
 const sceneSize={width:480,height:352},model=createFlight(true)
 const modes=['painter','contour','depth']
@@ -71,6 +71,7 @@ const last=record.samples.at(-1)
 record.peakSampledRss=peak
 record.cycleDelta={heapUsed:last.heapUsed-first.heapUsed,external:last.external-first.external,arrayBuffers:last.arrayBuffers-first.arrayBuffers}
 facades.length=0
+clearSceneCache()
 await collect('facades dropped')
 console.log(JSON.stringify(record,null,2))
 assert.ok(record.cycleDelta.external<4*1024*1024 && record.cycleDelta.arrayBuffers<4*1024*1024,'Released scene buffers still retained')

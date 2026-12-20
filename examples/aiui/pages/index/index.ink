@@ -1,7 +1,7 @@
 <script def>{"navigationBarTitleText":"出招 3D"}</script>
 <script setup>
 import wx from 'wx'
-import { createScene, createSpring } from '../../chuzhao3d.js'
+import { createScene, createSpring, clearSceneCache } from '../../chuzhao3d.js'
 import { createFlight } from '../../models/flight.js'
 import { createRenderer } from '../../canvas-boost.js'
 
@@ -66,6 +66,7 @@ export default {
   onUnload() {
     this.loop?.destroy()
     this.scene?.dispose()
+    clearSceneCache()
     this.loop = this.plane = this.scene = this.screen = null
   }
 }
