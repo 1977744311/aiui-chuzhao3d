@@ -36,8 +36,11 @@ if(renamed){
 }else{
   json('report.json',r)
   json('toon.json',t)
+  const original=await validateBytes(readFileSync(file),{writeTimestamp:false,maxIssues:100000})
+  const inputValidation={errors:original.issues.numErrors,warnings:original.issues.numWarnings,
+    codes:[...new Set(original.issues.messages.filter(m=>m.severity<2).map(m=>m.code))]}
   const stats={warnings:[]}
-  const mesh=await pack(opened,stats,{playerTexture:1024})
+  const mesh=await pack(opened,stats,{playerTexture:1024,recover:true})
   mesh.size=210/r.source.unitsPerMetre
   mesh.center=r.source.sourceCenter
   const {sums,motion}=frames(t,mesh)
@@ -47,8 +50,8 @@ if(renamed){
   const {issues,validatorVersion}=await validateBytes(bytes,{writeTimestamp:false,maxIssues:100000})
   output('ellipsoids.glb',bytes)
   if(issues.numErrors+issues.numWarnings>0)json('issues.json',issues)
-  const {triangles,components,vertices,sha256}=r.source
-  json('metrics.json',{sha256,triangles,vertices,components,settings,parts:r.parts,chosen:r.chosen,
+  const {triangles,components,vertices,sha256,repairedSkinVertices}=r.source
+  json('metrics.json',{sha256,triangles,vertices,components,settings,repairedSkinVertices,inputValidation,parts:r.parts,chosen:r.chosen,
     inputClips:r.toon.inputClips,clips:t.clips.length,painted:r.toon.paintedParts,jsBytes:r.toon.jsBytes,
     warnings:r.warnings,referenceWarnings:stats.warnings,reviewReasons:r.reviewReasons,independent:r.independent,
     motion,exported:{...info,validatorVersion,errors:issues.numErrors,warnings:issues.numWarnings}})

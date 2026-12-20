@@ -1,3 +1,4 @@
+import {skinAttributes} from '../skin.mjs'
 // Build a compact data-only player asset alongside the normal GLB. The viewer
 // has no dependency on a DOM, a GLB parser or WebGL.
 import {indicesOf,resizeImage} from './reduce.mjs'
@@ -62,10 +63,10 @@ function updateBounds(bounds,p,indices,weights,m){
     bounds.hi[j]=Math.max(bounds.hi[j],x)
   }
 }
-function vertices(p,skin,info,tex,matrices,bounds,warn){
+function vertices(p,skin,info,tex,matrices,bounds,warn,attributes){
   const attr=name=>p.getAttribute(name)
   const pos=attr('POSITION'),normal=attr('NORMAL'),color=attr('COLOR_0')
-  const j=attr('JOINTS_0'),w=attr('WEIGHTS_0'),skinned=skin&&j&&w
+  const j=attributes?.j??attr('JOINTS_0'),w=attributes?.w??attr('WEIGHTS_0'),skinned=skin&&j&&w
   if(skin&&!skinned)throw new Error('Missing JOINTS_0 / WEIGHTS_0')
   if(attr('JOINTS_1'))warn('FOUR_WEIGHTS_IN_PLAYER')
   const transform=info?.getExtension('KHR_texture_transform')
@@ -121,7 +122,7 @@ export function hierarchy(root,warn){
   const clips=tracks(root,ids,warn)
   return {ids,nodes,clips}
 }
-export async function pack(opened,report,{playerTexture=512}={}){
+export async function pack(opened,report,{playerTexture=512,recover=false}={}){
   const {root,scene,filename}=opened
   if(![128,256,512,1024,2048].includes(playerTexture))throw new Error('Unsupported player texture size')
   const warnings=new Set(report.warnings),warn=msg=>warnings.add(msg)
@@ -166,8 +167,10 @@ export async function pack(opened,report,{playerTexture=512}={}){
         map=textures.get(key)
       }
       if(!p.getAttribute('TEXCOORD_'+(info?.getExtension('KHR_texture_transform')?.getTexCoord()??info?.getTexCoord()??0)))map=-1
+      const attrs=recover?skinAttributes(node,p,ix):null
+      if(attrs?.repaired)warn('SKIN_WEIGHTS_INFERRED')
       surfaces.push({name:node.getName(),...rig,count:n,triangles:ix.length/3,
-        vertices:vertices(p,node.getSkin(),info,map,m,bounds,warn),indices:packed(new Uint8Array(ix.buffer)),
+        vertices:vertices(p,node.getSkin(),info,map,m,bounds,warn,attrs),indices:packed(new Uint8Array(ix.buffer)),
         map,cull:!mat?.getDoubleSided()&&positiveScale,
         wrap:[info?.getWrapS()||10497,info?.getWrapT()||10497],
         cutoff:mask?Math.round(255*(mat.getAlphaMode()==='MASK'?mat.getAlphaCutoff():.5)):0})

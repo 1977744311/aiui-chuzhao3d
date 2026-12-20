@@ -189,6 +189,7 @@ canvas.onkeydown=e=>{
 }
 
 const notes={
+  SKIN_WEIGHTS_INFERRED:'部分顶点的骨骼权重无效，已用相邻三角形的有效权重估算。动作需要复核。',
   RIGID_PART_ANIMATION:'每个椭球跟随一个主要关节。关节急转时，局部可能露缝或相交。',
   SCALE_FROZEN:'变比缩放、零尺度或样条缩放轨道未导入。',
   EMPTY_CLIP_SKIPPED:'部分动作没有可播放的椭球轨道，已跳过。',

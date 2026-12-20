@@ -238,5 +238,65 @@
     "url": "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/6927e3f720516e33929f0361d564a2c075f4b3d2/Models/RiggedSimple/glTF-Binary/RiggedSimple.glb",
     "sha256": "3a79dabb67bb0cd598a18d08b954d9d357c27c30672f82ef5d3f4e7fe6ca3401",
     "bytes": 15104
+  },
+  {
+    "id": "Stegosaurus",
+    "title": "剑龙",
+    "category": "动物",
+    "phase": "unseen",
+    "author": "Quaternius",
+    "license": "CC0",
+    "source": "https://github.com/trebeljahr/quaternius-showcase/blob/e47a86cdc6a7c57ea8c8e515602953da2e24c50e/LICENSES.md",
+    "url": "https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/e47a86cdc6a7c57ea8c8e515602953da2e24c50e/public/glb/dinosaurs_pack/Stegosaurus.glb",
+    "sha256": "a3dff577342e98f847d1ec4985f28d594c47d2e7d9b05cab78ae8aecf2272f35",
+    "bytes": 423036
+  },
+  {
+    "id": "BirchTree_1",
+    "title": "白桦树",
+    "category": "自然",
+    "phase": "unseen",
+    "author": "Quaternius",
+    "license": "CC0",
+    "source": "https://github.com/trebeljahr/quaternius-showcase/blob/e47a86cdc6a7c57ea8c8e515602953da2e24c50e/LICENSES.md",
+    "url": "https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/e47a86cdc6a7c57ea8c8e515602953da2e24c50e/public/glb/nature_pack/BirchTree_1.glb",
+    "sha256": "d96160192eca609b88890040e9e98e0d196a06e30189747f391ed639fff641c8",
+    "bytes": 98204
+  },
+  {
+    "id": "Building3_Big",
+    "title": "建筑",
+    "category": "建筑",
+    "phase": "unseen",
+    "author": "Quaternius",
+    "license": "CC0",
+    "source": "https://github.com/trebeljahr/quaternius-showcase/blob/e47a86cdc6a7c57ea8c8e515602953da2e24c50e/LICENSES.md",
+    "url": "https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/e47a86cdc6a7c57ea8c8e515602953da2e24c50e/public/glb/buildings_pack_2/Building3_Big.glb",
+    "sha256": "d3b2454f1adb22db87345cb3d5e903593b76b55640f288de1fecf327086b1549",
+    "bytes": 353968
+  },
+  {
+    "id": "Bee",
+    "title": "蜜蜂",
+    "category": "动物",
+    "phase": "unseen",
+    "author": "Quaternius",
+    "license": "CC0",
+    "source": "https://github.com/trebeljahr/quaternius-showcase/blob/e47a86cdc6a7c57ea8c8e515602953da2e24c50e/LICENSES.md",
+    "url": "https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/e47a86cdc6a7c57ea8c8e515602953da2e24c50e/public/glb/platformer_game_pack/Bee.glb",
+    "sha256": "29a3ac29e6859208bdab9db3d34387e1d154f14564bd17cdc57eda669cb557cf",
+    "bytes": 193200
+  },
+  {
+    "id": "Backpack",
+    "title": "背包",
+    "category": "物件",
+    "phase": "unseen",
+    "author": "Quaternius",
+    "license": "CC0",
+    "source": "https://github.com/trebeljahr/quaternius-showcase/blob/e47a86cdc6a7c57ea8c8e515602953da2e24c50e/LICENSES.md",
+    "url": "https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/e47a86cdc6a7c57ea8c8e515602953da2e24c50e/public/glb/survival_pack/Backpack.glb",
+    "sha256": "315a559dc389f0a3a98395222d56c2db45b4bd505c93db282c7e34011f6e5c0f",
+    "bytes": 99444
   }
 ]

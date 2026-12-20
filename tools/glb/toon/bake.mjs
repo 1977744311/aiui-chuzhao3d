@@ -43,9 +43,8 @@ export function bindings(root){
   // Track numbers, never labels, identify motion. A weight-only clip
   // doesn't move ellipsoids. Do not show an empty animation in the viewer.
   if(warnings.delete('MORPH_IN_GLB_ONLY'))warnings.add('MORPH_BASE_MESH_ONLY')
-  const binding=(node,p)=>{
+  const binding=(node,p,{j,w})=>{
     const joints=node.getSkin()?.listJoints().map(b=>ids.get(b))
-    const w=p.getAttribute('WEIGHTS_0'),j=p.getAttribute('JOINTS_0')
     if(!joints||!w||!j)return ()=>ids.get(node)
     const a=[],b=[]
     return i=>{

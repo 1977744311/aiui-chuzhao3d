@@ -1,3 +1,4 @@
+import {skinAttributes} from './skin.mjs'
 import { multiply } from '../../src/pose.js'
 import { createCanvas,decodeImage,makeIO,fileData,registerDecoders } from './platform.mjs'
 import { add,sub,mul,dot,length,cross,bounds,clamp } from './math.mjs'
@@ -67,7 +68,7 @@ function point(m,[x,y,z]){
 // A skinned mesh is evaluated in the joint hierarchy, even when the mesh
 // node has an unrelated transform. In a rest pose many exporters produce
 // effectively identical matrices with float noise across UV seams.
-function restPose(node,prim,warn){
+function restPose(node,prim,warn,attributes){
   const skin=node.getSkin(),world=node.getWorldMatrix()
   if(!skin)return p=>point(world,p)
   const inv=skin.getInverseBindMatrices()
@@ -77,7 +78,7 @@ function restPose(node,prim,warn){
     multiply(out,0,m,0,inv.getElement(i,[]),0)
     return out
   })
-  const joints=prim.getAttribute('JOINTS_0'),weights=prim.getAttribute('WEIGHTS_0')
+  const {j:joints,w:weights}=attributes
   if(!joints||!weights||!palette.length)throw new Error('Missing skin attributes')
   if(prim.getAttribute('JOINTS_1'))warn('FOUR_WEIGHTS_IN_PLAYER')
   if(palette.every(m=>m.every((x,k)=>Math.abs(x-world[k])<=2e-5*Math.max(1,Math.abs(world[k])))))
@@ -187,7 +188,7 @@ export async function readGLB(file,{size=210,nodes:include,binding}={},opened){
   const sourceNodes=nodes.map((n,i)=>({index:i,name:n.getName()||n.getMesh().getName()||'mesh'}))
   if(include?.length)for(const name of include)if(!sourceNodes.some(n=>n.name===name))throw new Error('Unknown mesh node '+name)
   const primitives=[],textures=new Map(),parents=new Map()
-  let vertices=0,triangles=0
+  let vertices=0,triangles=0,repairedSkinVertices=0
   for(const [num,node] of nodes.entries()){
     if(include?.length&&!include.includes(sourceNodes[num].name))continue
     const parent=node.getParentNode()
@@ -208,7 +209,12 @@ export async function readGLB(file,{size=210,nodes:include,binding}={},opened){
       triangles+=(prim.getMode()===4?entries/3:Math.max(0,entries-2))*repeat
       if(triangles>2000000)throw new Error('Split the input above two million triangles')
       const faces=indices(prim,count)
-      const joint=binding?.(node,prim),place=restPose(node,prim,warn)
+      const attributes=skinAttributes(node,prim,faces)
+      if(attributes.repaired){
+        repairedSkinVertices+=attributes.repaired
+        warn('SKIN_WEIGHTS_INFERRED')
+      }
+      const joint=binding?.(node,prim,attributes),place=restPose(node,prim,warn,attributes)
       const material=await sampler(prim.getMaterial(),prim,textures,warn)
       for(let n=0;n<repeat;n++){
         const points=Array.from({length:count},(_,i)=>{
@@ -233,6 +239,6 @@ export async function readGLB(file,{size=210,nodes:include,binding}={},opened){
   if(parts.length>20000)throw new Error('Over 20,000 disconnected components. Merge or select fewer nodes.')
   if(!parts.length)throw new Error('No nondegenerate triangles')
   return {parts,info:{file:filename,sha256,bytes,sourceNodes,selectedNodes:include,
-    nodes:nodes.length,triangles,vertices,components:parts.length,texturedPrimitives:primitives.filter(p=>p.textured).length,
+    nodes:nodes.length,triangles,vertices,repairedSkinVertices,components:parts.length,texturedPrimitives:primitives.filter(p=>p.textured).length,
     sourceCenter:[center[0],center[1],-center[2]],unitsPerMetre:factor,normalizedSize:size,warnings:[...warnings]}}
 }

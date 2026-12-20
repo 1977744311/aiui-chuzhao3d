@@ -9,9 +9,11 @@ const path=key=>join(import.meta.dirname,key)
 const read=file=>JSON.parse(readFileSync(file,'utf8'))
 const [cache,output,...flags]=process.argv.slice(2)
 const download=flags.includes('--download')
-const phase=flags.includes('--development')?'development':flags.includes('--holdout')?'holdout':'all'
-assert.ok(cache&&output&&flags.every(x=>['--download','--development','--holdout'].includes(x)),
-  'node tools/glb/study/run.mjs <GLB-cache> <fresh-output> [--download] [--development | --holdout]')
+const selected=flags.filter(f=>f!=='--download')
+assert.ok(selected.length<=1,'Choose one phase, or omit it to run every sample')
+const phase=selected.length?selected[0].slice(2):'all'
+assert.ok(cache&&output&&flags.every(x=>['--download','--development','--holdout','--unseen'].includes(x)),
+  'node tools/glb/study/run.mjs <GLB-cache> <fresh-output> [--download] [--development | --holdout | --unseen]')
 if(download)mkdirSync(cache,{recursive:true})
 mkdirSync(output)
 const summary=[]
