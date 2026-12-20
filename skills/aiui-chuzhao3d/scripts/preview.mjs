@@ -16,8 +16,9 @@ export function frame(assembly) {
   let radius=0
   for (const {center,axes} of objects) {
     const offset=Math.hypot(...center.map((c,j)=>c-target[j]))
-    // Frobenius norm also bounds sheared axes after group stretch.
-    const size=Math.hypot(...axes.flat())
+    // Upper bound on the largest eigenvalue of the Gram matrix.
+    const size=Math.sqrt(Math.max(...axes.map(a=>axes.reduce((s,b)=>
+      s+Math.abs(a[0]*b[0]+a[1]*b[1]+a[2]*b[2]),0))))
     radius=Math.max(radius,offset+size)
   }
   const distance=Math.max(150,5*radius)

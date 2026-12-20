@@ -19,7 +19,9 @@
     "pixels": "node scripts/pixels.mjs",
     "preview": "node scripts/preview.mjs",
     "typecheck": "tsc --noEmit --strict --target ES2020 --module nodenext tests/consumer.ts",
-    "occlusion": "node scripts/occlusion.mjs"
+    "occlusion": "node scripts/occlusion.mjs",
+    "author": "node skills/aiui-chuzhao3d/scripts/author.mjs",
+    "assembly": "node scripts/assembly.mjs"
   },
   "devDependencies": {
     "@napi-rs/canvas": "1.1.1",

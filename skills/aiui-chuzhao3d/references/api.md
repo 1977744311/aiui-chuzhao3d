@@ -119,3 +119,11 @@ function draw(ctx, dt, seconds) {
 - `ease(name, t)` 支持 `lin`、`io`、`in`、`out`、`snap`、`back`、`soft`、`whip`、`step`。未指定的曲线使用 `io`。
 
 游戏计时应独立于动画弹簧。要求固定姿势复测时用绝对秒数和固定镜头，或按同一时间步序列重放弹簧。
+
+## 命名装配
+
+从 v0.4.0 起，`createAssembly(asset)` 接受 [编译后的模型](authoring.md)。用 `group(id)` 和 `part(id)` 按名访问，未找到时返回 undefined。`sample(seconds)` 更新有动画的通道，`snapshot()` 返回独立的世界坐标快照。每项含名称、组、中心、三根半轴、底色、透明度和标记状态。快照用于编辑和导出，会分配新数组。
+
+`rig.draw(ctx,scene,camera,seconds,quality)` 先更新动作再绘制，返回普通帧统计。画面有多个装配时，先分别调用 `sample`，再将各个 `models` 数组合并，一次调用 `scene.draw`，让它们共享同一份深度数据。
+
+`model.ellipsoid({center,axes})` 和 `part.axes(axes)` 接受三根非零、相互垂直的局部半轴。轴向量包含尺寸。创建时与 `radii`、`tilt` 和 `splay` 互斥。

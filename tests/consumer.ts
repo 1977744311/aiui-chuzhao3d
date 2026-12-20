@@ -27,3 +27,16 @@ export function frame(ctx:CanvasRenderingContext2D,dt:number,time:number): Frame
 part.move([1,2])
 // @ts-expect-error surface details need world-space axes
 ball.ellipsoid({breathe:true,surface() {}})
+
+import { createAssembly } from 'aiui-chuzhao3d'
+const rig = createAssembly({ format:'chuzhao3d/1', groups:[
+  {id:'body', parts:[
+    {id:'arm', kind:'segment', from:[0,0,0], to:[10,12,9], radius:5},
+    {id:'head', axes:[[1,0,0],[0,3,0],[0,0,1]], marks:[{at:[0,5],radius:2,color:'#ffee00'}]}
+  ], tracks:[{channel:'yaw',keys:[[0,0],[1,30,'io']]}]}
+]})
+rig.group('body')?.setPose({scale:2})
+rig.part('arm')?.axes([[4,0,0],[0,5,0],[0,0,2]])
+rig.sample(.1).snapshot()[0].center
+// @ts-expect-error half axes and radii are exclusive
+ball.ellipsoid({axes:[[1,0,0],[0,3,0],[0,0,1]],radii:[1,2,3]})

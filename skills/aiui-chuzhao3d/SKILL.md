@@ -1,11 +1,13 @@
 ---
 name: aiui-chuzhao3d
-description: Build or debug a 3D character, articulated model, orbit camera or surface drawing on Rokid AIUI and browser Canvas 2D with Chuzhao3D. 适合出招吧自研引擎、AIUI 椭球建模、曲面贴花、单绿眼镜和 Wasm 或 JS 画面核对。
+description: Build or debug a 3D character, articulated model, orbit camera or surface drawing on Rokid AIUI and browser Canvas 2D with Chuzhao3D. 适合出招吧自研引擎、AIUI 椭球建模、曲面贴花、单绿眼镜和 Wasm 或 JS 画面核对。支持参数化装配、按部件名修改、关键帧、碰撞与同轴检查、回滚和多视角预览。
 ---
 
 # AIUI Chuzhao3D
 
 Use the bundled ES module for stylized, part-based 3D scenes. It handles projection, stable depth ordering, shading and Canvas 2D commands. Use it for ellipsoids and articulated parts. It has no glTF importer or frame scheduler.
+
+For model creation or asset changes, use [the authoring guide](references/authoring.md) and the bundled `scripts/author.mjs`. Start from [a named animated wheel](assets/wheel.json) or an existing project. Checkpoint before a batch edit, validate constraints and review warnings, then compare the six views. Record the revision. Never report an unreviewed overlap as a definite modelling error. For ordinary API integration use the steps below.
 
 1. Locate the target canvas, its actual pixel dimensions, its owner and the existing frame clock. For a review, inspect and report without installing files. Preserve the app's input routing, drawing order and lifecycle.
 2. During integration run `node <skill-dir>/scripts/install.mjs <app-root>/lib` with the real paths. This copies the SDK and notices locally, and refuses to replace different files. No developer account, network request or runtime package install is needed.

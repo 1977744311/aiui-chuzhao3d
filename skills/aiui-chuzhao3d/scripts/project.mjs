@@ -91,7 +91,8 @@ function modify(source,edit) {
   const locate=(list,key)=>{const found=list.find(x=>x.id===key);if(!found)throw new Error('Missing '+key);return found}
   if(op==='param'){
     fields(edit,['op','id','value'],'param')
-    ;(source.params??={})[id(target)]=value
+    source.params??={}
+    source.params[id(target)]=value
   }else if(op==='addGroup'||op==='addPart'||op==='addRule'){
     fields(edit,op==='addPart'?['op','group','value']:['op','value'],op)
     const list=op==='addGroup'?source.groups:op==='addRule'?(source.constraints??=[]):locate(source.groups,group).parts
