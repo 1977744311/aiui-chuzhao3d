@@ -31,7 +31,7 @@ for (const name of ['depth','contour','painter']) assert.ok(viewer.includes('opt
 assert.ok(viewer.includes('id="licenses"') && !/<script [^>]*src=|<link rel="stylesheet"/.test(viewer))
 assert.ok(!/^import\s/m.test(text('chuzhao3d.js')))
 assert.ok(!/\b(?:fetch|eval|require|WebSocket)\s*\(/.test(text('chuzhao3d.js')))
-for (const doc of ['README.md','ROADMAP.md','docs/v0.3.md','docs/validation.md','benchmarks/README.md','skills/aiui-chuzhao3d/SKILL.md','skills/aiui-chuzhao3d/references/api.md']) {
+for (const doc of ['README.md','ROADMAP.md','docs/v0.3.md','docs/validation.md','benchmarks/README.md','skills/aiui-chuzhao3d/SKILL.md','skills/aiui-chuzhao3d/references/authoring.md','skills/aiui-chuzhao3d/references/api.md']) {
   for (const [,dest] of text(doc).matchAll(/\]\(([^)\s]+)\)/g)) {
     if (dest.startsWith('https://') || dest.startsWith('#')) continue
     const file = resolve(dirname(doc),dest.split('#')[0])

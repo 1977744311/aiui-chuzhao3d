@@ -50,24 +50,29 @@ export function preview(asset,{createCanvas,time=0,quality='gloss',backend='auto
   const out=createCanvas(width*3,(height+48)*views.length)
   const ctx=out.getContext('2d'), canvas=createCanvas(width,height),c=canvas.getContext('2d')
   const results=[]
-  for(const [row,[label,yaw,pitch]] of views.entries()){
-    let ref
-    for (const [col,scene] of scenes.entries()) {
-      c.clearRect(0,0,width,height)
-      const stats=scene.draw(c,{...camera,yaw,pitch},assembly.models,quality)
-      const pixels=c.getImageData(0,0,width,height).data
-      if(!col)ref=pixels
-      const diff=difference(ref,pixels)
-      results.push({label,yaw,pitch,...stats,...diff})
-      const x=col*width,y=row*(height+48)
-      ctx.fillStyle='#101d30';ctx.fillRect(x,y,width,height+48)
-      ctx.fillStyle='#22374b';ctx.fillRect(x+3,y+45,width-6,height)
-      ctx.fillStyle=col?'#cedbdf':'#7fe4cf';ctx.font='bold 18px sans-serif'
-      ctx.fillText(label+'   /   '+stats.visibility,x+16,y+29)
-      ctx.fillStyle='#d4e1e9';ctx.font='14px sans-serif'
-      ctx.fillText(col?diff.changedPixels+' px changed':'reference',x+303,y+29)
-      ctx.drawImage(canvas,x,y+45)
+  try {
+    for(const [row,[label,yaw,pitch]] of views.entries()){
+      let ref
+      for (const [col,scene] of scenes.entries()) {
+        c.clearRect(0,0,width,height)
+        const stats=scene.draw(c,{...camera,yaw,pitch},assembly.models,quality)
+        const pixels=c.getImageData(0,0,width,height).data
+        if(!col)ref=pixels
+        const diff=difference(ref,pixels)
+        results.push({label,yaw,pitch,...stats,...diff})
+        const x=col*width,y=row*(height+48)
+        ctx.fillStyle='#101d30';ctx.fillRect(x,y,width,height+48)
+        ctx.fillStyle='#22374b';ctx.fillRect(x+3,y+45,width-6,height)
+        ctx.fillStyle=col?'#cedbdf':'#7fe4cf';ctx.font='bold 18px sans-serif'
+        ctx.fillText(label+'   /   '+stats.visibility,x+16,y+29)
+        ctx.fillStyle='#d4e1e9';ctx.font='14px sans-serif'
+        ctx.fillText(col?diff.changedPixels+' px changed':'reference',x+303,y+29)
+        ctx.drawImage(canvas,x,y+45)
+      }
     }
+    return {results,buffer:out.toBuffer('image/png'),camera}
+  } finally {
+    for (const scene of scenes)scene.dispose()
+    canvas.width=canvas.height=out.width=out.height=1
   }
-  return {results,buffer:out.toBuffer('image/png'),camera}
 }

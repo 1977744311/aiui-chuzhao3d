@@ -15,6 +15,22 @@
 | [月面巡游车](https://1977744311.github.io/aiui-chuzhao3d/?model=rover) | 70 / 7 | 轮组起伏、连杆和转动的传感器 | [rover.js](examples/models/rover.js) |
 | [星环观测站](https://1977744311.github.io/aiui-chuzhao3d/?model=planet) | 108 / 6 | 曲面条纹、轨道运动与前后遮挡 | [planet.js](examples/models/planet.js) |
 
+## 让 Agent 修改模型
+
+v0.4.0 新增参数化装配、命名部件、动作轨道和约束检查。可以让助手“把轮胎半径改成 41，保留轮盖和车轴同轴，检查整个动作，和原版对照后再导出”。每一步写新文件。源模型、检查点和检查报告可分开保留。
+
+```sh
+npm run author -- example wheel.json
+npm run author -- checkpoint wheel.json before.json
+npm run author -- check wheel.json --strict
+npm run author -- build wheel.json wheel.js
+npm run assembly -- wheel.json dist/wheel
+```
+
+Node.js 22 可直接执行。生成多角度 PNG 另需 `npm ci`。示例轮组有 5 个部件、2 个变换组。按每秒 24 次采样并纳入端点，25 个时刻的 100 项约束检查通过。若删去支架的动作，检查器会定位到 0.5 秒时轮胎与车轴错开 6 个单位。未声明的重叠先作为待确认项。离散检查可能漏掉采样时刻之间的问题。
+
+[按名修改和回滚](skills/aiui-chuzhao3d/references/authoring.md) · [六个机位 × 三档遮挡](docs/wheel.png) · [几何报告](docs/data/wheel-check.json) · [画面对照数据](docs/data/wheel.json) · [故障示例](docs/data/wheel-fault.json)
+
 ## 画出第一帧
 
 复制 [chuzhao3d.js](chuzhao3d.js)、[LICENSE](LICENSE) 和 [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt) 到项目。浏览器 TypeScript 项目可一并复制[类型声明](chuzhao3d.d.ts)。

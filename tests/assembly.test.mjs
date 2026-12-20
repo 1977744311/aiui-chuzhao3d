@@ -61,6 +61,7 @@ test('track sampling locates the broken suspension at half a second',()=>{
   const issue=findings.find(f=>f.code==='OFF_AXIS')
   assert.deepEqual(issue.ids,['tire','shaft'])
   assert.equal(issue.metric,6)
+  assert.match(issue.suggestion,/world centers/)
   assert.equal(issue.time,.5)
   assert.deepEqual(issue.expected,[-31.5,6,0])
   const obj=compile(wheel()).assembly

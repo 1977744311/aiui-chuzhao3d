@@ -1,0 +1,19 @@
+{
+  "revision": "06692d97274f2ec5733a7e077462804677ca3e58c0b794f0c1e9448e4c28a42b",
+  "budget": {
+    "groups": 2,
+    "parts": 5,
+    "maxGroups": 8,
+    "maxParts": 144,
+    "fallback": null
+  },
+  "samples": 25,
+  "from": 0,
+  "to": 1,
+  "checks": 100,
+  "candidatePairs": 0,
+  "errors": 0,
+  "warnings": 0,
+  "ok": true,
+  "findings": []
+}
