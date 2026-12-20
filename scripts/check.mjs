@@ -16,7 +16,7 @@ const digest = (...paths) => paths.reduce((h,p)=>h.update(bytes(p)),createHash('
 
 assert.deepEqual(Object.keys(bundled),Object.keys(sources))
 assert.ok(text('src/wasm-bytes.js').includes('sha256='+digest('wasm/toon.ts')))
-assert.ok(text('src/wasm-bytes.js').includes('sha256='+digest('wasm/surface.ts','wasm/prepare.ts')))
+assert.ok(text('src/wasm-bytes.js').includes('sha256='+digest('wasm/surface.ts','wasm/prepare.ts','wasm/frame.ts')))
 assert.ok(text('src/wasm-bytes.js').includes('sha256='+digest('wasm/depth.ts','wasm/scan.ts','wasm/rows.ts')))
 for (const dir of ['examples/aiui','skills/aiui-chuzhao3d/assets']) {
   for (const name of ['chuzhao3d.js','LICENSE','THIRD_PARTY_NOTICES.txt']) {

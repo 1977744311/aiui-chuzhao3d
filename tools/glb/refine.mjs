@@ -40,10 +40,19 @@ function scan(p,view,w,visit){
     }
   })
 }
-export function surfaceError(asset,view,w,reference,size){
-  const depth=new Float64Array(reference.length)
-  const hit=(i,q)=>{if(q>depth[i])depth[i]=q}
-  for(const part of partsOf(asset))scan(part,view,w,hit)
+// Candidate selection must not depend on a particular Canvas backend's
+// antialiasing, clipping edge or colour interpolation. Use the same first
+// surface for scoring, material assignment and the depth diagnostic.
+export function firstHit(parts,view,w){
+  const depth=new Float64Array(w*w),owner=new Int32Array(w*w).fill(-1)
+  let id=0
+  const hit=(i,q)=>{
+    if(q>depth[i]&&q*view.near<=1){depth[i]=q;owner[i]=id}
+  }
+  for(const part of parts){scan(part,view,w,hit);id++}
+  return {depth,owner}
+}
+export function surfaceError(depth,reference,size){
   let count=0,behind=0,ahead=0
   for(let i=0;i<depth.length;i++)if(depth[i]&&reference[i]){
     count++
@@ -129,34 +138,47 @@ export function refine(asset,photos,w,exact,size) {
 
 // An ID render assigns visible texture samples to the parts that represent
 // them. Use per-channel medians to resist seams and bright isolated texels.
-export function recolor(asset,photos,w,exact) {
-  const out=structuredClone(asset),ids=structuredClone(asset)
+export function recolor(asset,photos,w,exact,analytic=false) {
+  const out=structuredClone(asset)
   const parts=partsOf(out)
   const bins=parts.map(()=>new Uint32Array(3*256))
   const counts=new Uint32Array(parts.length)
-  const colors=new Map()
-  for(const [i,p] of partsOf(ids).entries()){
-    const rgb=[(i+1)&255,(i*137+37)%255,(i*59+121)%255]
-    colors.set(rgb[0]*65536+rgb[1]*256+rgb[2],i)
-    const color=hex(rgb)
-    p.material={lineWidth:0,shine:false,tones:[color,color,color,color]}
-  }
-  const canvas=createCanvas(w,w),ctx=canvas.getContext('2d')
-  const assembly=createAssembly(ids),scene=createScene({width:w,height:w,backend:'wasm',visibility:'depth',capacity:parts.length>144?1024:144})
-  for(const {camera,rgba} of photos){
-    ctx.clearRect(0,0,w,w)
-    scene.draw(ctx,camera,assembly.models,'flat')
-    const pixels=ctx.getImageData(0,0,w,w).data
-    for(let i=0;i<pixels.length;i+=4) {
-      if(!rgba[i+3]||pixels[i+3]!==255)continue
-      const id=colors.get(pixels[i]*65536+pixels[i+1]*256+pixels[i+2])
-      if(id===undefined)continue
-      counts[id]++
-      for(let k=0;k<3;k++)bins[id][k*256+rgba[i+k]]++
+  if(analytic){
+    const screen=viewport({width:w,height:w})
+    for(const {camera,rgba} of photos){
+      const {owner}=firstHit(parts,makeView(camera,screen),w)
+      for(let i=0;i<owner.length;i++){
+        const id=owner[i]
+        if(id<0||!rgba[4*i+3])continue
+        counts[id]++
+        for(let k=0;k<3;k++)bins[id][k*256+rgba[4*i+k]]++
+      }
     }
+  }else{
+    const ids=structuredClone(asset),colors=new Map()
+    for(const [i,p] of partsOf(ids).entries()){
+      const rgb=[(i+1)&255,(i*137+37)%255,(i*59+121)%255]
+      colors.set(rgb[0]*65536+rgb[1]*256+rgb[2],i)
+      const color=hex(rgb)
+      p.material={lineWidth:0,shine:false,tones:[color,color,color,color]}
+    }
+    const canvas=createCanvas(w,w),ctx=canvas.getContext('2d')
+    const assembly=createAssembly(ids),scene=createScene({width:w,height:w,backend:'wasm',visibility:'depth',capacity:parts.length>144?1024:144})
+    for(const {camera,rgba} of photos){
+      ctx.clearRect(0,0,w,w)
+      scene.draw(ctx,camera,assembly.models,'flat')
+      const pixels=ctx.getImageData(0,0,w,w).data
+      for(let i=0;i<pixels.length;i+=4) {
+        if(!rgba[i+3]||pixels[i+3]!==255)continue
+        const id=colors.get(pixels[i]*65536+pixels[i+1]*256+pixels[i+2])
+        if(id===undefined)continue
+        counts[id]++
+        for(let k=0;k<3;k++)bins[id][k*256+rgba[i+k]]++
+      }
+    }
+    scene.dispose()
+    canvas.width=canvas.height=1
   }
-  scene.dispose()
-  canvas.width=canvas.height=1
   for(const [i,p] of parts.entries()){
     if(counts[i]<5||exact.has(p.id))continue
     const rgb=[0,1,2].map(k=>{

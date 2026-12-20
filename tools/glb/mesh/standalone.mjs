@@ -1,3 +1,4 @@
+import {fitCamera} from '../framing.mjs'
 // An offline viewer with embedded data, generated on request. Untrusted names
 // stay in a JSON script block and in textContent, never in executable code.
 export function viewerHTML(asset,runtime) {
@@ -42,7 +43,7 @@ ${choices}<main><canvas id="canvas" tabindex="0" aria-label="模型。拖动环�
 const Player=(()=>{
 ${api}
 return ${entry}})()
-const toon=${toon}
+const toon=${toon},framing=${fitCamera(asset)}
 let detail='grain'
 const get=id=>document.getElementById(id),canvas=get('canvas'),ctx=canvas.getContext('2d',{willReadFrequently:toon})
 const asset=JSON.parse(get('data').textContent)
@@ -71,7 +72,7 @@ function paint(t){
   slider.disabled=!d;slider.value=d?time/d:0
   get('time').value=time.toFixed(2)+' / '+d.toFixed(2)+' s'
   ctx.clearRect(0,0,canvas.width,canvas.height)
-  const stats=player.draw(ctx,{clip,time,detail,clear:true,loop:false,camera:{yaw,pitch,distance:840,zoom:zoom*Math.min(canvas.width*.8,canvas.height*.82)/210}})
+  const stats=player.draw(ctx,{clip,time,detail,clear:true,loop:false,camera:{yaw,pitch,distance:840/framing,zoom:zoom*framing*Math.min(canvas.width*.8,canvas.height*.82)/210}})
   if(toon)get('meta').textContent=stats.submitted.toLocaleString()+' 椭球   /   '+asset.clips.length+' CLIPS'
   if(active||spin)request()
 }

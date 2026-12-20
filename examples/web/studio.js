@@ -305,5 +305,5 @@ window.addEventListener('pageshow',()=>{if(!scene)resize()})
 
 // The gallery may be downloaded independently of the optional converter.
 if(location.protocol==='file:')for(const a of document.querySelectorAll('a.lab')){
-  a.href='https://1977744311.github.io/aiui-chuzhao3d/convert.html'
+  a.href=new URL(a.getAttribute('href'),'https://1977744311.github.io/aiui-chuzhao3d/').href
 }

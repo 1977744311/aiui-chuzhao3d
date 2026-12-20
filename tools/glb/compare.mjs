@@ -4,7 +4,7 @@ import {createCanvas} from './platform.mjs'
 import {createScene,createAssembly,createToonPlayer} from '../../chuzhao3d.js'
 import {makeView,viewport} from '../../src/camera.js'
 import {raster} from './raster.mjs'
-import {surfaceError} from './refine.mjs'
+import {firstHit,surfaceError} from './refine.mjs'
 import {dot,sub} from './math.mjs'
 
 export const angles=[['FRONT',0,0],['RIGHT',-90,0],['ABOVE',0,90],['REAR',180,0],
@@ -81,7 +81,7 @@ export function panel(ctx,x,y,source,fit,kind,size) {
   }
   ctx.putImageData(image,x,y)
 }
-export function reference(input,{pixels=240,views=angles}={}) {
+export function reference(input,{pixels=240,views=angles,analytic=false}={}) {
   const width=pixels,height=pixels,size=input.info.normalizedSize,screen=viewport({width,height})
   const photos=views.map(([name,yaw,pitch])=>{
     const camera={yaw,pitch,distance:Math.max(size*4,300),zoom:pixels/(size*1.65)}
@@ -90,13 +90,15 @@ export function reference(input,{pixels=240,views=angles}={}) {
   const canvas=createCanvas(width,height),ctx=canvas.getContext('2d')
   const scene=createScene({width,height,visibility:'depth',backend:'wasm',capacity:1024})
   const compare=(asset,{png=false,toon}={})=>{
-    const m=structuredClone(asset)
-    for(const group of m.groups)for(const p of group.parts){
+    const m=analytic||toon?null:structuredClone(asset)
+    for(const group of m?.groups||[])for(const p of group.parts){
       const color=p.material?.color??p.color??'#53bfe6'
       p.material={tones:[color,color,color,color],lineWidth:0,shine:false}
       delete p.color
     }
-    const model=createAssembly(m)
+    const model=m?createAssembly(m):null
+    const parts=asset.groups.flatMap(g=>g.parts)
+    const colors=analytic?parts.map(p=>parseInt(p.material.color.slice(1),16)):null
     const player=toon?createToonPlayer(toon,{width,height}):null
     const sheet=png?createCanvas(3*width+48,118+photos.length*(height+40)):null
     const out=sheet?.getContext('2d')
@@ -109,12 +111,25 @@ export function reference(input,{pixels=240,views=angles}={}) {
     const rows=[]
     let intersection=0,union=0
     for(const [row,{name,camera,rgba,depth}] of photos.entries()){
-      ctx.clearRect(0,0,width,height)
-      const stats=player?player.draw(ctx,{camera}):scene.draw(ctx,camera,model.models,'flat')
-      if(stats.backend!=='wasm'||stats.fallback)throw new Error('Unexpected fallback on '+name)
-      const fit=ctx.getImageData(0,0,width,height).data
+      const hit=firstHit(parts,makeView(camera,screen),width)
+      let fit
+      if(analytic&&!player){
+        const rgbaFit=new Uint8ClampedArray(width*height*4)
+        for(let j=0;j<hit.owner.length;j++){
+          const id=hit.owner[j]
+          if(id<0)continue
+          const c=colors[id],k=4*j
+          rgbaFit[k]=c>>16;rgbaFit[k+1]=(c>>8)&255;rgbaFit[k+2]=c&255;rgbaFit[k+3]=255
+        }
+        fit=rgbaFit
+      }else{
+        ctx.clearRect(0,0,width,height)
+        const stats=player?player.draw(ctx,{camera}):scene.draw(ctx,camera,model.models,'flat')
+        if(stats.backend!=='wasm'||stats.fallback)throw new Error('Unexpected fallback on '+name)
+        fit=ctx.getImageData(0,0,width,height).data
+      }
       const result=diff(rgba,fit,width,height)
-      const relief=surfaceError(m,makeView(camera,screen),width,depth,size)
+      const relief=surfaceError(hit.depth,depth,size)
       rows.push({name,yaw:camera.yaw,pitch:camera.pitch,...result,...relief})
       intersection+=result.match;union+=result.match+result.missed+result.excess
       if(out){

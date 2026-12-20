@@ -45,7 +45,7 @@ export async function convert(file,options={},progress=()=>{},opened) {
   progress('fit')
   const fit=adapt(input,options)
   progress('refine')
-  const {asset,attempts,entry,compare}=optimize(input,fit)
+  const {asset,attempts,entry,compare}=optimize(input,fit,{analytic:!!bones})
   const {sheet:comparison,...training}=compare(asset,{png:true})
   compare.close()
   let toon,toonJS

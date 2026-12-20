@@ -1,8 +1,10 @@
+import {fitCamera} from '../framing.mjs'
 import {createAssembly,createScene,createToonPlayer} from '../../../chuzhao3d.js'
 import {createMeshPlayer} from '../mesh/player.mjs'
 import {viewerHTML} from '../mesh/standalone.mjs'
 import {moduleSource} from '../mesh/module.mjs'
 const el=id=>document.getElementById(id)
+if(location.protocol!=='file:')el('gallery').href='./compare.html'
 const canvas=el('view'),ctx=canvas.getContext('2d',{willReadFrequently:true})
 const workerText=el('worker-source').textContent
 const sample=(fish=false)=>new File([Uint8Array.from(atob(el(fish?'fish-data':'sample-data').textContent),c=>c.charCodeAt(0))],fish?'reef.glb':'dive.glb',{type:'model/gltf-binary'})
@@ -117,7 +119,7 @@ function draw(now){
     last=now
   }
   ctx.clearRect(0,0,w,h)
-  const view={yaw,pitch,distance:840,zoom:zoom*Math.min(w*.81,h*.85)/210}
+  const view={yaw,pitch,distance:840/current.framing,zoom:zoom*current.framing*Math.min(w*.81,h*.85)/210}
   if(current.mesh||current.toon){
     if(!scene)scene=(current.toon?createToonPlayer:createMeshPlayer)(current.asset,{width:w,height:h,cy:h*.51})
     const clip=Number(el('clip').value),duration=current.asset.clips[clip]?.duration||0
@@ -280,6 +282,7 @@ function updateSize(){
 }
 function show(data,image){
   current=data;photo=image
+  current.framing=fitCamera(current.asset)
   const {asset,report:r}=data
   for(const [key,value] of Object.entries(defaults))el(key).innerHTML=value
   route(data.mesh,data.toon)
