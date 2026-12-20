@@ -128,3 +128,12 @@ test('a ten millisecond height error is sampled between equal endpoints',()=>{
   assert.ok(issue.metric>.5)
   assert.equal(inspect(s,{times:[.5,.51]}).errors,0)
 })
+
+test('composite parts suppress only internal overlap warnings, never an explicit separation rule',()=>{
+  const s=scene([{id:'A',overlapGroup:'one'},{id:'B',overlapGroup:'one'},{id:'C',overlapGroup:'two'}])
+  assert.equal(inspect(s).warnings,1)
+  assert.equal(inspect(s).findings[0].count,2)
+  assert.equal(compile(s).asset.groups[0].parts[0].overlapGroup,undefined)
+  s.constraints=[{type:'separate',a:'A',b:'B'}]
+  assert.equal(inspect(s).errors,1)
+})

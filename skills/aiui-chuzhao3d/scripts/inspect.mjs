@@ -60,7 +60,7 @@ export function sampleTimes(asset,rate=24) {
 }
 
 export function inspect(source,{times,rate=24,overlaps=true}={}) {
-  const {assembly,asset,constraints,revision}=compile(source)
+  const {assembly,asset,constraints,revision,overlapGroups}=compile(source)
   const groups=asset.groups.filter(g=>g.parts.length).length
   const parts=asset.groups.reduce((s,g)=>s+g.parts.length,0)
   const budget={groups,parts,maxGroups:8,maxParts:144,fallback:groups>8?'groups':parts>144?'parts':null}
@@ -68,7 +68,7 @@ export function inspect(source,{times,rate=24,overlaps=true}={}) {
   if(!Array.isArray(times)||!times.length||!times.every(Number.isFinite))throw new Error('Invalid sample times')
   const findings=new Map()
   function report(code,severity,ids,time,metric=0,details={}) {
-    const key=code+'|'+ids.join('|')
+    const key=code+'|'+(details.components??ids).join('|')
     const old=findings.get(key)
     const count=(old?.count||0)+1
     if(old&&old.metric>=metric){old.count=count;return}
@@ -108,9 +108,14 @@ export function inspect(source,{times,rate=24,overlaps=true}={}) {
       for(let j=i+1;j<objects.length&&objects[j].lo[0]<=a.hi[0];j++){
         const b=objects[j]
         if(b.lo[1]>a.hi[1]||a.lo[1]>b.hi[1]||b.lo[2]>a.hi[2]||a.lo[2]>b.hi[2]||approved.has(pairKey(a.id,b.id)))continue
+        const ga=overlapGroups.get(a.id),gb=overlapGroups.get(b.id)
+        if(ga && ga===gb)continue
         candidatePairs++
         const scale=contactScale(a,b)
-        if(scale<1-tolerance)report('UNREVIEWED_OVERLAP','warning',[a.id,b.id].sort(),time,1-scale,{scale})
+        if(scale<1-tolerance){
+          const components=(ga||gb)?[ga?'group/'+ga:'part/'+a.id,gb?'group/'+gb:'part/'+b.id].sort():undefined
+          report('UNREVIEWED_OVERLAP','warning',[a.id,b.id].sort(),time,1-scale,{scale,components})
+        }
       }
     }
   }

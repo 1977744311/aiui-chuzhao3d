@@ -36,7 +36,7 @@ function resolveParams(item,params) {
 }
 const groupFields=['id','pose','parts','tracks']
 const poseFields=['position','yaw','lean','spin','pivot','scale','stretch','shift','breath']
-const common=['id','kind','material','color','marks','bias','breathe']
+const common=['id','kind','material','color','marks','bias','breathe','overlapGroup']
 const shapeFields=[...common,'center','radii','axes','tilt','splay']
 const lineFields=[...common,'from','to','radius']
 const materialFields=['color','tones','edge','lineWidth','opacity','shine']
@@ -55,6 +55,7 @@ export function compile(source) {
     if(!(Number.isFinite(v)||typeof v==='string'&&/^#[\da-f]{6}$/i.test(v)))throw new Error('Expected a number or #rrggbb in '+k)
   }
   const groups=resolveParams(source.groups,params)
+  const overlapGroups=new Map()
   names(groups,'group')
   const parts=names(groups.flatMap(group=>group.parts),'part')
   if(!parts.size)throw new Error('Empty model')
@@ -64,6 +65,10 @@ export function compile(source) {
     for(const t of group.tracks??[])fields(t,['channel','keys','loop'],'track')
     for(const p of group.parts){
       fields(p,p.kind==='segment'?lineFields:shapeFields,'part '+p.id)
+      if(p.overlapGroup!==undefined){
+        overlapGroups.set(p.id,id(p.overlapGroup))
+        delete p.overlapGroup
+      }
       if (p.breathe!==undefined&&typeof p.breathe!=='boolean')throw new Error('Invalid breathe flag')
       if (p.material!==undefined && p.color!==undefined)throw new Error('Ambiguous color on '+p.id)
       if(p.material!==undefined && typeof p.material!=='string')fields(p.material,materialFields,'material')
@@ -83,7 +88,7 @@ export function compile(source) {
     if(c.type==='distance'&&((c.min===undefined&&c.max===undefined)||c.min>c.max))throw new Error('Invalid distance interval')
   }
   const asset={format,name:source.name||'Untitled',groups}
-  return {asset,constraints,assembly:createAssembly(asset),revision:revision(source)}
+  return {asset,constraints,overlapGroups,assembly:createAssembly(asset),revision:revision(source)}
 }
 
 function modify(source,edit) {
