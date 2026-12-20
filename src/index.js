@@ -2,7 +2,7 @@ import { createDepth, footprint } from './depth.js'
 import { viewport, makeView } from './camera.js'
 import { Model } from './model.js'
 import { createKernel, compileJS, projectJS } from './kernel.js'
-import { paint, flatPaint, identity } from './paint.js'
+import { paint, kit, lit, makeSwatches, flatPaint, identity } from './paint.js'
 import { detail } from './surface.js'
 
 export { createAssembly } from './assembly.js'
@@ -44,6 +44,7 @@ export function createScene(options = {}) {
     }
     return createDepth(screen,true,approximate,kernel.capacity)
   }
+  const swatches=options.materialCache===false?null:makeSwatches()
   let busy = false, nativeDepth, jsDepth, disposed = false
   function dispose() {
     if (busy) throw new Error('Cannot dispose during a frame')
@@ -53,6 +54,7 @@ export function createScene(options = {}) {
       if (nativeDepth) idleDepth[slot]={w:screen.width,h:screen.height,buffer:nativeDepth}
     }
     kernel = nativeDepth = jsDepth = null
+    swatches?.dispose()
     disposed = true
   }
   function project(camera, points) {
@@ -157,6 +159,7 @@ export function createScene(options = {}) {
       ctx.lineJoin = 'round'
       // prepare() can compact an off-screen command to a negative sentinel.
       // The transparency pass skips those entries, shortening the list.
+      const colors=wasm && !flat && typeof ctx.resetTransform==='function' && kit(ctx)
       const orderLength=reordered?reordered.length:f.size
       const block=depth && depth.block
       let endBlock=0, verify=false
@@ -204,7 +207,8 @@ export function createScene(options = {}) {
         if (spans>0 || (depth && part.surface)) ctx.save()
         try {
           if (spans>0) depth.clip(ctx,spans,b,at,part.material)
-          paint(ctx,part.material,b,at,flat,wasm ? !!depth || !flat || !part.surface : !depth,!!wasm && !flat)
+          if(colors && part.material.opacity===1)lit(ctx,colors,part.material,b,at,swatches)
+          else paint(ctx,part.material,b,at,flat,wasm ? !!depth || !flat || !part.surface : !depth,!!wasm && !flat)
           if (part.surface) {
             if (depth) {
               if (wasm && !flat) ctx.setTransform(b[at+8],b[at+13],0,b[at+14],b[at],b[at+1])

@@ -1,0 +1,31 @@
+{
+  "date": "2026-12-20",
+  "sdkSha256": {
+    "v0.5.0": "eb42c9030f051ccaca5f5f0abb38c1d20112ad1137e551c1fc23674eb2585ba8",
+    "v0.6.0": "04ef998ac240fdf270272232c44c31ab0330403fa4e6c7bc592aea691d83187e"
+  },
+  "modelSha256": "dd2ab8d06444576600599ab8046cdb6265b6c616a7a7b237f28c19895e4006e2",
+  "canvasBoostSha256": "06861f1e6be713c0158eadc404c45b282df5fef6ecfe4594b32ded5d9076049c",
+  "orbitPageSha256": "76c55296ed04c2326303351582c35e4283a12d99e60f8dbfa1d40963cab3b620",
+  "rg1": {
+    "model": "RG-glasses",
+    "ink": "0.21.1-rc.20261207115832",
+    "build": "1.31.009-20261208-150201"
+  },
+  "rg2": {
+    "model": "RG-glasses2",
+    "ink": "0.21.1-rc.20261207115832",
+    "build": "1.31.012-20261211-180201"
+  },
+  "canvas": [
+    480,
+    352
+  ],
+  "parts": 57,
+  "order": "ABCBCACAB",
+  "labels": {
+    "A": "painter",
+    "B": "contour",
+    "C": "depth"
+  }
+}

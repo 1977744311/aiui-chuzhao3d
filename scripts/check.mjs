@@ -34,7 +34,7 @@ for (const name of ['depth','contour','painter']) assert.ok(viewer.includes('opt
 assert.ok(viewer.includes('id="licenses"') && !/<script [^>]*src=|<link rel="stylesheet"/.test(viewer))
 assert.ok(!/^import\s/m.test(text('chuzhao3d.js')))
 assert.ok(!/\b(?:fetch|eval|require|WebSocket)\s*\(/.test(text('chuzhao3d.js')))
-for (const doc of ['README.md','ROADMAP.md','examples/aiui/README.md','docs/v0.3.md','docs/v0.5.md','tools/glb/README.md','tools/glb/study/README.md','skills/aiui-chuzhao3d/references/glb.md','docs/validation.md','benchmarks/README.md','skills/aiui-chuzhao3d/SKILL.md','skills/aiui-chuzhao3d/references/authoring.md','skills/aiui-chuzhao3d/references/api.md']) {
+for (const doc of ['README.md','ROADMAP.md','examples/aiui/README.md','docs/v0.3.md','docs/v0.5.md','docs/v0.6.md','tools/glb/README.md','tools/glb/study/README.md','skills/aiui-chuzhao3d/references/glb.md','docs/validation.md','benchmarks/README.md','skills/aiui-chuzhao3d/SKILL.md','skills/aiui-chuzhao3d/references/authoring.md','skills/aiui-chuzhao3d/references/api.md']) {
   for (const [,dest] of text(doc).matchAll(/\]\(([^)\s]+)\)/g)) {
     if (dest.startsWith('https://') || dest.startsWith('#')) continue
     const file = resolve(dirname(doc),dest.split('#')[0])
@@ -174,3 +174,29 @@ for(const sample of ['fox','robot','robot-half']){
   assert.equal(conversions.find(x=>x.id===record.model).parts,record.parts)
 }
 console.log('OK · GLB sources, browser downloads, Blender imports, rename checks and published display evidence')
+
+// Keep the short-test comparison, offline viewer and distributed SDK tied to
+// the same measured build. Older results stay pinned after the next release.
+if (json('package.json').version === '0.6.0') {
+  const rg = json('docs/data/v06/manifest.json')
+  assert.equal(digest('chuzhao3d.js'),rg.sdkSha256['v0.6.0'])
+  assert.equal(release05,rg.sdkSha256['v0.5.0'])
+  assert.equal(digest('examples/aiui/models/flight.js'),rg.modelSha256)
+  assert.equal(digest('examples/aiui/canvas-boost.js'),rg.canvasBoostSha256)
+  for (const device of ['rg1','rg2']) {
+    for (const version of ['v05','v06']) {
+      const rows = json('docs/data/v06/'+device+'-'+version+'.json')
+      assert.equal(rows.length,9)
+      const names = rows.map(row => row.visibility)
+      assert.deepEqual(names,Array.from(rg.order,c=>rg.labels[c]))
+      for (const mode of Object.values(rg.labels)) {
+        const gaps = rows.filter(row=>row.visibility===mode).flatMap(row=>row.displayGapsNs)
+        const fps = (gaps.length*1e9/gaps.reduce((a,b)=>a+b,0)).toFixed(2)
+        assert.ok(text('docs/v0.6.md').includes(fps))
+        assert.ok(text('README.md').includes(fps))
+        if (version==='v06') assert.ok(viewer.includes('<td>'+fps+'</td>'))
+      }
+    }
+  }
+  console.log('OK · measured v0.6.0 bundle, device comparisons and viewer')
+}

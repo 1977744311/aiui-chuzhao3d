@@ -57,9 +57,12 @@ function draw(ctx, dt, seconds) {
 | `visibility` | `'depth'` | 逐像素判断不透明部件遮挡。可选 `'contour'` 做轮廓采样，`'painter'` 按中心深度排序 |
 | `quality` | `'gloss'` | 高光渐变。选择 `'flat'` 改用八级明暗色 |
 | `backend` | `'auto'` | 优先 Wasm。选 `'js'` 禁用 Wasm，选 `'wasm'` 在初始化失败时抛错 |
+| `materialCache` | `true` | 在支持的 Ink 宿主上为小型不透明高光椭球复用材质图集。设为 `false` 保持矢量材质 |
 | `reuse` | `true` | 480 × 352 及更小视口的 Wasm 场景可借用已释放的同规格工作区。设为 `false` 可隔离本次分配 |
 
-`scene.dispose()` 释放场景对缓冲区的引用，允许重复调用。释放后 `scene.disposed` 为真，`draw` 和 `project` 均会报错。请在绘制回调外调用。每个 SDK 实例最多保留一个空闲投影器和两个空闲深度工作区，各模式一个。原生数组在再次使用前清空或覆盖，不缓存画布、模型和绘制回调。调用导出的 `clearSceneCache()` 丢弃空闲引用，不影响仍在使用的场景。底层释放时间由宿主决定。
+图集只在 Wasm 高光路径上用于部分小椭球，需要离屏 Canvas、ImageBitmap、Path2D 和图像绘制支持。图集未就绪时继续绘制矢量材质。它复用渐变、高光和部分描边，轮廓亮边可能略有变化。相机、姿态、遮挡和贴花仍逐帧计算。使用同一个 SDK 实例的场景共享图集，最后一个参与缓存的场景释放时会关闭支持 `close()` 的位图。`materialCache` 和 `reuse` 分别控制材质图集与空闲 Wasm 工作区。
+
+`scene.dispose()` 释放场景对缓冲区的引用，允许重复调用。释放后 `scene.disposed` 为真，`draw` 和 `project` 均会报错。请在绘制回调外调用。每个 SDK 实例最多保留一个空闲投影器和两个空闲深度工作区，各模式一个。原生数组在再次使用前清空或覆盖，空闲工作区不持有页面画布、模型和绘制回调。调用导出的 `clearSceneCache()` 丢弃空闲引用，不影响仍在使用的场景。底层释放时间由宿主决定。
 
 每个画布只创建一个 Canvas Boost 渲染器。隐藏页面时 `pause()`，恢复时 `resume()`，卸载时先 `destroy()` 再释放场景。共享模块中的空闲区可由最终所有者统一清理。
 

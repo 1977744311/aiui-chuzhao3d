@@ -61,6 +61,26 @@ class Timeline(unittest.TestCase):
             self.assertEqual([round(s[2],2) for s in result],rates)
             self.assertEqual([round(s[3],2) for s in result],p95)
 
+    def test_v06_comparison(self):
+        from v06 import short, MODES
+        for device, expected in [('rg1', [140.5, 88.3, 9.1]), ('rg2', [143.7, 98.5, 1.6])]:
+            baseline, current = short(device + '-v05'), short(device + '-v06')
+            gains = [100 * (current[k][0] / baseline[k][0] - 1) for k in MODES]
+            self.assertEqual([round(x, 1) for x in gains], expected)
+
+    def test_v06_sustained_windows_are_reported_separately(self):
+        from v06 import continuous, fixed, MODES
+        for key, expected, stalls in [('rg1-long', [19.86, 25.99, 42.63], 10),
+                                      ('rg2-quiet', [28.99, 29.81, 29.82], 2),
+                                      ('rg2-monitored', [29.05, 41.34, 59.64], 11)]:
+            first, late, combined, count = continuous(key)
+            self.assertEqual([round(x, 2) for x in late], expected)
+            self.assertEqual(count, stalls)
+            for a, b, c in zip(first, late, combined):
+                self.assertLessEqual(min(a, b), c)
+                self.assertLessEqual(c, max(a, b))
+        self.assertEqual([round(fixed(k)[0], 2) for k in MODES], [29.01, 29.07, 59.63])
+
     def test_three_mode_order_and_summary(self):
         events,trace=fake_run(TRIPLE)
         rows=measurements(events,trace,MODES)

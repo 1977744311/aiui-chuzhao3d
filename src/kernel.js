@@ -30,6 +30,7 @@ function angles(memory, pos, az, el) {
 class Kernel {
   constructor(ex) {
     this.ex = ex
+    this.stamp={m:[0,0,0,0,0,0],alpha:1,s:1}
     this.data = new Float64Array(ex.memory.buffer)
     this.out = ex.outBase()
     this.chunk = ex.MAX.value
@@ -52,7 +53,8 @@ class Kernel {
     this.camera(v)
     let slot = this.groups, dest = this.commands
     const b = this.data
-    for (const model of models) {
+    for(let j=0;j<models.length;j++){
+      const model=models[j]
       if (!model.count) continue
       b.set(model.group,slot)
       b.set(model.commands,dest)
@@ -89,8 +91,11 @@ class Kernel {
     this.ex.decal()
     const facing = b[o]
     if (facing <= .02 || b[o+3] > b[12]/(2*b[15])) return null
-    return { m: [b[o+4],b[o+5],b[o+6],b[o+7],b[o+1],b[o+2]],
-      alpha: Math.min(1,(facing-.02)/.22), s: b[o+3] }
+    const patch=this.stamp,m=patch.m
+    m[0]=b[o+4];m[1]=b[o+5];m[2]=b[o+6];m[3]=b[o+7];m[4]=b[o+1];m[5]=b[o+2]
+    patch.alpha=Math.min(1,(facing-.02)/.22)
+    patch.s=b[o+3]
+    return patch
   }
   samples(points,lift,visit) {
     const b = this.data

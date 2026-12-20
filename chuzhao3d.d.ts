@@ -16,6 +16,8 @@ export interface Camera {
 export type Visibility = 'depth' | 'contour' | 'painter'
 export interface SceneOptions {
   reuse?: boolean
+  /** Cache unit materials for small, opaque gloss ellipsoids on compatible Ink hosts. Defaults to true. */
+  materialCache?: boolean
   capacity?: 144 | 1024
   visibility?: Visibility
   width?: number

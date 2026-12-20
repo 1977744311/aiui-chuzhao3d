@@ -51,6 +51,9 @@ export function viewer(ctx:CanvasRenderingContext2D,asset:unknown) {
   return {result,pixels}
 }
 createScene({capacity:1024})
+createScene({materialCache:false}).dispose()
+// @ts-expect-error only a boolean toggles the optional material cache
+createScene({materialCache:1})
 // @ts-expect-error only the two Wasm layouts can be selected
 createScene({capacity:256})
 

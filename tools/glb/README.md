@@ -6,7 +6,7 @@
 
 ## 先看颗粒效果
 
-1. 打开工坊，选择或拖入 GLB。网页在本机 Web Worker 中处理文件，不上传模型。可从 [Releases](https://github.com/1977744311/aiui-chuzhao3d/releases/tag/v0.5.0) 单独下载 `convert.html` 后离线使用。需要 Web Worker、OffscreenCanvas、WebAssembly 和 Web Crypto。
+1. 打开工坊，选择或拖入 GLB。网页在本机 Web Worker 中处理文件，不上传模型。可从 [Releases](https://github.com/1977744311/aiui-chuzhao3d/releases/tag/v0.6.0) 单独下载 `convert.html` 后离线使用。需要 Web Worker、OffscreenCanvas、WebAssembly 和 Web Crypto。
 2. 要复现对照页，选择 **原版颗粒 · 曲面颜色与动作**，部件上限填 **1,024**，点「开始适配」。上限是预算，实际部件可能更少。自动模式会把带动画、蒙皮、形变目标、基础贴图或顶点色的文件送入颗粒流程，普通静态几何默认走可编辑部件流程。
 3. 拖动旋转，切换动作，在关节弯曲最大的位置暂停。存在曲面颜色时，可与单色部件切换。下方的四机位对照只测初始姿态。
 4. 直接观看选 **互动 HTML**。送回 Blender 选 **当前造型 GLB**。它把每个椭球转成标准三角网格，烘焙曲面颜色，并把各节点挂回关节层级。**基础部件静态 GLB** 只含拟合形状和底色。

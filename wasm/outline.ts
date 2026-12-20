@@ -60,8 +60,9 @@ export function contour(z:Float64Array, starts:Int32Array, rec:Float64Array, run
   // Keep one conic per surface so an edge can query the previous owner
   // without storing a full-resolution image. Only opaque samples update z.
   const qx=1/(rx*rx),qy=1/(ry*ry),p=index*9
-  rec[p]=cx;rec[p+1]=cy;rec[p+2]=qx;rec[p+3]=qy;rec[p+4]=shear
-  rec[p+5]=base;rec[p+6]=gx;rec[p+7]=gy;rec[p+8]=bulge
+  const at=rec.dataStart+(p<<3)
+  store<f64>(at,cx);store<f64>(at,cy,8);store<f64>(at,qx,16);store<f64>(at,qy,24);store<f64>(at,shear,32)
+  store<f64>(at,base,40);store<f64>(at,gx,48);store<f64>(at,gy,56);store<f64>(at,bulge,64)
   const half=Math.sqrt(rx*rx+shear*shear*ry*ry)
   const left=<i32>Math.max(0,Math.floor((cx-half-pad)/sx))
   const right=<i32>Math.min(width,Math.ceil((cx+half+pad)/sx))
@@ -118,11 +119,11 @@ export function contour(z:Float64Array, starts:Int32Array, rec:Float64Array, run
     if (load<i32>(start,12)&4) continue
     const row=i32(start-startRow)/stride
     const col=(i32(start-startRow)-row*stride)>>4
-    let pos=start,x=col,y=row,dir=2
+    let pos=start,x=col,y=row,dir=2,prev=-1,prevDir=-1
+    const begin=n; let dx=-1,dy=0
     // dir 0,1,2,3 visits right, bottom, left and top, respectively.
     // The zero border protects both the forward and diagonal reads.
     do{
-      const sign=1-(dir&2),dy=(dir&1)*sign,dx=sign-dy
       const tx=-dy,ty=dx,step=(tx<<4)+ty*stride
       const ax=(<f64>x+.5)*sx,ay=(<f64>y+.5)*sy
       const inner=(<u32>(x+dx-left)< <u32>(right-left)) & (<u32>(y+dy-first)< <u32>(end-first))
@@ -130,15 +131,19 @@ export function contour(z:Float64Array, starts:Int32Array, rec:Float64Array, run
       const t=inner?edge(rec,(code>>4)-2,ax,ay,dx*sx,dy*sy,cx,cy,qx,qy,shear,base,gx,gy,bulge):.5
       const xx=i32(4*(ax+t*dx*sx)+.5), yy=i32(4*(ay+t*dy*sy)+.5)
       if(n>=runs.length-1)return -2
-      store<i32>(output+(n++<<2),yy*pitch+xx)
+      const next=yy*pitch+xx
+      const d=next-prev
+      if(n>begin+1 && d==prevDir && (abs(d)==4*sx||abs(d)==4*sy*pitch))n--
+      prevDir=d;prev=next
+      store<i32>(output+(n++<<2),next)
       store<i32>(pos,code|(1<<dir),12)
-      if(!load<i32>(pos+step,12))dir=(dir+1)&3
+      if(!load<i32>(pos+step,12)){dir=(dir+1)&3;dx=tx;dy=ty}
       else {
         x+=tx;y+=ty;pos+=step
         const ahead=pos+(dx<<4)+dy*stride
         if(load<i32>(ahead,12)){
           x+=dx;y+=dy;pos=ahead
-          dir=(dir+3)&3
+          dir=(dir+3)&3;dx=-tx;dy=-ty
         }
       }
     }while(pos!==start||dir!==2)

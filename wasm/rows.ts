@@ -45,7 +45,7 @@ export function reset(w:i32,h:i32):void {
   const xq=weight*q
   const B=bound*slope+dx*xq
   let end=limit
-  if(bound+slope*<f64>end<=0)end=min(end,i32(bound/(-slope)))
+  if(bound+slope*<f64>end<=0)end=i32(bound/(-slope))
   const C=bound*bound-weight*disc
   if(!(C>0))return 0
   if(B>=0)return end
@@ -173,6 +173,7 @@ export function rasterRows(runs:Int32Array,width:i32,height:i32,
         // supplies a bound. Never extend a positive chord beyond its arc.
         if(safe&&stop<limit) {
           let end=limit-1
+          if(end-x>25)end=(x+end)>>1
           if(decision===1){
             let slope=gx-g0
             if(c1>0){

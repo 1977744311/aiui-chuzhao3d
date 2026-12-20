@@ -4,6 +4,7 @@ import { existsSync } from 'node:fs'
 import { exhibits } from '../examples/web/catalog.js'
 import { createScene } from '../examples/aiui/chuzhao3d.js'
 import { recorder, close } from './record.mjs'
+import { canonical } from './straight.mjs'
 
 for (const entry of exhibits) for (const visibility of ['depth','contour']) {
   test(entry.id + ' ' + visibility + ' · animated poses, exploded geometry, color and mono', () => {
@@ -25,7 +26,12 @@ for (const entry of exhibits) for (const visibility of ['depth','contour']) {
           assert.equal(ctx.stack.length,0)
           return ctx.log
         })
-        close(frames[0],frames[1])
+        // The Wasm outline skips intermediate points on straight lattice
+        // runs. Preserve every corner, reversal, path boundary and draw call.
+        if (visibility === 'contour') {
+          assert.ok(frames[0].length <= frames[1].length)
+          close(canonical(frames[0]),canonical(frames[1]))
+        } else close(frames[0],frames[1])
       }
     }
   })

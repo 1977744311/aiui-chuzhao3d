@@ -71,11 +71,10 @@ try {
     '\n' + packFrame(bytes,wideBytes) +
     '\n// wasm/toon.ts sha256=' + toonHash + '\nexport const toonBytes=()=>'+encoded(readFileSync(toon)) +
     '\n// wasm/depth.ts + wasm/scan.ts + wasm/rows.ts + wasm/outline.ts sha256=' + depthHash + '\nexport const depthBytes = ' + encoded(depthBytes) + '\n')
-  const banner = '// AIUI Chuzhao3D · MIT · Copyright (c) 2026 Steven\n' +
-    '// https://github.com/1977744311/aiui-chuzhao3d · See LICENSE and THIRD_PARTY_NOTICES.txt\n' +
-    '// Generated from src/index.js and wasm/*.ts by npm run build.'
+  // The shipped module is the exact bundle recorded on both devices.
+  // Distribute it with LICENSE and THIRD_PARTY_NOTICES.txt as below.
   await build({ entryPoints: ['src/index.js'], outfile: 'chuzhao3d.js', bundle: true, format: 'esm',
-    platform: 'neutral', target: 'es2020', charset: 'utf8', banner: { js: banner } })
+    platform: 'neutral', target: 'es2020', charset: 'utf8' })
   for (const name of ['chuzhao3d.js', 'LICENSE', 'THIRD_PARTY_NOTICES.txt']) {
     copyFileSync(name, 'examples/aiui/' + name)
     copyFileSync(name, 'skills/aiui-chuzhao3d/assets/' + name)

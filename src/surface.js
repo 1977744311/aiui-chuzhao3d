@@ -24,7 +24,8 @@ export function detail(ctx, v, frame, i, paint) {
     if (!patch) return false
     ctx.save()
     try {
-      ctx.setTransform(...patch.m)
+      const m=patch.m
+      ctx.setTransform(m[0],m[1],m[2],m[3],m[4],m[5])
       ctx.globalAlpha = patch.alpha
       ctx.beginPath()
       draw(ctx,patch.s)

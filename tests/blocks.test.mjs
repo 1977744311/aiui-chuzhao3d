@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { createDepth } from '../src/depth.js'
 import { depthBytes } from '../src/wasm-bytes.js'
 import { createScene, createModel } from '../chuzhao3d.js'
+import { canonical } from './straight.mjs'
 import { recorder, close } from './record.mjs'
 
 test('the 480 × 352 batch and single-mask buffers share a bounded depth arena', () => {
@@ -23,7 +24,7 @@ test('the 480 × 352 batch and single-mask buffers share a bounded depth arena',
 })
 
 // In this test the scalar JS scanner receives the same conics as the native
-// block. Compare every Canvas command including the merged rectangle heights.
+// block. Compare all rect heights and the full directed path after joining straight grid edges.
 function compare(width,height,outline,layers,capacity=144) {
   const scalar=createDepth({width,height},false,outline,capacity)
   const native=createDepth({width,height},true,outline,capacity)
@@ -57,7 +58,10 @@ function compare(width,height,outline,layers,capacity=144) {
       const a=recorder(), b=recorder()
       scalar.clip(a,expected,data,16*j,m)
       native.clip(b,actual,data,16*j,m)
-      close(a.log,b.log)
+      if(outline) {
+        assert.ok(b.log.length<=a.log.length)
+        close(canonical(a.log),canonical(b.log))
+      } else close(a.log,b.log)
       masks++
       longest=Math.max(longest,actual)
     }
@@ -80,8 +84,15 @@ test('compact and wide clips match across layout thresholds and tall merged runs
 
 test('an oversized mask remains readable, then the next block resumes in the same frame',()=>{
   for(const outline of [false,true]){
-    const h=outline?8400:2500
-    const result=compare(47,h,outline,[
+    const h=outline?1080:2500
+    // A long vertical run compresses to just two points. Tilt multiple
+    // independent occluders so even the compact path exceeds 4096 words.
+    const result=outline ? compare(1230,h,true,[
+      ...Array.from({length:26},(_,i)=>[220+i*30,540,10,470,.25,.05,0,0,0]),
+      [610,540,650,550,0,.03,0,0,0],
+      [220,540,3,9,0,.01,0,0,0],
+      [380,540,30,98,.1,.04,0,0,.001]
+    ]) : compare(47,h,outline,[
       [23,h/2,8,h/2-5,0,.05,0,0,0],
       [23,h/2,20,h/2-1,0,.03,0,0,0],
       [23,h/2,4,18,0,.01,0,0,0],
@@ -125,4 +136,9 @@ test('surface edits to later materials affect future masks without replaying a c
     })
     close(...result)
   }
+})
+
+test('a narrow tall viewport retains exact directed contour segments',()=>{
+  const shapes=[[23,4200,8,4195,0,.05,0,0,0],[23,4200,20,4199,0,.03,0,0,0]]
+  assert.ok(compare(47,8400,true,shapes).masks>0)
 })

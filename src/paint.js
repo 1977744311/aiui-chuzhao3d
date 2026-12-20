@@ -157,3 +157,125 @@ export function paint(ctx,m,b,o,flat,packedAxes,preparedGloss) {
   }
   if (m.opacity !== 1) ctx.globalAlpha = 1
 }
+
+// Common opaque, lit branch. Unit-space Path2D data and ramps are immutable.
+export function kit(ctx) {
+  if(!disc||!highlight)return null
+  let colors=ramps.get(ctx)
+  if(!colors)ramps.set(ctx,colors=new WeakMap())
+  return colors
+}
+
+// Each 32 px cell holds a unit sphere scaled to a 12 px radius. Columns
+// index outline widths and rows index quantized specular intensity. Camera,
+// part transforms, visible masks and surface markings stay dynamic.
+const R = 12, U = 32, C = U/2
+const K = 12, MIN = Math.round(K*.46), ROWS = Math.round(K*.93)-MIN+1
+const COLS = 10
+const basis = COLS === 1 ? 0 : Math.pow(.36/.045,1/(COLS-2))
+const lineWidths = Array.from({length:COLS},(_,i) => i === 0 ? 0 : .045*Math.pow(basis,i-1))
+const edgeLUT = Uint8Array.from({length:256},(_,i) => {
+  const size = (i+.5)/256
+  if (size < .042 || size > .38) return 0
+  let best = 0
+  for (let j=0; j<lineWidths.length; j++) if (Math.abs(size-lineWidths[j]) < Math.abs(size-lineWidths[best])) best = j
+  return best
+})
+
+// One shared atlas set per module while at least one participating scene
+// is alive. The last owner closes all bitmaps, including late async results.
+let active = null
+export function makeSwatches() {
+  if (typeof createImageBitmap !== 'function' || typeof Canvas !== 'function') return null
+  if (active) { active.users++; return active }
+  const keys = new WeakMap(), items = []
+  let canvas, c, pending = false, used = 0, live = true
+  function close(x) { try { x?.close?.() } catch {} }
+  function dispose() {
+    if (!live || --active.users > 0) return
+    live = false; active = null
+    for (const it of items) close(it.image)
+    items.length = 0
+    canvas = c = null
+  }
+  function obtain(m) {
+    if (keys.has(m)) return keys.get(m)
+    const w = U*COLS, h = U*(m.shine ? ROWS : 1)
+    // Snapshot at most one material at a time on the same staging canvas.
+    // The pixel budget covers the populated cells, not host allocation sizes.
+    if (used+w*h > 540000 || items.length >= 12 || pending || !live) return null
+    used += w*h
+    const slot = {image:null}
+    items.push(slot)
+    keys.set(m,slot)
+    try {
+      if (!canvas) {
+        canvas = new Canvas(w,U*ROWS)
+        c = canvas.getContext('2d')
+      }
+      c.resetTransform()
+      c.clearRect(0,0,w,U*ROWS)
+      const tone = ramp(c,m.tone)
+      c.strokeStyle = m.edge
+      for (let j=0; j<h; j+=U) {
+        for (let i=0; i<COLS; i++) {
+          c.setTransform(R,0,0,R,i*U+C,j+C)
+          c.fillStyle = tone
+          c.fill(disc)
+          if (m.shine) {
+            c.globalAlpha = (j/U+MIN)/K
+            c.fillStyle = m.shine
+            c.fill(highlight)
+            c.globalAlpha = 1
+          }
+          if (i) { c.lineWidth = lineWidths[i]; c.stroke(disc) }
+        }
+      }
+      c.flush()
+      pending = true
+      createImageBitmap(canvas).then(b => {
+        if (live) slot.image = b
+        else close(b)
+        pending = false
+      },() => { pending = false })
+    } catch { /* Keep drawing this material as vectors. */ }
+    return slot
+  }
+  return active = {users:1,keys,obtain,dispose}
+}
+
+export function lit(ctx,colors,m,b,o,swatches) {
+  const x = b[o], y = b[o+1]
+  const u = b[o+10], v = b[o+11]
+  const atlas = swatches && u < 24 && v >= 3 && (swatches.keys.get(m) || swatches.obtain(m))
+  if (atlas && atlas.image) {
+    // Elongated projections need the original vector stroke to keep its width.
+    const level = v >= .83*u ? edgeLUT[(m.lineWidth*.8*b[o+15]*512/(u+v))|0] || 0 : 0
+    const k = m.shine ? Math.round((.46+.47*b[o+9])*K)-MIN : 0
+    const a = b[o+4], c = b[o+5], z = b[o+6], d = b[o+7]
+    ctx.setTransform(a/R,c/R,z/R,d/R,x-C/R*(a+z),y-C/R*(c+d))
+    ctx.fillStyle = '#000'
+    ctx.drawImage(atlas.image,level*U,k*U,U,U,0,0,U,U)
+    if (level) { ctx.resetTransform(); return }
+  } else {
+    ctx.setTransform(b[o+4],b[o+5],b[o+6],b[o+7],x,y)
+    ctx.fillStyle = colors.get(m.tone) || ramp(ctx,m.tone)
+    ctx.fill(disc)
+    if (m.shine) {
+      ctx.globalAlpha = .46+.47*b[o+9]
+      ctx.fillStyle = m.shine
+      ctx.fill(highlight)
+      ctx.globalAlpha = 1
+    }
+  }
+  ctx.resetTransform()
+  const w = m.lineWidth
+  if (w) {
+    const a = b[o+10], d = b[o+11]
+    ctx.beginPath()
+    ctx.ellipse(x,y,a,d,Math.abs(a-d)<=1e-12*a ? 0 : b[o+12],0,TAU)
+    ctx.strokeStyle = m.edge
+    ctx.lineWidth = w*.8*b[o+15]
+    ctx.stroke()
+  }
+}
