@@ -18,7 +18,7 @@ const digest = (...paths) => paths.reduce((h,p)=>h.update(bytes(p)),createHash('
 assert.deepEqual(Object.keys(bundled),Object.keys(sources))
 assert.ok(text('src/wasm-bytes.js').includes('sha256='+digest('wasm/toon.ts')))
 assert.ok(text('src/wasm-bytes.js').includes('sha256='+digest('wasm/surface.ts','wasm/prepare.ts','wasm/frame.ts')))
-assert.ok(text('src/wasm-bytes.js').includes('sha256='+digest('wasm/depth.ts','wasm/scan.ts','wasm/rows.ts')))
+assert.ok(text('src/wasm-bytes.js').includes('sha256='+digest('wasm/depth.ts','wasm/scan.ts','wasm/rows.ts','wasm/outline.ts')))
 for (const dir of ['examples/aiui','skills/aiui-chuzhao3d/assets']) {
   for (const name of ['chuzhao3d.js','LICENSE','THIRD_PARTY_NOTICES.txt']) {
     assert.ok(bytes(name).equals(bytes(join(dir,name))),dir+'/'+name+' needs a rebuild')
@@ -161,10 +161,13 @@ for(const entry of conversions){
   assert.equal(packed.toon.format,'chuzhao3d/toon-1')
   assert.ok(!packed.toon.surfaces&&!packed.toon.design)
 }
+// These immutable captures identify the v0.5.0 release, even after a rebuild
+// of the current checkout. The live SDK copies are checked above.
+const release05='eb42c9030f051ccaca5f5f0abb38c1d20112ad1137e551c1fc23674eb2585ba8'
 for(const sample of ['fox','robot','robot-half']){
   const name='docs/data/v05/rg1-'+sample
   const record=json(name+'.json')
-  assert.equal(record.sdkSha256,digest('chuzhao3d.js'))
+  assert.equal(record.sdkSha256,release05)
   const gaps=record.displayGapsNs.flat()
   assert.equal(record.aggregate.displayFps,+(1e9*gaps.length/gaps.reduce((a,b)=>a+b,0)).toFixed(2))
   assert.equal(digest(name+'.png'),record.shots[record.captureIndex].sha256)

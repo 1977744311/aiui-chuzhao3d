@@ -49,7 +49,7 @@ export function createDepth(screen, wasm, approximate = false, maxSurfaces = 144
     const ex = new WebAssembly.Instance(module).exports
     const at = ex.init(width,height,approximate ? maxSurfaces : 0,maxSurfaces)
     if (!at) throw new RangeError('Cannot allocate depth buffer')
-    runs = new Int32Array(ex.memory.buffer,at,length)
+    runs = new Int32Array(ex.memory.buffer,at,ex.spanCapacity())
     raster = approximate ? (...p) => ex.mask(index++,sx,sy,...p) : ex.raster
     clear = () => { index=0; ex.clear() }
   } else {

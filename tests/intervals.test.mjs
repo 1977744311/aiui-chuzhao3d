@@ -70,7 +70,7 @@ function oracle(w,h) {
     return !hits?0:!masked?-1:out
   }
 }
-test('row bounds and tangents match every scalar run across ties, clipping and shear',()=>{
+test('chord bounds match every scalar run across ties, clipping and shear',()=>{
   let seed=0x123456
   const random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)
   for(const [width,height] of [[1,1],[8,7],[63,46],[144,112]]){
