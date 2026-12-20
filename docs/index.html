@@ -1415,17 +1415,41 @@ model.ellipsoid({
     }
     return keys[keys.length - 1][1];
   }
+  var idleKernel = null;
+  var idleDepth = [null, null];
+  function clearSceneCache() {
+    idleKernel = idleDepth[0] = idleDepth[1] = null;
+  }
   function createScene(options = {}) {
     const screen = viewport(options);
     const requested = options.backend ?? "auto";
     const defaultQuality = options.quality ?? "gloss";
-    let kernel = createKernel(requested);
     const visibility2 = options.visibility ?? "depth";
     if (!["depth", "contour", "painter"].includes(visibility2)) throw new RangeError("Expected depth, contour or painter");
     const approximate = visibility2 === "contour";
+    const slot = approximate ? 1 : 0;
+    const reuse = options.reuse !== false && screen.width <= 480 && screen.height <= 352;
+    let kernel;
+    if (reuse && idleKernel && (requested === "wasm" || requested === "auto")) {
+      kernel = idleKernel;
+      idleKernel = null;
+    } else kernel = createKernel(requested);
+    function acquireDepth() {
+      const entry = reuse && idleDepth[slot];
+      if (entry && entry.w === screen.width && entry.h === screen.height) {
+        idleDepth[slot] = null;
+        return entry.buffer;
+      }
+      return createDepth(screen, true, approximate, kernel.capacity);
+    }
     let busy = false, nativeDepth, jsDepth, disposed = false;
     function dispose() {
       if (busy) throw new Error("Cannot dispose during a frame");
+      if (disposed) return;
+      if (reuse && kernel) {
+        if (!idleKernel) idleKernel = kernel;
+        if (nativeDepth) idleDepth[slot] = { w: screen.width, h: screen.height, buffer: nativeDepth };
+      }
       kernel = nativeDepth = jsDepth = null;
       disposed = true;
     }
@@ -1453,7 +1477,7 @@ model.ellipsoid({
       const count = parts.length;
       if (visibility2 !== "painter" && kernel && !nativeDepth && count <= kernel.capacity && groups <= kernel.groupLimit) {
         try {
-          nativeDepth = createDepth(screen, true, approximate, kernel.capacity);
+          nativeDepth = acquireDepth();
         } catch (err) {
           if (requested === "wasm") throw err;
           kernel = null;
@@ -2564,6 +2588,7 @@ model.ellipsoid({
     frame = last = null;
     scene?.dispose();
     scene = null;
+    clearSceneCache();
     releaseBackground();
   });
   window.addEventListener("pageshow", () => {

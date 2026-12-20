@@ -15,6 +15,7 @@ export interface Camera {
 }
 export type Visibility = 'depth' | 'contour' | 'painter'
 export interface SceneOptions {
+  reuse?: boolean
   visibility?: Visibility
   width?: number
   height?: number
@@ -102,6 +103,7 @@ export interface Scene {
   draw(ctx: CanvasRenderingContext2D, camera: Camera, models: readonly Model[], quality?: Quality): FrameStats
 }
 
+export function clearSceneCache(): void
 export function createScene(options?: SceneOptions): Scene
 export function createModel(pose?: Pose): Model
 export function material(value: Paint): Material

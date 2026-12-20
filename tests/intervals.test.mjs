@@ -100,3 +100,43 @@ test('row bounds and tangents match every scalar run across ties, clipping and s
     }
   }
 })
+
+test('the small Wasm pool is bounded, reuses releases and never aliases live scenes',async()=>{
+  const real=globalThis.WebAssembly
+  let instances=0
+  globalThis.WebAssembly={Module:real.Module,Instance:class {
+    constructor(module){instances++;return new real.Instance(module)}
+  }}
+  try{
+    const {createScene,clearSceneCache,createModel}=await import('../chuzhao3d.js?cache')
+    const m=createModel()
+    m.ellipsoid({center:[0,0,0],radii:[18,12,20]})
+    const open=(visibility,options={})=>{
+      const s=createScene({visibility,backend:'wasm',...options})
+      assert.equal(s.draw(recorder(),{},[m]).drawn,1)
+      return s
+    }
+    for(let i=0;i<8;i++)for(const v of ['depth','contour','painter']){
+      const s=open(v)
+      s.dispose();s.dispose()
+    }
+    assert.equal(instances,3)
+    const x=open('depth'),y=open('depth')
+    assert.equal(instances,5)
+    x.dispose()
+    clearSceneCache()
+    assert.equal(y.draw(recorder(),{},[m]).drawn,1)
+    y.dispose()
+    open('depth',{reuse:false}).dispose()
+    assert.equal(instances,7)
+    open('depth').dispose()
+    assert.equal(instances,7)
+    open('depth',{width:1024}).dispose()
+    open('depth',{width:1024}).dispose()
+    assert.equal(instances,11)
+    clearSceneCache()
+    open('depth').dispose()
+    assert.equal(instances,13)
+    clearSceneCache()
+  }finally{globalThis.WebAssembly=real}
+})

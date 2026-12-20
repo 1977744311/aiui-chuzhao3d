@@ -1,4 +1,4 @@
-import { createScene, createSpring } from '../aiui/chuzhao3d.js'
+import { createScene, createSpring, clearSceneCache } from '../aiui/chuzhao3d.js'
 import { exhibits, repository } from './catalog.js'
 import { backdrop } from './sky.js'
 
@@ -298,6 +298,7 @@ window.addEventListener('pagehide',()=>{
   frame=last=null
   scene?.dispose()
   scene=null
+  clearSceneCache()
   releaseBackground()
 })
 window.addEventListener('pageshow',()=>{if(!scene)resize()})

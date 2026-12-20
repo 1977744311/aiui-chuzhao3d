@@ -1136,17 +1136,41 @@ function sampleTrack(keys, seconds, loop = false) {
 }
 
 // src/index.js
+var idleKernel = null;
+var idleDepth = [null, null];
+function clearSceneCache() {
+  idleKernel = idleDepth[0] = idleDepth[1] = null;
+}
 function createScene(options = {}) {
   const screen = viewport(options);
   const requested = options.backend ?? "auto";
   const defaultQuality = options.quality ?? "gloss";
-  let kernel = createKernel(requested);
   const visibility = options.visibility ?? "depth";
   if (!["depth", "contour", "painter"].includes(visibility)) throw new RangeError("Expected depth, contour or painter");
   const approximate = visibility === "contour";
+  const slot = approximate ? 1 : 0;
+  const reuse = options.reuse !== false && screen.width <= 480 && screen.height <= 352;
+  let kernel;
+  if (reuse && idleKernel && (requested === "wasm" || requested === "auto")) {
+    kernel = idleKernel;
+    idleKernel = null;
+  } else kernel = createKernel(requested);
+  function acquireDepth() {
+    const entry = reuse && idleDepth[slot];
+    if (entry && entry.w === screen.width && entry.h === screen.height) {
+      idleDepth[slot] = null;
+      return entry.buffer;
+    }
+    return createDepth(screen, true, approximate, kernel.capacity);
+  }
   let busy = false, nativeDepth, jsDepth, disposed = false;
   function dispose() {
     if (busy) throw new Error("Cannot dispose during a frame");
+    if (disposed) return;
+    if (reuse && kernel) {
+      if (!idleKernel) idleKernel = kernel;
+      if (nativeDepth) idleDepth[slot] = { w: screen.width, h: screen.height, buffer: nativeDepth };
+    }
     kernel = nativeDepth = jsDepth = null;
     disposed = true;
   }
@@ -1174,7 +1198,7 @@ function createScene(options = {}) {
     const count = parts.length;
     if (visibility !== "painter" && kernel && !nativeDepth && count <= kernel.capacity && groups <= kernel.groupLimit) {
       try {
-        nativeDepth = createDepth(screen, true, approximate, kernel.capacity);
+        nativeDepth = acquireDepth();
       } catch (err) {
         if (requested === "wasm") throw err;
         kernel = null;
@@ -1283,6 +1307,7 @@ function createScene(options = {}) {
   }, draw, project });
 }
 export {
+  clearSceneCache,
   createModel,
   createScene,
   createSpring,
