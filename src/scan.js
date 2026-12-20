@@ -7,6 +7,8 @@ export function scan(z, runs, width, height, cx, cy, rx, ry, shear, base, gradX,
   const end = Math.min(height, Math.ceil(cy + ry + pad));
   let n = 0, visible = 0, masked = 0;
   const qx = 1 / (rx * rx), qy = 1 / (ry * ry);
+  const drift = Math.abs(gradX) * (half + pad + 1) + Math.abs(gradY) * (ry + pad + 1);
+  const canSkip = base > drift && base + drift < nearInv;
   for (let y = first; y < end; y++) {
     const dy = y + 0.5 - cy;
     const rem = 1 - dy * dy * qy;
@@ -14,7 +16,30 @@ export function scan(z, runs, width, height, cx, cy, rx, ry, shear, base, gradX,
     const row = width * y;
     let start = -1;
     const h = base + gradY * dy;
-    for (let x = left; x < right; x++) {
+    const slot = width * height + 2 * y;
+    const oldHi = z[slot + 1];
+    const oldLo = oldHi > 0 ? z[slot] : width;
+    let a = right, b = left;
+    if (rem >= 0) {
+      const halfRow = rx * Math.sqrt(rem);
+      a = Math.max(left, Math.floor(mid - halfRow));
+      b = Math.min(right, Math.ceil(mid + halfRow));
+      if (opaque !== 0 && b > a) {
+        if (a < oldLo) z[slot] = a;
+        if (b > oldHi) z[slot + 1] = b;
+      }
+    }
+    let lo = left, hi = right;
+    if (canSkip) {
+      lo = Math.max(left, Math.min(a, oldLo));
+      hi = Math.min(right, Math.max(b, oldHi));
+      if (lo >= hi) {
+        lo = right;
+        hi = right;
+      }
+      if (lo > left) start = 0;
+    }
+    for (let x = lo; x < hi; x++) {
       const dx = x + 0.5 - mid;
       const disc = rem - dx * dx * qx;
       const k = disc > 0 ? Math.sqrt(disc) : 0;
@@ -35,6 +60,7 @@ export function scan(z, runs, width, height, cx, cy, rx, ry, shear, base, gradX,
         }
       }
     }
+    if (hi < right && start < 0) start = hi;
     if (start >= 0) {
       runs[n++] = row + start;
       runs[n++] = width - start;
@@ -81,6 +107,8 @@ export function contour(z, owners, mask, rec, runs, index, width, height, sx, sy
   const first = Math.max(0, Math.floor((cy - ry - pad) / sy));
   const end = Math.min(height, Math.ceil((cy + ry + pad) / sy));
   const stride = width + 2;
+  const seeds = (height + 2) * stride;
+  let seedsEnd = seeds;
   let blocked = 0, visible = 0, total = 0;
   for (let row = first; row < end; row++) {
     const dy = (row + 0.5) * sy - cy, rem = 1 - dy * dy * qy;
@@ -105,6 +133,7 @@ export function contour(z, owners, mask, rec, runs, index, width, height, sx, sy
         mask[off + col] = 0;
       } else {
         mask[off + col] = inv > nearInv || z[i] === 0 ? 16 : owners[i] + 2 << 4;
+        if (!mask[off + col - 1]) mask[seedsEnd++] = off + col;
         blocked++;
       }
     }
@@ -122,36 +151,36 @@ export function contour(z, owners, mask, rec, runs, index, width, height, sx, sy
   }
   let n = 0;
   const pitch = width * sx * 4 + 1;
-  for (let row = first; row < end; row++) {
-    for (let col = left; col < right; col++) {
-      const start = (row + 1) * stride + col + 1;
-      if (!mask[start] || mask[start - 1] || mask[start] & 4) continue;
-      let pos = start, x = col, y = row, dir = 2;
-      do {
-        const dx = dir === 0 ? 1 : dir === 2 ? -1 : 0, dy = dir === 1 ? 1 : dir === 3 ? -1 : 0;
-        const tx = -dy, ty = dx, step = tx + ty * stride;
-        const ax = (x + 0.5) * sx, ay = (y + 0.5) * sy;
-        const inner = x + dx >= left && x + dx < right && y + dy >= first && y + dy < end;
-        const t = inner ? edge(rec, (mask[pos] >> 4) - 2, index, ax, ay, dx * sx, dy * sy) : 0.5;
-        const xx = Math.round(4 * (ax + t * dx * sx)), yy = Math.round(4 * (ay + t * dy * sy));
-        if (n >= runs.length - 1) return -2;
-        runs[n++] = yy * pitch + xx;
-        mask[pos] = mask[pos] | 1 << dir;
-        if (!mask[pos + step]) dir = dir + 1 & 3;
-        else {
-          x += tx;
-          y += ty;
-          pos += step;
-          if (mask[pos + dx + dy * stride]) {
-            x += dx;
-            y += dy;
-            pos += dx + dy * stride;
-            dir = dir + 3 & 3;
-          }
+  for (let posIndex = seeds; posIndex < seedsEnd; posIndex++) {
+    const start = mask[posIndex];
+    if (mask[start] & 4) continue;
+    const row = Math.floor(start / stride) - 1;
+    const col = start - (row + 1) * stride - 1;
+    let pos = start, x = col, y = row, dir = 2;
+    do {
+      const dx = dir === 0 ? 1 : dir === 2 ? -1 : 0, dy = dir === 1 ? 1 : dir === 3 ? -1 : 0;
+      const tx = -dy, ty = dx, step = tx + ty * stride;
+      const ax = (x + 0.5) * sx, ay = (y + 0.5) * sy;
+      const inner = x + dx >= left && x + dx < right && y + dy >= first && y + dy < end;
+      const t = inner ? edge(rec, (mask[pos] >> 4) - 2, index, ax, ay, dx * sx, dy * sy) : 0.5;
+      const xx = Math.round(4 * (ax + t * dx * sx)), yy = Math.round(4 * (ay + t * dy * sy));
+      if (n >= runs.length - 1) return -2;
+      runs[n++] = yy * pitch + xx;
+      mask[pos] = mask[pos] | 1 << dir;
+      if (!mask[pos + step]) dir = dir + 1 & 3;
+      else {
+        x += tx;
+        y += ty;
+        pos += step;
+        if (mask[pos + dx + dy * stride]) {
+          x += dx;
+          y += dy;
+          pos += dx + dy * stride;
+          dir = dir + 3 & 3;
         }
-      } while (pos !== start || dir !== 2);
-      runs[n++] = -1;
-    }
+      }
+    } while (pos !== start || dir !== 2);
+    runs[n++] = -1;
   }
   return n;
 }

@@ -55,12 +55,15 @@ export function identity(ctx) {
 
 // Rotate the projected unit disc toward the half vector. Use direct path
 // commands so the same material also works in hosts without Path2D.
-function lacquer(ctx,m,b,o) {
-  const a = b[o+4], h = b[o+5], d = b[o+6]
-  const vx = b[o+7]*1.05-.26, vy = b[o+8]*1.05-.82
-  const inv = 1/(Math.sqrt(vx*vx+vy*vy) || 1)
-  const c = (-.6*vx-.8*vy)*inv, s = (.8*vx-.6*vy)*inv
-  ctx.setTransform(a*c,h*c+d*s,-a*s,d*c-h*s,b[o],b[o+1])
+function lacquer(ctx,m,b,o,preparedGloss) {
+  if (preparedGloss) ctx.setTransform(b[o+4],b[o+5],b[o+6],b[o+7],b[o],b[o+1])
+  else {
+    const a = b[o+4], h = b[o+5], d = b[o+6]
+    const vx = b[o+7]*1.05-.26, vy = b[o+8]*1.05-.82
+    const inv = 1/(Math.sqrt(vx*vx+vy*vy) || 1)
+    const c = (-.6*vx-.8*vy)*inv, s = (.8*vx-.6*vy)*inv
+    ctx.setTransform(a*c,h*c+d*s,-a*s,d*c-h*s,b[o],b[o+1])
+  }
   ctx.fillStyle = ramp(ctx,m.tone)
   ctx.beginPath()
   ctx.arc(0,0,1,0,TAU)
@@ -102,7 +105,7 @@ export function flatPaint(ctx,m,x,y,major,minor,rotation,lit,width) {
   stroke(ctx,m,width)
   if (m.opacity !== 1) ctx.globalAlpha = 1
 }
-export function paint(ctx,m,b,o,flat,packedAxes) {
+export function paint(ctx,m,b,o,flat,packedAxes,preparedGloss) {
   const x = b[o], y = b[o+1], a = b[o+4], h = b[o+5], d = b[o+6]
   let major, minor, rot, k
   if (packedAxes) {
@@ -119,7 +122,7 @@ export function paint(ctx,m,b,o,flat,packedAxes) {
   const width = m.lineWidth*.8*k
   if (flat) return flatPaint(ctx,m,x,y,major,minor,rot,b[o+9],width)
   ctx.globalAlpha = m.opacity
-  lacquer(ctx,m,b,o)
+  lacquer(ctx,m,b,o,preparedGloss)
   if (width) {
     contour(ctx,x,y,major,minor,rot)
     stroke(ctx,m,width)

@@ -95,21 +95,27 @@ export function createScene(options = {}) {
         const at = f.projected+16*i
         let spans = -1
         if (depth) {
-          const shape = wasm ? f.shape(i) : f.shapes[i]
-          const coeff = footprint(v,shape,b,at)
-          if (!coeff) continue
           const pad = 1.5+.64*part.material.lineWidth
-          spans = depth.raster(...coeff,pad,part.material.opacity===1 ? 1 : 0)
+          const solid = part.material.opacity===1 ? 1 : 0
+          if (wasm) {
+            const q = f.paint + 7*i
+            spans = depth.raster(b[at],b[at+1],b[q],b[q+1],b[q+2],b[q+3],b[q+4],b[q+5],b[q+6],1/v.near,pad,solid)
+          } else {
+            const coeff = footprint(v,f.shapes[i],b,at)
+            if (!coeff) continue
+            spans = depth.raster(...coeff,pad,solid)
+          }
           if (spans < -1) throw new RangeError('Depth clip buffer exhausted')
           if (spans===0) continue
         }
         if (spans>0 || (depth && part.surface)) ctx.save()
         try {
           if (spans>0) depth.clip(ctx,spans)
-          paint(ctx,part.material,b,at,flat,!depth && (!wasm || (flat && !part.surface)))
+          paint(ctx,part.material,b,at,flat,wasm ? !!depth || !flat || !part.surface : !depth,!!wasm && !flat)
           if (part.surface) {
             if (depth) {
-              ctx.setTransform(b[at+4],b[at+5],0,b[at+6],b[at],b[at+1])
+              if (wasm && !flat) ctx.setTransform(b[at+8],b[at+13],0,b[at+14],b[at],b[at+1])
+              else ctx.setTransform(b[at+4],b[at+5],0,b[at+6],b[at],b[at+1])
               ctx.beginPath(); ctx.arc(0,0,1,0,Math.PI*2); ctx.clip()
               identity(ctx)
             }

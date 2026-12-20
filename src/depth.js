@@ -53,10 +53,10 @@ export function createDepth(screen, wasm, approximate = false, maxSurfaces = 144
     raster = approximate ? (...p) => ex.mask(index++,sx,sy,...p) : ex.raster
     clear = () => { index=0; ex.clear() }
   } else {
-    const z = new Float64Array(count)
+    const z = new Float64Array(count+(approximate?0:2*height))
     runs = new Int32Array(length)
     if (approximate) {
-      const owners = new Int32Array(count), cells = new Int32Array((width+2)*(height+2))
+      const owners = new Int32Array(count), cells = new Int32Array((width+2)*(height+2)+Math.ceil(width/2)*height)
       let record = new Float64Array(maxSurfaces*9)
       raster = (...p) => {
         if (index*9 === record.length) {

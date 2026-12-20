@@ -23,13 +23,15 @@ function make(count) {
   return m
 }
 
-test('original production kernel, no import table, one page of memory',() => {
-  assert.equal(createHash('sha256').update(bytes).digest('hex'),'f962d3b883d35d5898ffe383f9101452f2af749048df4eeada39f2a609ac8e2d')
+test('projection and preparation kernel, no import table, one page of memory',() => {
+  assert.equal(createHash('sha256').update(bytes).digest('hex'),'3188ebe973dd444631ee7490f161f804acf1fe33156bdd011e09a7d048388a8e')
   const mod = new WebAssembly.Module(bytes)
   assert.deepEqual(WebAssembly.Module.imports(mod),[])
   const ex = new WebAssembly.Instance(mod).exports
   assert.equal(ex.memory.buffer.byteLength,65536)
   assert.equal(ex.CAPACITY.value,144)
+  assert.ok(ex.PAINT.value+ex.CAPACITY.value*7<=ex.memory.buffer.byteLength/8)
+  assert.equal(typeof ex.prepare, 'function')
 })
 
 test('automatic JS path when the host cannot create Wasm',async () => {

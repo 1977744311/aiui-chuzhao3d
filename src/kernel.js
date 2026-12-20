@@ -66,6 +66,7 @@ class Kernel {
     const count = (dest-this.commands)/16
     this.size = this.ex.compileFrame(count, flat ? 1 : 0, 0, v.width, v.height)
     if (this.size < 0) throw new Error('Frame exceeds Wasm memory')
+    if (depth || !flat) this.ex.prepare(this.size, depth ? 1 : 0, flat ? 0 : 1, v.width, v.height)
     this.packed = !depth && flat && this.ex.packPaint(this.size) > 0
     return this
   }

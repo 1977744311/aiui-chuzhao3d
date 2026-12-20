@@ -15,6 +15,10 @@ export function scan(z: Float64Array, runs: Int32Array, width: i32, height: i32,
   const end = <i32>Math.min(height,Math.ceil(cy+ry+pad))
   let n: i32 = 0, visible: i32 = 0, masked: i32 = 0
   const qx = 1 / (rx*rx), qy = 1/(ry*ry)
+  // For skipped pixels the tangent inverse depth must be in the
+  // permitted range and the stored depth must be empty.
+  const drift = Math.abs(gradX)*(half+pad+1)+Math.abs(gradY)*(ry+pad+1)
+  const canSkip = base>drift && base+drift<nearInv
   for (let y=first; y<end; y++) {
     const dy = y+.5-cy
     const rem = 1 - dy*dy*qy
@@ -22,7 +26,29 @@ export function scan(z: Float64Array, runs: Int32Array, width: i32, height: i32,
     const row = width*y
     let start: i32 = -1
     const h = base + gradY*dy
-    for (let x=left; x<right; x++) {
+    // Append two scalars per row after z: min and exclusive max x
+    // conservatively touched by earlier opaque surfaces. max=0 means empty.
+    const slot = width*height+2*y
+    const oldHi = <i32>z[slot+1]
+    const oldLo = oldHi>0 ? <i32>z[slot] : width
+    let a=right,b=left
+    if (rem>=0) {
+      const halfRow = rx*Math.sqrt(rem)
+      a=<i32>Math.max(left,Math.floor(mid-halfRow))
+      b=<i32>Math.min(right,Math.ceil(mid+halfRow))
+      if (opaque!==0 && b>a) {
+        if (a<oldLo) z[slot]=a
+        if (b>oldHi) z[slot+1]=b
+      }
+    }
+    let lo=left,hi=right
+    if (canSkip) {
+      lo=<i32>Math.max(left,Math.min(a,oldLo))
+      hi=<i32>Math.min(right,Math.max(b,oldHi))
+      if (lo>=hi) {lo=right;hi=right}
+      if (lo>left) start=0
+    }
+    for (let x=lo; x<hi; x++) {
       const dx = x+.5-mid
       const disc = rem-dx*dx*qx
       const k = disc > 0 ? Math.sqrt(disc) : 0.0
@@ -45,6 +71,7 @@ export function scan(z: Float64Array, runs: Int32Array, width: i32, height: i32,
         }
       }
     }
+    if (hi<right && start<0) start=hi
     if (start>=0) {
       runs[n++]=row+start
       runs[n++]=width-start
@@ -92,6 +119,10 @@ export function contour(z:Float64Array, owners:Int32Array, mask:Int32Array, rec:
   const first=<i32>Math.max(0,Math.floor((cy-ry-pad)/sy))
   const end=<i32>Math.min(height,Math.ceil((cy+ry+pad)/sy))
   const stride=width+2
+  // Save only potential left-edge starts in the unused tail of the mask.
+  // At most ceil(width/2) starts per row. No rescan over the bounding box.
+  const seeds=(height+2)*stride
+  let seedsEnd=seeds
   let blocked=0,visible=0,total=0
   for (let row=first;row<end;row++) {
     const dy=(<f64>row+.5)*sy-cy,rem=1-dy*dy*qy
@@ -114,6 +145,7 @@ export function contour(z:Float64Array, owners:Int32Array, mask:Int32Array, rec:
         // 0 is open, 16 denotes near-plane clipping, higher codes hold
         // the previous owner in the high bits. Low bits mark traced edges.
         mask[off+col]=inv>nearInv||z[i]===0 ? 16 : ((owners[i]+2)<<4)
+        if (!mask[off+col-1]) mask[seedsEnd++]=off+col
         blocked++
       }
     }
@@ -136,32 +168,32 @@ export function contour(z:Float64Array, owners:Int32Array, mask:Int32Array, rec:
   let n=0
   // Encode quarter-pixel coordinates in one nonnegative i32.
   const pitch=width*sx*4+1
-  for(let row=first;row<end;row++) {
-    for(let col=left; col<right; col++) {
-      const start=(row+1)*stride+col+1
-      if(!mask[start]||mask[start-1]||(mask[start]&4))continue
-      let pos=start, x=col, y=row, dir=2
-      do {
-        const dx=dir===0?1:dir===2?-1:0, dy=dir===1?1:dir===3?-1:0
-        const tx=-dy,ty=dx, step=tx+ty*stride
-        const ax=(<f64>x+.5)*sx,ay=(<f64>y+.5)*sy
-        const inner=x+dx>=left&&x+dx<right&&y+dy>=first&&y+dy<end
-        const t=inner ? edge(rec,(mask[pos]>>4)-2,index,ax,ay,dx*sx,dy*sy):.5
-        const xx=<i32>Math.round(4*(ax+t*dx*sx)), yy=<i32>Math.round(4*(ay+t*dy*sy))
-        if(n>=runs.length-1)return -2
-        runs[n++]=yy*pitch+xx
-        mask[pos]=mask[pos]|(1<<dir)
-        if(!mask[pos+step]) dir=(dir+1)&3
-        else {
-          x+=tx;y+=ty;pos+=step
-          if(mask[pos+dx+dy*stride]) {
-            x+=dx;y+=dy;pos+=dx+dy*stride
-            dir=(dir+3)&3
-          }
+  for(let posIndex=seeds;posIndex<seedsEnd;posIndex++) {
+    const start=mask[posIndex]
+    if (mask[start]&4) continue
+    const row=<i32>Math.floor((<f64>start)/stride)-1
+    const col=start-(row+1)*stride-1
+    let pos=start, x=col, y=row, dir=2
+    do {
+      const dx=dir===0?1:dir===2?-1:0, dy=dir===1?1:dir===3?-1:0
+      const tx=-dy,ty=dx, step=tx+ty*stride
+      const ax=(<f64>x+.5)*sx,ay=(<f64>y+.5)*sy
+      const inner=x+dx>=left&&x+dx<right&&y+dy>=first&&y+dy<end
+      const t=inner ? edge(rec,(mask[pos]>>4)-2,index,ax,ay,dx*sx,dy*sy):.5
+      const xx=<i32>Math.round(4*(ax+t*dx*sx)), yy=<i32>Math.round(4*(ay+t*dy*sy))
+      if(n>=runs.length-1)return -2
+      runs[n++]=yy*pitch+xx
+      mask[pos]=mask[pos]|(1<<dir)
+      if(!mask[pos+step]) dir=(dir+1)&3
+      else {
+        x+=tx;y+=ty;pos+=step
+        if(mask[pos+dx+dy*stride]) {
+          x+=dx;y+=dy;pos+=dx+dy*stride
+          dir=(dir+3)&3
         }
-      }while(pos!==start||dir!==2)
-      runs[n++]=-1
-    }
+      }
+    }while(pos!==start||dir!==2)
+    runs[n++]=-1
   }
   return n
 }

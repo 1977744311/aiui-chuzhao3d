@@ -21,8 +21,10 @@ function instrument(source) {
   patch('    const v = makeView(camera2, screen);','    const prof0 = ts(); const v = makeView(camera2, screen);')
   patch('      depth.clear();','      const pre=ts();depth.clear();timings[0]+=ts()-pre;')
   patch('    const b = f.data;','    timings[1]+=ts()-prof0; const b = f.data;')
-  patch('          const shape = wasm ?', '          const ob=ts();const shape = wasm ?')
-  patch('          spans = depth.raster(', '          const mid=ts();timings[2]+=mid-ob;spans = depth.raster(')
+  patch('    if (depth || !flat) this.ex.prepare(this.size, depth ? 1 : 0, flat ? 0 : 1, v.width, v.height);',
+    '    if (depth || !flat) {const dt=ts();this.ex.prepare(this.size,depth?1:0,flat?0:1,v.width,v.height);timings[2]+=ts()-dt}')
+  patch('          const pad = 1.5 +','          let mid=ts();const pad = 1.5 +')
+  patch('            spans = depth.raster(...coeff,', '            const stop=ts();timings[2]+=stop-mid;mid=stop;spans = depth.raster(...coeff,')
   patch('          if (spans === 0) continue;', '          timings[3]+=ts()-mid;if(spans>0)timings[6]++;if (spans === 0) continue;')
   patch('          if (spans > 0) depth.clip(ctx, spans);', '          const aa=ts();if (spans > 0) depth.clip(ctx, spans);const bb=ts();timings[4]+=bb-aa;')
   patch('          drawn++;','          timings[5]+=ts()-bb;drawn++;')

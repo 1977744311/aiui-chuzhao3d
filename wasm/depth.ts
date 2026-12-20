@@ -12,11 +12,11 @@ let record = new Float64Array(0)
 export function init(w: i32, h: i32, maxSurfaces: i32): usize {
   if (w<=0 || h<=0 || w>16384 || h>16384 || w*h>16777216) return 0
   width=w; height=h
-  z = new Float64Array(w*h)
+  z = new Float64Array(w*h+(maxSurfaces>0?0:2*h))
   if (maxSurfaces>0) {
     // Each blocked cell contributes at most four vertices and one terminator.
     spans = new Int32Array(w*h*5)
-    cells = new Int32Array((w+2)*(h+2))
+    cells = new Int32Array((w+2)*(h+2)+((w+1)>>1)*h)
     owners = new Int32Array(w*h)
     record = new Float64Array(maxSurfaces*9)
   } else {
