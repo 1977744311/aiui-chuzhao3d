@@ -102,14 +102,19 @@ export function createScene(options = {}) {
     if (!ctx || typeof ctx.ellipse !== 'function') throw new TypeError('Canvas 2D with ellipse() required')
     const v = makeView(camera,screen)
     const flat = quality === 'flat' || typeof ctx.createRadialGradient !== 'function'
-    const parts = []
-    let groups = 0
-    for (const model of models) {
-      if (!(model instanceof Model)) throw new TypeError('Expected createModel() instances')
-      if (model.count) groups++
-      for (const part of model.items) parts.push(part)
+    const parts=[]
+    let groups=0,count=0,hasTransparency=false
+    for(let i=0;i<models.length;i++){
+      const m=models[i]
+      if(!(m instanceof Model))throw new TypeError('Expected createModel() instances')
+      const items=m.items
+      if(items.length)groups++
+      for(let k=0;k<items.length;k++){
+        const part=items[k]
+        if(visibility!=='painter' && part.material.opacity<1)hasTransparency=true
+        parts[count++]=part
+      }
     }
-    const count = parts.length
     if (visibility !== 'painter' && kernel && !nativeDepth && count<=kernel.capacity && groups<=kernel.groupLimit) {
       try { nativeDepth = acquireDepth() }
       catch (err) {
@@ -129,14 +134,14 @@ export function createScene(options = {}) {
         if (!jsDepth) jsDepth = createDepth(screen,false,approximate)
         depth = jsDepth
       }
-      depth.clear()
+      if(!depth.block)depth.clear()
     }
     const f = wasm ? kernel.compile(v,models,flat,depth) : compileJS(v,models,count,depth)
     const b = f.data
     // Blended surfaces read the opaque depth buffer but must never seal it.
     // Their mutual order remains the stable back-to-front model order.
     let reordered
-    if (depth && parts.some(p => p.material.opacity<1)) {
+    if (depth && hasTransparency) {
       const solid = [], blended = []
       for (let j=0; j<f.size; j++) {
         const i = b[f.order+j]
@@ -153,6 +158,8 @@ export function createScene(options = {}) {
       // prepare() can compact an off-screen command to a negative sentinel.
       // The transparency pass skips those entries, shortening the list.
       const orderLength=reordered?reordered.length:f.size
+      const block=depth && depth.block
+      let endBlock=0, verify=false
       for (let j=0; j<orderLength; j++) {
         const span = f.packed ? b[f.bands+j] : 0
         if (span) {
@@ -165,27 +172,38 @@ export function createScene(options = {}) {
           continue
         }
         const i = reordered ? reordered[j] : b[f.order+j]
+        if(block){
+          if(j===endBlock){
+            endBlock=block.batch(j,reordered,orderLength,parts,f,1/v.near)
+            verify=false
+          }else if(verify && i>=0 && block.changed(j,parts[i].material)){
+            // Rebuild just the depth state. Never repeat Canvas calls or user
+            // callbacks, and retain the original opacity of earlier parts.
+            endBlock=0
+            do endBlock=block.batch(endBlock,reordered,orderLength,parts,f,1/v.near,j)
+            while(endBlock<=j)
+            verify=false
+          }
+        }
         if (i < 0 || parts[i].material.opacity===0) continue
         const part = parts[i]
         const at = f.projected+16*i
         let spans = -1
-        if (depth) {
+        if (block){
+          spans=block.select(j)
+          if(spans===0)continue
+        }else if (depth) {
           const pad = 1.5+.64*part.material.lineWidth
           const solid = part.material.opacity===1 ? 1 : 0
-          if (wasm) {
-            const q = f.paint + 7*i
-            spans = depth.raster(b[at],b[at+1],b[q],b[q+1],b[q+2],b[q+3],b[q+4],b[q+5],b[q+6],1/v.near,pad,solid)
-          } else {
-            const coeff = footprint(v,f.shapes[i],b,at)
-            if (!coeff) continue
-            spans = depth.raster(...coeff,pad,solid)
-          }
+          const coeff = footprint(v,f.shapes[i],b,at)
+          if (!coeff) continue
+          spans = depth.raster(...coeff,pad,solid)
           if (spans < -1) throw new RangeError('Depth clip buffer exhausted')
           if (spans===0) continue
         }
         if (spans>0 || (depth && part.surface)) ctx.save()
         try {
-          if (spans>0) depth.clip(ctx,spans)
+          if (spans>0) depth.clip(ctx,spans,b,at,part.material)
           paint(ctx,part.material,b,at,flat,wasm ? !!depth || !flat || !part.surface : !depth,!!wasm && !flat)
           if (part.surface) {
             if (depth) {
@@ -195,6 +213,7 @@ export function createScene(options = {}) {
               identity(ctx)
             }
             detail(ctx,v,f,i,part.surface)
+            verify=true
           }
           drawn++
         } finally {

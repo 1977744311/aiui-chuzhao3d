@@ -19,16 +19,26 @@ function instrument(source) {
     source = source.replace(before,after)
   }
   patch('    const v = makeView(camera2, screen);\n    const flat =','    const prof0 = ts(); const v = makeView(camera2, screen);\n    const flat =')
-  patch('      depth.clear();','      const pre=ts();depth.clear();timings[0]+=ts()-pre;')
+  patch('if (!depth.block) depth.clear();','if(!depth.block){const pre=ts();depth.clear();timings[0]+=ts()-pre;}')
+  // A native submit includes clear on the first block. Count that once in scan.
+  patch('batch = function(first, order, n, parts, f, near, keep = 0) {',
+    'batch = function(first, order, n, parts, f, near, keep = 0) {const batchStart=ts();')
+  patch('return first + done;', 'timings[3]+=ts()-batchStart;return first+done;')
+  patch('spans = block.select(j);','spans = block.select(j);if(spans>0)timings[6]++;')
   patch('    const b = f.data;\n    let reordered;','    timings[1]+=ts()-prof0; const b = f.data;\n    let reordered;')
   patch('    if (depth || !flat) this.ex.prepare(this.size, depth ? 1 : 0, flat ? 0 : 1, v.width, v.height);',
     '    if (depth || !flat) {const dt=ts();this.ex.prepare(this.size,depth?1:0,flat?0:1,v.width,v.height);timings[2]+=ts()-dt}')
   patch('          const pad = 1.5 +','          let mid=ts();const pad = 1.5 +')
-  patch('            spans = depth.raster(...coeff,', '            const stop=ts();timings[2]+=stop-mid;mid=stop;spans = depth.raster(...coeff,')
-  patch('          if (spans === 0) continue;', '          timings[3]+=ts()-mid;if(spans>0)timings[6]++;if (spans === 0) continue;')
-  patch('          if (spans > 0) depth.clip(ctx, spans);', '          const aa=ts();if (spans > 0) depth.clip(ctx, spans);const bb=ts();timings[4]+=bb-aa;')
+  patch('spans = depth.raster(...coeff,', 'const stop=ts();timings[2]+=stop-mid;mid=stop;spans = depth.raster(...coeff,')
+  patch('if (spans < -1)', 'timings[3]+=ts()-mid;if(spans>0)timings[6]++;if (spans < -1)')
+  patch('if (spans > 0) depth.clip(ctx, spans, b, at, part.material);',
+    'const aa=ts();if(spans>0)depth.clip(ctx,spans,b,at,part.material);const bb=ts();timings[4]+=bb-aa;')
   patch('          drawn++;','          timings[5]+=ts()-bb;drawn++;')
-  patch('      ctx.rect(start - y * width, y, len, rows);','      timings[7]++;ctx.rect(start-y*width,y,len,rows);')
+  patch('ctx.rect(l, y, r - l, rows);','timings[7]++;ctx.rect(l,y,r-l,rows);')
+  patch('ctx.rect(c & 511,','timings[7]++;ctx.rect(c & 511,')
+  patch('let a = runs[j++];','timings[7]++;let a = runs[j++];')
+  patch('while ((a = runs[j++]) >= 0) ctx.lineTo((a & 65535) * 0.25, (a >>> 16) * 0.25);',
+    'while((a=runs[j++])>=0){timings[7]++;ctx.lineTo((a&65535)*.25,(a>>>16)*.25)}')
   patch('const code = runs[j], y =','timings[7]++; const code = runs[j], y =')
   return `const timings = [0,0,0,0,0,0,0,0,0,0]
 const ts=()=>performance.now()

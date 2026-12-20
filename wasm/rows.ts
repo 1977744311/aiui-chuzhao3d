@@ -9,10 +9,27 @@ const STRIDE:i32=11
 let map=new Int32Array(0)
 let rec=new Float64Array(0)
 let count:i32=0
-export function allocate(w:i32,h:i32,capacity:i32):void {
-  map=new Int32Array(w*h)
-  rec=new Float64Array(capacity*STRIDE)
+export function allocate(w:i32,h:i32,capacity:i32):Int32Array {
+  // Packed spans are compacted in-place after all the row splices.
+  const words=((w+1)>>1)*h*((w<=511&&h<=512)?1:2)
+  const offset=capacity*STRIDE*8
+  const arena=new ArrayBuffer(offset+(w*h+words)*4)
+  rec=Float64Array.wrap(arena,0,capacity*STRIDE)
+  map=Int32Array.wrap(arena,offset,w*h)
   reset(w,h)
+  return Int32Array.wrap(arena,offset+w*h*4,words)
+}
+
+// Small viewports fit a span (x, y, length) into 10, 12, 10 bits.
+// Use the original wide pair outside that range.
+@inline function writeSpan(ptr:usize,packed:bool,row:i32,start:i32,len:i32):usize{
+  if(packed){
+    store<i32>(ptr,row|start|(len<<22))
+    return ptr+4
+  }
+  store<i32>(ptr,row+start)
+  store<i32>(ptr,len,4)
+  return ptr+8
 }
 export function reset(w:i32,h:i32):void {
   count=0
@@ -47,8 +64,7 @@ export function rasterRows(runs:Int32Array,width:i32,height:i32,
   cx:f64,cy:f64,rx:f64,ry:f64,shear:f64,base:f64,gx:f64,gy:f64,bulge:f64,
   nearInv:f64,pad:f64,opaque:i32):i32 {
   if(count*STRIDE>=rec.length || !(rx>0 && ry>0 && pad>=0 && bulge>=0))return -2
-  // Each output pair covers at least one pixel, separated by a hole.
-  // (width+1)*height words suffice, even for alternating singletons.
+  // Each output span covers at least one pixel, separated by a hole.
   const dst=runs.dataStart,w=width<<2,tab=map.dataStart
   const half=Math.sqrt(rx*rx+shear*shear*ry*ry)
   const left=max(0,i32(Math.floor(cx-half-pad)))
@@ -63,9 +79,10 @@ export function rasterRows(runs:Int32Array,width:i32,height:i32,
   store<f64>(k,cx,0);store<f64>(k,cy,8);store<f64>(k,qx,16);store<f64>(k,qy,24);store<f64>(k,shear,32)
   store<f64>(k,base,40);store<f64>(k,gx,48);store<f64>(k,gy,56);store<f64>(k,bulge,64)
   store<i32>(k,0,72)
+  const packed=width<=511&&height<=512,step=packed?4:8,stride=packed?1024:width
   let n=dst,visible=0,masked=0
   for(let y=first;y<end;y++){
-    const m=tab+y*w,row=width*y,dy=<f64>y+.5-cy,rem=1-dy*dy*qy
+    const m=tab+y*w,row=stride*y,dy=<f64>y+.5-cy,rem=1-dy*dy*qy
     const mid=cx+shear*dy,h=base+gy*dy
     let a=right,b=left
     if(rem>=0){
@@ -94,7 +111,7 @@ export function rasterRows(runs:Int32Array,width:i32,height:i32,
           if(b<width)store<i32>(m+(b<<2),width)
         }
       }
-      store<i32>(n,row);store<i32>(n,width,4);n+=8
+      n=writeSpan(n,packed,row,0,width)
       continue
     }
     const begin=n
@@ -176,20 +193,20 @@ export function rasterRows(runs:Int32Array,width:i32,height:i32,
           if(start<0)start=x===left?0:x
         }else{
           masked=1
-          if(start>=0){store<i32>(n,row+start);store<i32>(n,x-start,4);n+=8;start=-1}
+          if(start>=0){n=writeSpan(n,packed,row,start,x-start);start=-1}
         }
         x=stop
       }
       if(x<right)link=load<i32>(m+(x<<2))
     }
-    if(start>=0){store<i32>(n,row+start);store<i32>(n,width-start,4);n+=8}
+    if(start>=0){n=writeSpan(n,packed,row,start,width-start)}
     if(b<=a)continue
     // Splice only visible interior hits. No preceding run can touch
     // this part, so reuse the cursor from the first traversal.
     let cursor=lastCursor
-    for(let j=begin;j<n;j+=8){
-      const firstX=load<i32>(j)-row
-      const lo=max(firstX,a),hi=min(firstX+load<i32>(j,4),b)
+    for(let j=begin;j<n;j+=step){
+      const code=load<i32>(j),firstX=packed?(code&1023):code-row
+      const lo=max(firstX,a),hi=min(firstX+(packed?code>>>22:load<i32>(j,4)),b)
       if(lo>=hi)continue
       visible=1
       if(opaque===0)break

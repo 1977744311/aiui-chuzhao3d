@@ -153,7 +153,7 @@ export function contour(z, owners, mask, rec, runs, index, width, height, sx, sy
     mask[(end + 1) * stride + x] = 0;
   }
   let n = 0;
-  const pitch = width * sx * 4 + 1;
+  const pitch = width * sx <= 16383 && height * sy <= 8191 ? 65536 : width * sx * 4 + 1;
   for (let posIndex = seeds; posIndex < seedsEnd; posIndex++) {
     const start = mask[posIndex];
     if (mask[start] & 4) continue;

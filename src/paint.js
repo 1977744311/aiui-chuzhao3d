@@ -108,7 +108,8 @@ function lacquer(ctx,m,b,o,preparedGloss) {
     }
     ctx.globalAlpha = m.opacity
   }
-  ctx.setTransform(1,0,0,1,0,0)
+  if (typeof ctx.resetTransform==='function') ctx.resetTransform()
+  else ctx.setTransform(1,0,0,1,0,0)
 }
 
 function contour(ctx,x,y,a,b,rotation) {

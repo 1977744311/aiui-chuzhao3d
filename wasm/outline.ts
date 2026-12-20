@@ -109,7 +109,9 @@ export function contour(z:Float64Array, starts:Int32Array, rec:Float64Array, run
   // least one left edge. The four low bits remember the visited edges.
   let n=0
   // Encode quarter-pixel coordinates in one nonnegative i32.
-  const pitch=width*sx*4+1
+  // Store quarter-pixel coordinates in the low/high halves when the sign
+  // bit can be reserved for the loop terminator. Use a tight stride otherwise.
+  const pitch=width*sx<=16383&&height*sy<=8191?65536:width*sx*4+1
   const output=runs.dataStart
   for(let posIndex=seeds;posIndex<seedsEnd;posIndex+=4) {
     const start=load<usize>(posIndex)

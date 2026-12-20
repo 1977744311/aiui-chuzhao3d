@@ -44,14 +44,67 @@ export function createDepth(screen, wasm, approximate = false, maxSurfaces = 144
   const count = width*height
   const length = approximate ? count*5 : (width+1)*height
   let runs, raster, clear, index = 0
+  const compact = !approximate && width<=511 && height<=512
+  const splitXY = width*sx<=16383 && height*sy<=8191
+  let block, offset=0
   if (wasm) {
     if (!module) module = new WebAssembly.Module(depthBytes)
     const ex = new WebAssembly.Instance(module).exports
     const at = ex.init(width,height,approximate ? maxSurfaces : 0,maxSurfaces)
     if (!at) throw new RangeError('Cannot allocate depth buffer')
-    runs = new Int32Array(ex.memory.buffer,at,ex.spanCapacity())
-    raster = approximate ? (...p) => ex.mask(index++,sx,sy,...p) : ex.raster
-    clear = () => { index=0; ex.clear() }
+    const cap=ex.spanCapacity(), inputBase=ex.inputBase(), outputBase=ex.outputBase()
+    const buffer=ex.memory.buffer
+    const single=new Int32Array(buffer,at,cap)
+    runs=single
+    const inputs=new Float64Array(buffer,inputBase,144*12)
+    const results=new Int32Array(buffer,outputBase,4096)
+    // On Ink an exposed Wasm memory can be synchronized on every call.
+    // Submit a whole run of parts in order and consume only its returned
+    // prefix. Overflow leaves the final clip in the single-part buffer.
+    // Only opacity class and stroke padding affect a mask. A surface can
+    // repaint a later part, so remember the values that actually contributed
+    // to the depth buffer. Positive means opaque, negative blended, zero hidden.
+    const history=new Float64Array(maxSurfaces)
+    function signature(m) {
+      const pad=1.5+.64*m.lineWidth
+      return m.opacity===1 ? pad : m.opacity===0 ? 0 : -pad
+    }
+    function changed(j,m) { return signature(m)!==history[j] }
+    let start=0
+    function batch(first,order,n,parts,f,near,keep=0){
+      const b=f.data
+      const count=Math.min(144,n-first)
+      start=first
+      for(let j=0,o=0;j<count;j++,o+=12){
+        const slot=first+j, i=order?order[slot]:b[f.order+slot]
+        const action=i<0 ? 0 : slot<keep ? history[slot] : signature(parts[i].material)
+        history[slot]=action
+        if(!action){inputs[o+10]=-1;continue}
+        const a=f.projected+16*i,q=f.paint+7*i
+        inputs[o]=b[a];inputs[o+1]=b[a+1]
+        inputs[o+2]=b[q];inputs[o+3]=b[q+1];inputs[o+4]=b[q+2]
+        inputs[o+5]=b[q+3];inputs[o+6]=b[q+4];inputs[o+7]=b[q+5];inputs[o+8]=b[q+6]
+        inputs[o+9]=near;inputs[o+10]=Math.abs(action);inputs[o+11]=action>0?1:0
+      }
+      const done=ex.submit(first,count)
+      if(done<=0 || done>count)throw new RangeError('Invalid mask block')
+      return first+done
+    }
+    function select(j){
+      const p=12*(j-start)
+      const n=inputs[p]
+      if(n>0){
+        offset=inputs[p+1]
+        if(offset<0){runs=single;offset=0}
+        else runs=results
+      }
+      return n
+    }
+    block={batch,select,changed}
+    const mask=ex.mask
+    raster = approximate ? (cx,cy,rx,ry,shear,z,gx,gy,d,near,pad,opaque) =>
+      mask(index++,sx,sy,cx,cy,rx,ry,shear,z,gx,gy,d,near,pad,opaque) : ex.raster
+    clear = () => { offset=0;runs=single;index=0;ex.clear() }
   } else {
     const z = new Float64Array(count+(approximate?0:2*height))
     runs = new Int32Array(length)
@@ -70,6 +123,7 @@ export function createDepth(screen, wasm, approximate = false, maxSurfaces = 144
     clear = () => { index=0; z.fill(0) }
   }
   function clipOutline(ctx,n) {
+    n+=offset
     const stride = width*sx*4+1
     ctx.beginPath()
     // Reverse the outer rectangle. The blocked contours wind clockwise
@@ -79,10 +133,20 @@ export function createDepth(screen, wasm, approximate = false, maxSurfaces = 144
     ctx.lineTo(width*sx,height*sy)
     ctx.lineTo(width*sx,0)
     ctx.closePath()
-    for (let j=0; j<n;) {
+    if(splitXY){
+      for(let j=offset;j<n;){
+        let a=runs[j++]
+        ctx.moveTo((a&65535)*.25,(a>>>16)*.25)
+        while((a=runs[j++])>=0)ctx.lineTo((a&65535)*.25,(a>>>16)*.25)
+        ctx.closePath()
+      }
+      ctx.clip()
+      return
+    }
+    for (let j=offset; j<n;) {
       const start = j
       while (j<n && runs[j]>=0) {
-        const code = runs[j], y = Math.floor(code/stride), x = code-y*stride
+        const code = runs[j], y = code/stride|0, x = code-y*stride
         if (j === start) ctx.moveTo(x*.25,y*.25)
         else ctx.lineTo(x*.25,y*.25)
         j++
@@ -92,16 +156,34 @@ export function createDepth(screen, wasm, approximate = false, maxSurfaces = 144
     }
     ctx.clip()
   }
-  function clipSpans(ctx,n) {
+  function clipPacked(ctx,n) {
+    n+=offset
     ctx.beginPath()
-    for (let j=0; j<n; ) {
+    for(let j=offset;j<n;j++){
+      const c=runs[j], h=c>>>27
+      ctx.rect(c&511,(c>>>9)&511,(c>>>18)&511,h<31?h+1:runs[++j])
+    }
+    ctx.clip()
+  }
+  function clipSpans(ctx,n,b,at,m) {
+    n+=offset
+    let left=0,right=width
+    if(compact && b) {
+      // Same conservative outer bounds as compact() in wasm/depth.ts.
+      const radius=b[at+4]*1.42+1.5+.64*m.lineWidth+6
+      left=Math.max(0,Math.floor(b[at]-radius))
+      right=Math.min(width,Math.ceil(b[at]+radius))
+    }
+    ctx.beginPath()
+    for (let j=offset; j<n; ) {
       const start = runs[j++], len = runs[j++]
       const y = Math.floor(start/width)
       let rows = 1
       while (j<n && runs[j]===start+rows*width && runs[j+1]===len) { j+=2; rows++ }
-      ctx.rect(start-y*width,y,len,rows)
+      const x=start-y*width, l=x===0?left:x, r=x+len===width?right:x+len
+      ctx.rect(l,y,r-l,rows)
     }
     ctx.clip()
   }
-  return { clear, raster, clip: approximate ? clipOutline : clipSpans }
+  return { clear, raster, block, clip: approximate ? clipOutline : wasm && compact ? clipPacked : clipSpans }
 }

@@ -19,7 +19,7 @@ python3 -B benchmarks/summary.py dist/orbit.json
 
 ### 三档轮换
 
-把第 1 步换成下方第一条命令，安装并打开等待页。按上面的流程在 `Ready.` 后启动。九段轮换约需 90 秒。A、B、C 依次对应中心排序、轮廓采样、逐像素，每档在每个位置恰好出现一次。记录器会校验顺序和模式。
+把第 1 步换成下方第一条命令，安装并打开等待页。按上面的流程在 `Ready.` 后启动。九段轮换约需 90 秒。A、B、C 依次对应中心排序、轮廓采样、逐像素，每档在每个位置恰好出现一次。记录器会校验顺序和模式。汇总末尾按系统合成帧率计算距离 [25、40、60 FPS 目标](../ROADMAP.md#当前性能目标)的差值和平均帧间隔。
 
 ```sh
 npm run demo -- orbit dist/all all
@@ -94,7 +94,7 @@ node benchmarks/profile.mjs dist/profile.json
 
 前 30 帧使用 Wasm，后 30 帧使用 JS。每组 10 帧，依次为逐像素、轮廓采样、中心排序。相邻机位相差 36°，动画时间从 0 到 1.8 秒。汇总丢弃每组首帧，其他 9 帧取算术平均。
 
-原始数组依次保存序号、`draw`、`flush`、`clear`、`setup`、`project`、`scan`、`clip`、`paint`、`masks`、`pathOps` 和两个保留零值。耗时单位为毫秒。`draw` 覆盖模型更新与绘制，不含 `flush`。`setup` 是场景准备和投影队列，已包含清空深度数组的 `clear`。`project` 单列精确椭圆的额外准备，`scan` 包含深度测试及轮廓追踪，`clip` 是创建遮挡裁剪路径的时间，`paint` 包括着色与贴花。各项并非互斥或穷尽。`masks` 是发生部分裁剪的部件数，`pathOps` 是逐像素裁剪矩形数或轮廓顶点数。
+原始数组依次保存序号、`draw`、`flush`、`clear`、`setup`、`project`、`scan`、`clip`、`paint`、`masks`、`pathOps` 和两个保留零值。耗时单位为毫秒。`draw` 覆盖模型更新与绘制，不含 `flush`。`setup` 是场景准备和投影队列。JS 逐件运行，`clear` 计入 `setup`。当前的 Wasm 批处理在第一批内清空深度缓冲，这部分耗时计入 `scan`，`clear` 记为零。`project` 单列投影的额外准备，`scan` 包含深度测试、轮廓追踪和批量交换数据，`clip` 是创建遮挡裁剪路径的时间，`paint` 包括着色与贴花。各项并非互斥或穷尽。`masks` 是发生部分裁剪的部件数，`pathOps` 是逐像素裁剪矩形数或轮廓顶点数。
 
 ## 颗粒椭球动画
 

@@ -1,18 +1,26 @@
-import { RAD, number, vector, unit, cross } from './camera.js'
+import { RAD, number, vector, unit } from './camera.js'
 import { material } from './paint.js'
 
 // Each model keeps contiguous local coordinates. The 16 slots are the native
 // command layout in wasm/surface.ts. No context or world-space data lives here.
-function transform(pose) {
-  const { position = [0,0,0], yaw = 0, lean = 0, spin = 0, pivot = 0,
-    scale = 1, stretch = [1,1], shift = [0,0], breath = 1 } = pose
+const origin=[0,0,0], zero=[0,0], one=[1,1]
+function transform(pose, out) {
+  const { position = origin, yaw = 0, lean = 0, spin = 0, pivot = 0,
+    scale = 1, stretch = one, shift = zero, breath = 1 } = pose
   const y = number(yaw,'yaw')*RAD, l = number(lean,'lean')*RAD, s = number(spin,'spin')*RAD
   vector(position,'position')
-  return Float64Array.of(
-    number(stretch[0],'stretch',0), number(stretch[1],'stretch',0),
-    Math.cos(l),Math.sin(l),Math.cos(s),Math.sin(s), number(pivot,'pivot'),
-    number(shift[0],'shift'),number(shift[1],'shift'),number(scale,'scale',0),
-    Math.cos(y),Math.sin(y),-Math.sin(y),Math.cos(y),...position,number(breath,'breath',0))
+  // Validate first so an invalid partial update cannot corrupt the old pose.
+  const ax=number(stretch[0],'stretch',0),ay=number(stretch[1],'stretch',0)
+  const px=number(shift[0],'shift'),py=number(shift[1],'shift')
+  number(pivot,'pivot')
+  number(scale,'scale',0)
+  number(breath,'breath',0)
+  out[0]=ax;out[1]=ay
+  out[2]=Math.cos(l);out[3]=Math.sin(l)
+  out[4]=Math.cos(s);out[5]=Math.sin(s)
+  out[6]=pivot;out[7]=px;out[8]=py;out[9]=scale
+  out[10]=Math.cos(y);out[11]=Math.sin(y);out[12]=-out[11];out[13]=out[10]
+  out[14]=position[0];out[15]=position[1];out[16]=position[2];out[17]=breath
 }
 
 class Part {
@@ -31,11 +39,15 @@ class Part {
     return this
   }
   shape(radii, tilt = 0, splay = 0) {
-    const [x,y,z] = vector(radii, 'radii', true)
+    vector(radii, 'radii', true)
+    const x=radii[0],y=radii[1],z=radii[2]
     const a = number(tilt,'tilt') * RAD, b = number(splay,'splay') * RAD
     const c = Math.cos(a), s = Math.sin(a), h = Math.cos(b), t = Math.sin(b)
     // Spin in XY, then open the axes around X. Keep the three axes orthogonal.
-    this.model.buffer.set([x*c,-x*s*h,-x*s*t, y*s,y*c*h,y*c*t, 0,-z*t,z*h], this.at+3)
+    const dst=this.model.buffer, i=this.at
+    dst[i+3]=x*c;dst[i+4]=-x*s*h;dst[i+5]=-x*s*t
+    dst[i+6]=y*s;dst[i+7]=y*c*h;dst[i+8]=y*c*t
+    dst[i+9]=0;dst[i+10]=-z*t;dst[i+11]=z*h
     return this
   }
   axes(axes) {
@@ -52,11 +64,23 @@ class Part {
     vector(from,'from')
     vector(to,'to')
     number(radius, 'radius', 0)
-    const u = [0,1,2].map(i => (to[i]-from[i])/2), up = unit(u)
-    const a = unit(cross(up, Math.abs(up[2]) < .95 ? [0,0,1] : [1,0,0]))
-    const b = cross(a,up)
-    this.move([0,1,2].map(i => (from[i]+to[i])/2))
-    this.model.buffer.set([...a.map(q => q*radius), ...u, ...b.map(q => q*radius)],this.at+3)
+    const x=(to[0]-from[0])/2, y=(to[1]-from[1])/2, z=(to[2]-from[2])/2
+    const len=number(Math.hypot(x,y,z),'direction length',0)
+    const ux=x/len,uy=y/len,uz=z/len
+    const nearPole=Math.abs(uz)>=.95
+    const ax=nearPole?0:uy,ay=nearPole?uz:-ux,az=nearPole?-uy:0
+    const size=Math.hypot(ax,ay,az)
+    const a=ax/size,b=ay/size,c=az/size
+    const mx=number((from[0]+to[0])/2,'center')
+    const my=number((from[1]+to[1])/2,'center')
+    const mz=number((from[2]+to[2])/2,'center')
+    const dst=this.model.buffer,i=this.at
+    dst[i]=mx;dst[i+1]=my;dst[i+2]=mz
+    dst[i+3]=a*radius;dst[i+4]=b*radius;dst[i+5]=c*radius
+    dst[i+6]=x;dst[i+7]=y;dst[i+8]=z
+    dst[i+9]=(b*uz-c*uy)*radius
+    dst[i+10]=(c*ux-a*uz)*radius
+    dst[i+11]=(a*uy-b*ux)*radius
     return this
   }
   paint(value) {
@@ -70,12 +94,13 @@ export class Model {
   constructor(pose = {}) {
     this.items = []
     this.buffer = new Float64Array(16*8)
+    this.group = new Float64Array(18)
     this.pose = {}
     this.setPose(pose)
   }
   setPose(change) {
     const next = { ...this.pose, ...change }
-    this.group = transform(next)
+    transform(next,this.group)
     this.pose = next
     return this
   }

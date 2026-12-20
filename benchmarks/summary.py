@@ -4,6 +4,8 @@ from pathlib import Path
 import json
 import math
 
+TARGETS = {'depth': 25, 'contour': 40, 'painter': 60}
+
 
 def report(rows):
     if len(rows)==9:
@@ -45,3 +47,9 @@ if __name__ == '__main__':
         print(f'{label:<13} {app:8.2f} {display:14.2f} {p95:9.2f} {n:12d}')
     if len(values)==10:
         print('{} vs. {} (display FPS): {:+.2%}'.format(values[-1][0],values[-2][0],values[-1][2]/values[-2][2]-1))
+    else:
+        print('Mode          Target FPS   Display FPS   FPS shortfall   Mean ms   Budget ms')
+        for label, _, display, _, _ in values[-3:]:
+            target = TARGETS[label]
+            print(f'{label:<13} {target:10d} {display:13.2f} {max(0,target-display):15.2f} '
+                  f'{1000/display:9.2f} {1000/target:11.2f}')
