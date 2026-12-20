@@ -1,3 +1,4 @@
+import {moduleSource} from './module.mjs'
 import {createCanvas} from '../platform.mjs'
 import {openGLB} from '../input.mjs'
 import {holdout} from '../convert.mjs'
@@ -58,7 +59,6 @@ function compare(reference,asset,texture){
     changedHoles:rows.filter(r=>r.sourceHoles!==r.outputHoles).length,
     colorError:+(total(r=>r.meanColorError??255)/rows.length).toFixed(5)}}
 }
-import {moduleSource} from './module.mjs'
 export async function convertMesh(file,options={},progress=()=>{},opened){
   progress('read')
   opened=opened||await openGLB(file)

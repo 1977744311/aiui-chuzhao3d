@@ -122,6 +122,8 @@ export async function pack(opened,report,{playerTexture=512}={}){
   }
   for(const n of root.listNodes())add(n)
   const clips=tracks(root,ids,warn)
+  const positiveScale=nodes.every(n=>n.trs.slice(7).every(x=>x>0))&&
+    clips.every(c=>c.tracks.every(t=>t.path!=='scale'))
   const world=createPose(nodes,clips)()
   const bounds={lo:[Infinity,Infinity,Infinity],hi:[-Infinity,-Infinity,-Infinity]}
   const list=[]
@@ -161,7 +163,8 @@ export async function pack(opened,report,{playerTexture=512}={}){
       if(!p.getAttribute('TEXCOORD_'+(info?.getExtension('KHR_texture_transform')?.getTexCoord()??info?.getTexCoord()??0)))map=-1
       surfaces.push({name:node.getName(),...rig,count:n,triangles:ix.length/3,
         vertices:vertices(p,node.getSkin(),info,map,m,bounds,warn),indices:packed(new Uint8Array(ix.buffer)),
-        map,wrap:[info?.getWrapS()||10497,info?.getWrapT()||10497],
+        map,cull:!mat?.getDoubleSided()&&positiveScale,
+        wrap:[info?.getWrapS()||10497,info?.getWrapT()||10497],
         cutoff:mask?Math.round(255*(mat.getAlphaMode()==='MASK'?mat.getAlphaCutoff():.5)):0})
     }
   }

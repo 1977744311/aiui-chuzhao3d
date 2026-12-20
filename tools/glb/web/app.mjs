@@ -5,7 +5,7 @@ import {moduleSource} from '../mesh/module.mjs'
 const el=id=>document.getElementById(id)
 const canvas=el('view'),ctx=canvas.getContext('2d')
 const workerText=el('worker-source').textContent
-const sample=()=>new File([Uint8Array.from(atob(el('sample-data').textContent),c=>c.charCodeAt(0))],'dive.glb',{type:'model/gltf-binary'})
+const sample=(fish=false)=>new File([Uint8Array.from(atob(el(fish?'fish-data':'sample-data').textContent),c=>c.charCodeAt(0))],fish?'reef.glb':'dive.glb',{type:'model/gltf-binary'})
 const human=n=>n>=1048576?(n/1048576).toFixed(2)+' MiB':(n/1024).toFixed(1)+' KiB'
 const pct=x=>(x*100).toFixed(1)+'%'
 const modes={depth:'精确',contour:'均衡',painter:'极速'}
@@ -119,7 +119,7 @@ function draw(now){
     const clip=Number(el('clip').value),duration=current.asset.clips[clip]?.duration||0
     if(play&&duration)seconds=(seconds+(lastFrame?Math.min(.09,(now-lastFrame)/1000):0))%duration
     lastFrame=now
-    const stats=scene.draw(ctx,{clip,time:seconds,loop:false,mono:el('mono').checked,camera:view})
+    const stats=scene.draw(ctx,{clip,time:seconds,loop:false,mono:el('mono').checked,smooth:!el('mono').checked,camera:view})
     el('seek').disabled=clip===-1
     el('seek').value=duration?seconds/duration:0
     el('time').value=seconds.toFixed(2)+' / '+duration.toFixed(2)+' s'
@@ -218,7 +218,7 @@ function displayPhoto(index) {
     c2.drawImage(photo,16+i*264,84+index*296,256,256,0,0,256,256)
   }
   for(const [i,b] of document.querySelectorAll('.tabs button').entries())b.setAttribute('aria-pressed',String(i===index))
-  el('test-info').textContent='方位 '+r.yaw+'° · 俯仰 '+r.pitch+'°　投影孔洞 '+r.sourceHoles+' → '+r.outputHoles+'　缺失 '+r.missed+' px · 多出 '+r.excess+' px'
+  el('test-info').textContent='方位 '+r.yaw+'° · 俯仰 '+r.pitch+'°　投影孔洞 '+r.sourceHoles+' → '+r.outputHoles+'　缺失 '+r.missed+' px · 多出 '+r.excess+' px　颜色平均误差 '+(r.meanColorError?.toFixed(2)??'—')+'/255'
 }
 function code(){
   if(!current)return
@@ -270,7 +270,7 @@ function show(data,image){
     if(asset.clips.length)changeClip()
   }
   el('stage-id').textContent=data.mesh?'MESH   /   '+r.joints+' 关节 · '+r.animations.length+' 动作':(example?'01   /   EXAMPLE':'02   /   YOUR MODEL')+'   ·   '+r.groups+' 组'
-  el('model-name').textContent=example?'深潜号':asset.name
+  el('model-name').textContent=example?(file.name==='reef.glb'?'橘海游鱼':'深潜号'):asset.name
   el('tris').textContent=r.source.triangles.toLocaleString('en-US')
   el('parts').textContent=data.mesh?r.triangles.toLocaleString('en-US'):r.parts+' / '+r.partLimit
   el('iou').textContent=r.independent?pct(r.independent.iou):'未测'
@@ -350,6 +350,9 @@ function choose(f,isDemo=false){
     status('请选择 48 MiB 以内的非空 GLB 文件。',true)
     return
   }
+  if(!isDemo&&example&&el('route').value==='auto'&&file?.name==='reef.glb'){
+    el('triangles').value='12000';el('tex').value='1024'
+  }
   file=f;example=isDemo
   el('capacity').hidden=Number(el('budget').value)<=144
   el('filename').textContent=f.name+' · '+human(f.size)
@@ -357,7 +360,12 @@ function choose(f,isDemo=false){
 }
 el('choose').onclick=()=>el('file').click()
 el('file').onchange=e=>{choose(e.target.files?.[0]);e.target.value=''}
-el('demo').onclick=()=>{el('route').value='auto';el('mono').checked=false;el('budget').value='96';el('budget-value').value='96';el('mode').value='depth';choose(sample(),true)}
+el('fish').onclick=()=>{
+  el('route').value='auto';el('mono').checked=false
+  el('triangles').value='2000';el('tex').value='256'
+  choose(sample(true),true)
+}
+el('demo').onclick=()=>{el('triangles').value='12000';el('tex').value='1024';el('route').value='auto';el('mono').checked=false;el('budget').value='96';el('budget-value').value='96';el('mode').value='depth';choose(sample(),true)}
 el('run').onclick=run
 el('route').onchange=()=>{
   route(el('route').value==='mesh'||el('route').value==='auto'&&current?.mesh)
@@ -397,6 +405,7 @@ function download(name,blob){
   document.body.append(link);link.click();link.remove()
   setTimeout(()=>releaseUrl(url),3000)
 }
+el('sample-fish').onclick=()=>download('reef.glb',sample(true))
 el('sample').onclick=()=>download('dive.glb',sample())
 el('save').onclick=()=>{
   if(!current||el('save').disabled)return

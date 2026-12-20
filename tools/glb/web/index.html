@@ -56,7 +56,7 @@
       </div>
     </div>
     <aside>
-      <div class="section-title"><h2>适配参数</h2><button id="demo" class="link">恢复示例</button></div>
+      <div class="section-title"><h2>适配参数</h2><div class="samples" aria-label="示例模型"><button id="demo" class="link">潜航器</button><button id="fish" class="link">游鱼动画</button></div></div>
       <input id="file" type="file" accept=".glb,model/gltf-binary" hidden>
       <button id="choose">
         <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M4 14v5a2 2 0 002 2h12a2 2 0 002-2v-5"/></svg>
@@ -121,12 +121,13 @@
       <p id="help">下载模型 JS 和 <a href="https://github.com/1977744311/aiui-chuzhao3d/blob/main/chuzhao3d.js">Chuzhao3D SDK</a>，放在同一个目录。模型文件另计，转换器留在电脑端。</p>
       <pre id="snippet" tabindex="0"></pre>
       <p id="limits">要修改零件或生成 AIUI 工程，请下载可编辑 JSON。当前导出静态姿态。骨骼、动画、透射和程序化贴花不会随模型完整保留。实际帧率请在目标设备上测量。</p>
-      <button class="link" id="sample">下载 Blender 示例原件 · dive.glb ↓</button>
+      <div class="samples"><button class="link" id="sample">潜航器 · dive.glb ↓</button><button class="link" id="sample-fish">游鱼 · reef.glb ↓</button></div>
     </div>
   </section>
 </main>
 <footer><span>AIUI &nbsp; / &nbsp; Chuzhao3D</span><a href="https://github.com/1977744311/aiui-chuzhao3d" rel="noopener" target="_blank">GitHub ↗</a></footer>
 <script id="sample-data" type="application/octet-stream">SAMPLE</script>
+<script id="fish-data" type="application/octet-stream">FISH</script>
 <script id="runtime" type="text/plain">RUNTIME</script>
 <script id="mesh-runtime" type="text/plain">PLAYER</script>
 <script id="worker-source" type="text/plain">WORKER</script>

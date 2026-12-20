@@ -4,10 +4,12 @@ import {resolve,dirname,join} from 'node:path'
 import {createMeshPlayer} from '../chuzhao-mesh.js'
 import {moduleSource} from '../tools/glb/mesh/module.mjs'
 const root=resolve(import.meta.dirname,'..')
-const [file,dir]=process.argv.slice(2)
-if(!file||!dir)throw new Error('node scripts/mesh-demo.mjs <mesh.json> <new-directory>')
+const [file,dir,profile,...extra]=process.argv.slice(2)
+if(!file||!dir||(profile!==undefined&&profile!=='--half')||extra.length)
+  throw new Error('node scripts/mesh-demo.mjs <mesh.json> <new-directory> [--half]')
+const half=profile==='--half'
 const mesh=JSON.parse(readFileSync(file,'utf8'))
-const player=createMeshPlayer(mesh)
+const player=createMeshPlayer(mesh,half?{width:240,height:176}:{})
 const clips=player.clips.length
 const stats=player.render({clip:clips?0:-1,mono:true,smooth:false})
 if(!stats.drawn)throw new Error('No visible triangles at startup')
@@ -28,7 +30,15 @@ function put(name,text){
 }
 put('app.json',JSON.stringify(app,null,2)+'\n')
 put('mesh.js',moduleSource(mesh))
-put('pages/index/index.ink',readFileSync(join(root,'examples/mesh.ink')))
+let page=readFileSync(join(root,'examples/mesh.ink'),'utf8')
+if(half){
+  page=page.replaceAll('width:480,height:352','width:240,height:176')
+    .replace('width="480" height="352"','width="240" height="176"')
+    .replace('zoom:1.25','zoom:.625')
+    .replace('18px sans-serif','9px sans-serif')
+    .replace(',16,27)',',8,14)').replace(',16,336)',',8,168)')
+}
+put('pages/index/index.ink',page)
 put('e2e/scenarios/mesh.mjs',readFileSync(join(root,'tests/inklab/mesh.mjs'),'utf8')
   .replace('__CLIPS__',String(clips)).replace('__COUNT__',String(stats.triangles)))
 console.log(JSON.stringify({clips,triangles:stats.triangles,workspaceBytes:stats.workspaceBytes}))

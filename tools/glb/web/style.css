@@ -132,3 +132,7 @@ footer{padding:27px 0;border-top:1px solid var(--stroke);color:var(--muted);font
 #mesh-options+#part-options[hidden]{display:none}#capacity{color:#96431f;margin-bottom:12px}
 @media(max-width:980px){.transport{flex-wrap:wrap;gap:8px}.transport select{flex:1;max-width:calc(100% - 74px)}.transport input{flex-basis:57%}}
 @media(max-width:760px){.stage{height:clamp(340px,98vw,490px)}.tag{max-width:52%}.tag strong{font-size:15px}.intro p{line-height:1.5}}
+
+.samples{display:flex;gap:15px;align-items:center;flex-wrap:wrap}
+.samples button{font-size:13px}
+@media(max-width:440px){.section-title .samples{gap:10px}.section-title h2{font-size:20px}}

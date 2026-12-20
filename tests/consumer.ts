@@ -40,3 +40,16 @@ rig.part('arm')?.axes([[4,0,0],[0,5,0],[0,0,2]])
 rig.sample(.1).snapshot()[0].center
 // @ts-expect-error half axes and radii are exclusive
 ball.ellipsoid({axes:[[1,0,0],[0,3,0],[0,0,1]],radii:[1,2,3]})
+
+import {createMeshPlayer} from '../chuzhao-mesh.js'
+export function viewer(ctx:CanvasRenderingContext2D,asset:unknown) {
+  const player=createMeshPlayer(asset,{width:480,height:352})
+  const result=player.draw(ctx,{clip:0,time:1,mono:true,camera:{yaw:34}})
+  player.render({clip:'Swim',time:0.3,loop:false})
+  const pixels=player.pixels?.slice()
+  player.dispose()
+  return {result,pixels}
+}
+createScene({capacity:1024})
+// @ts-expect-error only the two Wasm layouts can be selected
+createScene({capacity:256})

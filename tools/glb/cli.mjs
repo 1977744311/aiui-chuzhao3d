@@ -2,11 +2,13 @@
 import {readFile,writeFile,mkdir} from 'node:fs/promises'
 import {resolve,join,dirname} from 'node:path'
 import {compile} from '../../skills/aiui-chuzhao3d/scripts/project.mjs'
-import {readGLB} from './input.mjs'
+import {readGLB,openGLB} from './input.mjs'
 import {convert} from './convert.mjs'
+import {recommendMesh} from './mesh/reduce.mjs'
 import {convertMesh} from './mesh/convert.mjs'
 import {exportGLB} from './export.mjs'
 const usage=`node tools/glb/cli.mjs inspect <model.glb>
+node tools/glb/cli.mjs auto <model.glb> <new-directory> [--strict]
 node tools/glb/cli.mjs import <model.glb> <new-directory> [--mode painter|contour|depth]
     [--parts 1..1024] [--resolution 24..128] [--size 210] [--nodes A,B] [--min-iou 0.90] [--strict]
 node tools/glb/cli.mjs mesh <model.glb> <new-directory> [--triangles 12000] [--texture 1024] [--player-texture 512] [--strict]
@@ -35,15 +37,20 @@ const json=o=>JSON.stringify(o,null,2)+'\n'
 const save=(f,v)=>writeFile(f,v,{flag:'wx'})
 async function main([cmd,...args]){
   if(!cmd||cmd==='--help'){console.log(usage);return}
-  const choices=new Map([['inspect',[]],['import',['mode','parts','resolution','size','nodes','minIou','strict']],
+  const choices=new Map([['inspect',[]],['auto',['strict']],['import',['mode','parts','resolution','size','nodes','minIou','strict']],
     ['mesh',['triangles','texture','playerTexture','strict']],
     ['export',['time','slices','unitsPerMetre','transform']]])
   if(!choices.has(cmd))throw new Error(usage)
   const {rest,opts}=parse(args,choices.get(cmd))
   if(rest.length!==(cmd==='inspect'?1:2))throw new Error(usage)
   const [input,output]=rest
+  const opened=['auto','inspect'].includes(cmd)?await openGLB(input):undefined
+  if(cmd==='auto')cmd=recommendMesh(opened)?'mesh':'import'
   if(cmd==='inspect'){
-    console.log(json((await readGLB(input)).info).trimEnd())
+    const info=(await readGLB(input,{},opened)).info
+    console.log(json({...info,recommended:recommendMesh(opened)?'mesh':'import',
+      animations:opened.root.listAnimations().map(c=>c.getName()),
+      jointCounts:opened.root.listSkins().map(s=>s.listJoints().length)}).trimEnd())
     return
   }
   if(cmd==='export'){
@@ -61,7 +68,7 @@ async function main([cmd,...args]){
     return
   }
   if(cmd==='mesh'){
-    const {asset,js,report,glb,validation}=await convertMesh(input,opts)
+    const {asset,js,report,glb,validation}=await convertMesh(input,opts,undefined,opened)
     const folder=resolve(output)
     await mkdir(dirname(folder),{recursive:true})
     await mkdir(folder)
@@ -73,7 +80,7 @@ async function main([cmd,...args]){
     if(opts.strict&&status==='review')process.exitCode=1
     return
   }
-  const {source,js,report,comparison,validation,glb}=await convert(input,opts)
+  const {source,js,report,comparison,validation,glb}=await convert(input,opts,undefined,opened)
   const folder=resolve(output)
   await mkdir(dirname(folder),{recursive:true})
   await mkdir(folder)

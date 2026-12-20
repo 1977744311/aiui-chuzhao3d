@@ -202,3 +202,7 @@ footer a:first-of-type{margin-left:auto}
   #help::after{content:'拖动旋转';font-size:11px}
   .caption a{padding:4px 0}
 }
+
+nav .lab{color:#b33b1a;font-weight:650}
+@media(max-width:600px){nav a[href="#engine"]{display:none}}
+@media(max-width:360px){nav .repo{display:none}}

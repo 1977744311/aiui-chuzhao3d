@@ -1,5 +1,5 @@
 import {execFileSync} from 'node:child_process'
-import {readFileSync,writeFileSync,mkdirSync} from 'node:fs'
+import {readFileSync,writeFileSync,mkdirSync,copyFileSync} from 'node:fs'
 import {build} from 'esbuild'
 import {createHash} from 'node:crypto'
 import {resolve} from 'node:path'
@@ -15,4 +15,5 @@ writeFileSync(root+'wasm.mjs','// Generated from raster.ts · sha256='+digest+'\
   bytes.toString('base64').replace(/=+$/,'')+'"\n')
 await build({entryPoints:[root+'player.mjs'],outfile:'chuzhao-mesh.js',bundle:true,format:'esm',platform:'neutral',
  target:'es2020',charset:'utf8',banner:{js:'// AIUI Chuzhao3D · optional mesh player · MIT · see LICENSE and THIRD_PARTY_NOTICES.txt'}})
+copyFileSync('chuzhao-mesh.js','skills/aiui-chuzhao3d/assets/chuzhao-mesh.js')
 console.log('Optional mesh player ·',readFileSync('chuzhao-mesh.js').length,'bytes · kernel',bytes.length)

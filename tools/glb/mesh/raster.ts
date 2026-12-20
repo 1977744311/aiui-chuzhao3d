@@ -24,6 +24,7 @@ export function unpack(at:usize,into:usize,n:i32,alpha:i32):void{
     }else{
       r=c>>11;g=(c>>5)&63;b=c&31
       r=r*8+(r>>2);g=g*4+(g>>4);b=b*8+(b>>2)
+      a=(r*73+g*155+b*28)>>8
     }
     store<i32>(into+4*i,r|(g<<8)|(b<<16)|(a<<24))
   }
@@ -132,6 +133,59 @@ export function raster(image:usize,depth:usize,width:i32,height:i32,
         const blue=shade(color>>16,light*channel(ca>>16,cb>>16,cc>>16,u,v))
         const value=mono?min(255,22+((r*73+g*155+blue*28)>>8))<<8:r|(g<<8)|(blue<<16)
         store<i32>(image+at,value|<i32>0xff000000)
+        store<f32>(depth+at,q)
+      }
+    }
+  }
+  return drawn
+}
+
+// Nearest, single-green rendering for opaque, untinted, normalized UVs.
+// A triangle intersects each row in at most one span. Interpolate 1/z,
+// u/z, v/z and lighting on that span and fetch the precomputed luma.
+export function monoRows(image:usize,depth:usize,width:i32,height:i32,
+  data:usize,indices:usize,count:i32,texture:usize,tw:i32,th:i32,cull:i32):i32 {
+  let drawn=0
+  for(let i=0;i<count;i++,indices+=12){
+    let a=data+(load<u32>(indices)<<5),b=data+(load<u32>(indices,4)<<5),c=data+(load<u32>(indices,8)<<5)
+    let sign:i32=1
+    if(load<f32>(a,4)>load<f32>(b,4)){const t=a;a=b;b=t;sign=-sign}
+    if(load<f32>(b,4)>load<f32>(c,4)){const t=b;b=c;c=t;sign=-sign}
+    if(load<f32>(a,4)>load<f32>(b,4)){const t=a;a=b;b=t;sign=-sign}
+    const x=load<f32>(a),y=load<f32>(a,4),bx=load<f32>(b),by=load<f32>(b,4),cx=load<f32>(c),cy=load<f32>(c,4)
+    const x1=bx-x,y1=by-y,x2=cx-x,y2=cy-y
+    const det=x1*y2-x2*y1
+    if(!(abs<f32>(det)>1e-8)||y2<=0||(cull!=0&&det*<f32>sign>=0))continue
+    const first=<i32>Mathf.ceil(max<f32>(0,y))
+    const last=<i32>Mathf.floor(min<f32>(<f32>(height-1),cy))
+    if(first>last)continue
+    const z=load<f32>(a,8),bz=load<f32>(b,8),cz=load<f32>(c,8)
+    if(!(z>0&&bz>0&&cz>0))continue
+    const dx=x2/y2,top=y1>0?x1/y1:<f32>0,bottom=cy>by?(cx-bx)/(cy-by):<f32>0
+    const u=load<f32>(a,12)*<f32>tw,bu=load<f32>(b,12)*<f32>tw,cu=load<f32>(c,12)*<f32>tw
+    const v=load<f32>(a,16)*<f32>th,bv=load<f32>(b,16)*<f32>th,cv=load<f32>(c,16)*<f32>th
+    const l=load<f32>(a,24),bl=load<f32>(b,24),cl=load<f32>(c,24)
+    const f=y2/det,g=-y1/det
+    const qx=f*(bz-z)+g*(cz-z),ux=f*(bu-u)+g*(cu-u),vx=f*(bv-v)+g*(cv-v),lx=f*(bl-l)+g*(cl-l)
+    drawn++
+    for(let row=first;row<=last;row++){
+      const py=<f32>row
+      const along=(py-y)/y2
+      const p=x+dx*(py-y),r=py<by?x+top*(py-y):bx+bottom*(py-by)
+      const start=<i32>Mathf.ceil(max<f32>(0,min(p,r)-.0001))
+      const end=<i32>Mathf.floor(min<f32>(<f32>(width-1),max(p,r)+.0001))
+      if(start>end)continue
+      const offset=<f32>start-p
+      let q=z+along*(cz-z)+offset*qx,tu=u+along*(cu-u)+offset*ux,tv=v+along*(cv-v)+offset*vx
+      let light=l+along*(cl-l)+offset*lx
+      let at=<usize>(row*width+start)*4
+      const stop=at+(<usize>(end-start)<<2)
+      for(;at<=stop;at+=4,q+=qx,tu+=ux,tv+=vx,light+=lx){
+        if(q<=load<f32>(depth+at))continue
+        const xTex=min(tw-1,max(0,<i32>(tu/q))),yTex=min(th-1,max(0,<i32>(tv/q)))
+        const gray=load<u8>(texture+4*(yTex*tw+xTex),3)
+        const value=min(255,22+<i32>(<f32>gray*light+.5))
+        store<i32>(image+at,(value<<8)|<i32>0xff000000)
         store<f32>(depth+at,q)
       }
     }

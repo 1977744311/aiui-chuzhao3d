@@ -4,13 +4,14 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { resolve, join } from 'node:path'
 
 const args = process.argv.slice(2)
-if (args.length !== 1 || args[0].startsWith('-')) {
-  console.error('Usage: node install.mjs <app/lib-directory>')
+const mesh=args.length===2&&args[1]==='--mesh'
+if ((!mesh && args.length!==1) || args[0].startsWith('-')) {
+  console.error('Usage: node install.mjs <app/lib-directory> [--mesh]')
   process.exitCode = 2
 } else {
   const target = resolve(args[0])
   const files = [
-    ['chuzhao3d.js', '../assets/chuzhao3d.js'],
+    mesh?['chuzhao-mesh.js', '../assets/chuzhao-mesh.js']:['chuzhao3d.js', '../assets/chuzhao3d.js'],
     ['chuzhao3d.LICENSE', '../assets/LICENSE'],
     ['chuzhao3d.NOTICES.txt', '../assets/THIRD_PARTY_NOTICES.txt']
   ]

@@ -71,11 +71,16 @@ function setup(asset,screen) {
     const data=asset.surfaces[id]
     decode(data.vertices,new Uint8Array(buffer,v,count*40))
     decode(data.indices,new Uint8Array(buffer,i,n*12))
+    const colors=new Uint32Array(buffer,v,count*10)
+    let simple=data.map>=0&&!data.cutoff&&!asset.maps[data.map].alpha
     const f=new Float32Array(buffer,v,count*10),h=new Uint16Array(buffer,v,count*20)
     for(let j=0;j<count;j++){
+      if(colors[j*10+5]!==0xffffffff||f[j*10+3]<0||f[j*10+3]>1||f[j*10+4]<0||f[j*10+4]>1)simple=false
       for(let k=0;k<5;k++)if(!Number.isFinite(f[j*10+k]))throw new Error('Invalid vertex data')
       for(let k=0;k<4;k++)if(h[j*20+12+k]>=indices.length)throw new Error('Invalid joint index')
     }
+    jobs[id].simple=simple
+    jobs[id].cull=!!data.cull
     if(new Uint32Array(buffer,i,n*3).some(x=>x>=count))throw new Error('Invalid face index')
   }
   const bone=new Float64Array(16),packed=new Float32Array(buffer,matrix,maxJoints*16)
@@ -102,13 +107,15 @@ function setup(asset,screen) {
     cameraMatrix[15]=1
     ex.clear(image,depth,width*height)
     let drawn=0
-    for(const {count,n,indices,bind,v:pos,i,texture,wrap,cutoff} of jobs){
+    for(const {count,n,indices,bind,v:pos,i,texture,wrap,cutoff,simple,cull} of jobs){
       for(let j=0;j<indices.length;j++){
         multiply(bone,0,pose,16*indices[j],bind,16*j)
         multiply(packed,16*j,cameraMatrix,0,bone,0)
       }
       ex.project(pos,scratch,count,matrix,v.focal,v.cx,v.cy,v.near,lighting)
-      drawn+=ex.raster(image,depth,width,height,scratch,i,n,texture?.offset||0,texture?.w||0,texture?.h||0,
+      if(simple&&mono&&!smooth){
+        drawn+=ex.monoRows(image,depth,width,height,scratch,i,n,texture.offset,texture.w,texture.h,Number(cull))
+      }else drawn+=ex.raster(image,depth,width,height,scratch,i,n,texture?.offset||0,texture?.w||0,texture?.h||0,
         wrap[0],wrap[1],cutoff,Number(smooth),Number(mono))
     }
     return {backend:'wasm',triangles,drawn,clip,time,workspaceBytes:buffer.byteLength}
