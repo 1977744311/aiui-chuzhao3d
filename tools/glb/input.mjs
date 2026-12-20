@@ -117,8 +117,7 @@ export function components(primitive){
   return Array.from(objects.values(),p=>({...p,points:[...p.points]}))
 }
 
-export async function readGLB(file,{size=210,nodes:include}={}){
-  if(!Number.isFinite(size)||size<1||size>1e5)throw new Error('Expected --size from 1 to 100000')
+export async function openGLB(file){
   const {bytes,name:filename,sha256}=await fileData(file)
   const header=new DataView(bytes.buffer,bytes.byteOffset,bytes.length)
   if(bytes.length<20||header.getUint32(0,true)!==0x46546c67||header.getUint32(4,true)!==2||header.getUint32(8,true)!==bytes.length)throw new Error('Expected a complete GLB 2.0 file')
@@ -133,10 +132,17 @@ export async function readGLB(file,{size=210,nodes:include}={}){
     expanded+=accessor.count*width*4
     if(expanded>256*1024*1024)throw new Error('Decoded accessors exceed 256 MiB. Split the model into smaller files.')
   }
+  if((j.buffers||[]).some(o=>o.uri)||(j.images||[]).some(o=>o.uri&&!o.uri.startsWith('data:')))
+    throw new Error('Only embedded resources are supported')
   const used=new Set(j.extensionsUsed||[])
   await registerDecoders(io,used)
   const doc=await io.readJSON(binary),root=doc.getRoot(),scene=root.getDefaultScene()||root.listScenes()[0]
   if(!scene)throw new Error('GLB has no scene')
+  return {doc,root,scene,filename,sha256,used,bytes:bytes.length}
+}
+export async function readGLB(file,{size=210,nodes:include}={},opened){
+  if(!Number.isFinite(size)||size<1||size>1e5)throw new Error('Expected --size from 1 to 100000')
+  const {root,scene,filename,sha256,used,bytes}=opened||await openGLB(file)
   const warnings=new Set(),warn=msg=>warnings.add(msg)
   if(root.listAnimations().length)warn('STATIC_POSE_ONLY')
   if(root.listScenes().length>1)warn('DEFAULT_SCENE_ONLY')
@@ -189,7 +195,7 @@ export async function readGLB(file,{size=210,nodes:include}={}){
   const parts=primitives.flatMap(components).sort((a,b)=>b.area-a.area)
   if(parts.length>20000)throw new Error('Over 20,000 disconnected components. Merge or select fewer nodes.')
   if(!parts.length)throw new Error('No nondegenerate triangles')
-  return {parts,info:{file:filename,sha256,bytes:bytes.length,sourceNodes,selectedNodes:include,
+  return {parts,info:{file:filename,sha256,bytes,sourceNodes,selectedNodes:include,
     nodes:nodes.length,triangles,vertices,components:parts.length,texturedPrimitives:primitives.filter(p=>p.textured).length,
     sourceCenter:[center[0],center[1],-center[2]],unitsPerMetre:factor,normalizedSize:size,warnings:[...warnings]}}
 }

@@ -23,7 +23,7 @@
     "author": "node skills/aiui-chuzhao3d/scripts/author.mjs",
     "assembly": "node scripts/assembly.mjs",
     "glb": "node tools/glb/cli.mjs",
-    "build:glb": "node tools/glb/build-web.mjs",
+    "build:glb": "node tools/glb/mesh/build.mjs && node tools/glb/build-web.mjs",
     "test:glb": "npm --prefix tools/glb test"
   },
   "devDependencies": {

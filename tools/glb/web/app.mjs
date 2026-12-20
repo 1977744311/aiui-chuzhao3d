@@ -1,14 +1,45 @@
 import {createAssembly,createScene} from '../../../chuzhao3d.js'
+import {createMeshPlayer} from '../mesh/player.mjs'
+import {viewerHTML} from '../mesh/standalone.mjs'
+import {moduleSource} from '../mesh/module.mjs'
 const el=id=>document.getElementById(id)
 const canvas=el('view'),ctx=canvas.getContext('2d')
 const workerText=el('worker-source').textContent
 const sample=()=>new File([Uint8Array.from(atob(el('sample-data').textContent),c=>c.charCodeAt(0))],'dive.glb',{type:'model/gltf-binary'})
-const human=n=>(n/1024).toFixed(1)+' KiB'
+const human=n=>n>=1048576?(n/1048576).toFixed(2)+' MiB':(n/1024).toFixed(1)+' KiB'
 const pct=x=>(x*100).toFixed(1)+'%'
 const modes={depth:'精确',contour:'均衡',painter:'极速'}
-const steps={read:'读取网格和贴图',fit:'拆分部件，拟合几何',refine:'从八个角度调整轮廓',verify:'换四个角度复核',export:'生成模型和报告'}
+const steps={decimate:'按目标面数精简网格',texture:'重采样内嵌贴图',skin:'绑定骨骼和动作',reference:'记录原始网格的四个视角',read:'读取网格和贴图',fit:'拆分部件，拟合几何',refine:'从八个角度调整轮廓',verify:'换四个角度复核',export:'生成模型和报告'}
 let scene,rig,current,photo,file,worker,workerURL,token=0,example=true
 let yaw=-21,pitch=12,zoom=1,rotate=false,last=0,raf=0,drag,visible=true
+let play=false,seconds=0,lastFrame=0
+const defaults=Object.fromEntries(['scope','shade','help','limits','unit','size-title','format'].map(k=>[k,el(k).innerHTML]))
+function route(mesh){
+  el('part-options').hidden=mesh
+  el('mesh-options').hidden=!mesh
+  el('route-tip').textContent=mesh?'保留 UV、基础贴图、关节和姿态动作。眼镜上先试 2,000 面和 256 px。':
+    '椭球模式只保留静态姿态和部件底色。带贴图或动作的模型建议选网格。'
+}
+function playing(value){
+  play=!!value
+  lastFrame=0
+  el('play').textContent=play?'暂停':'播放'
+  el('play').setAttribute('aria-pressed',String(play))
+  request()
+}
+function changeClip(){
+  seconds=0
+  playing(Number(el('clip').value)!==-1)
+}
+el('play').onclick=()=>{if(el('clip').value==='-1')el('clip').value='0';playing(!play)}
+el('clip').onchange=changeClip
+el('seek').oninput=()=>{
+  if(!current?.mesh)return
+  const index=+el('clip').value
+  seconds=Number(el('seek').value)*(current.asset.clips[index]?.duration||0)
+  playing(false)
+}
+el('mono').onchange=()=>{code();request()}
 const urls=new Set()
 function releaseUrl(url){
   if(url){URL.revokeObjectURL(url);urls.delete(url)}
@@ -22,6 +53,7 @@ function endJob(){
   el('run').disabled=false
   el('budget').disabled=false
   el('mode').disabled=false
+  for(const id of ['route','triangles','tex'])el(id).disabled=false
 }
 function cancel(){
   token++
@@ -34,6 +66,9 @@ function clearScene(){
 function discard(){
   clearScene()
   rig=null;current=null
+  play=false;seconds=0;lastFrame=0
+  el('controls').hidden=true
+  el('clip').replaceChildren()
   photo?.close()
   photo=null
   el('review').hidden=true
@@ -69,7 +104,7 @@ function draw(now){
   if(!rig||!visible||document.hidden)return
   const w=canvas.width,h=canvas.height
   const visibility=el('mode').value
-  if(scene?.visibility!==visibility){
+  if(!current.mesh&&scene?.visibility!==visibility){
     clearScene()
     scene=createScene({width:w,height:h,visibility,cy:h*.51,capacity:current.report.capacity})
   }
@@ -79,6 +114,19 @@ function draw(now){
   }
   ctx.clearRect(0,0,w,h)
   const view={yaw,pitch,distance:840,zoom:zoom*Math.min(w*.81,h*.85)/210}
+  if(current.mesh){
+    if(!scene)scene=createMeshPlayer(current.asset,{width:w,height:h,cy:h*.51})
+    const clip=Number(el('clip').value),duration=current.asset.clips[clip]?.duration||0
+    if(play&&duration)seconds=(seconds+(lastFrame?Math.min(.09,(now-lastFrame)/1000):0))%duration
+    lastFrame=now
+    const stats=scene.draw(ctx,{clip,time:seconds,loop:false,mono:el('mono').checked,camera:view})
+    el('seek').disabled=clip===-1
+    el('seek').value=duration?seconds/duration:0
+    el('time').value=seconds.toFixed(2)+' / '+duration.toFixed(2)+' s'
+    el('angle').textContent=Math.round(yaw)+'°  /  '+Math.round(pitch)+'° · '+stats.backend.toUpperCase()
+    if(rotate||play&&duration)request()
+    return
+  }
   ctx.save()
   ctx.translate(w*.5,h*.85)
   ctx.scale(w*.31,h*.08)
@@ -93,7 +141,7 @@ function draw(now){
 }
 function reset(){
   stop()
-  yaw=-21;pitch=12;zoom=1;el('zoom').value='100'
+  yaw=current?.mesh?-9:-21;pitch=current?.mesh?5:12;zoom=1;el('zoom').value='100'
   request()
 }
 function orbit(dx,dy){
@@ -134,6 +182,13 @@ canvas.onkeydown=e=>{
 }
 
 const notes={
+  TRIANGLE_TARGET_EXCEEDED:'为保留网格接缝或独立零件，输出面数超过目标。请以实际面数为准。',
+  FOUR_WEIGHTS_IN_PLAYER:'播放器每个顶点使用四个骨骼权重。完整权重保存在 GLB 中。',
+  INSTANCES_IN_GLB_ONLY:'多实例变换只保留在 GLB。当前播放器仅显示基础网格。',
+  BLEND_AS_MASK_IN_PLAYER:'半透明在播放器中采用透明度裁切。GLB 保留原材质。',
+  MORPH_IN_GLB_ONLY:'形变及其动画轨道保留在 GLB 中。当前播放器演示骨骼与节点动作。',
+  ANIMATION_TARGET_SKIPPED:'部分动画目标未在预览中显示。',
+  REFERENCE_SIZE_LIMIT:'原网格超过对照内存预算，本次未生成复核图。请在建模软件检查导出。',
   EXTENDED_FRAME_QUEUE:'已启用 1024 件 Wasm 队列，请配套使用新版 SDK。眼镜端优先尝试 144 件以内。',
   LOW_HELD_OUT_IOU:'复核角度合并后的重合度低于 90%，可尝试提高部件上限。',
   POOR_SINGLE_VIEW:'个别角度的轮廓差异明显，请逐角度查看。',
@@ -167,6 +222,18 @@ function displayPhoto(index) {
 }
 function code(){
   if(!current)return
+  if(current.mesh){
+    const clip=current.asset.clips.length?0:-1
+    el('snippet').textContent=[
+      "import { createMeshPlayer } from './chuzhao-mesh.js'",
+      "import mesh from './mesh.js'",'',
+      'const player = createMeshPlayer(mesh, {width:480, height:352})',
+      'export function draw(ctx, seconds) {',
+      '  player.draw(ctx, {clip:'+clip+', time:seconds, mono:'+el('mono').checked+', smooth:false})',
+      '}','','export function unload() { player.dispose() }'
+    ].join('\n')
+    return
+  }
   const visibility=el('mode').value
   el('snippet').textContent=[
     "import { createAssembly, createScene } from './chuzhao3d.js'",
@@ -181,13 +248,33 @@ function code(){
 function show(data,image){
   current=data;photo=image
   const {asset,report:r}=data
-  rig=createAssembly(asset)
-  el('stage-id').textContent=(example?'01   /   EXAMPLE':'02   /   YOUR MODEL')+'   ·   '+r.groups+' 组'
+  for(const [key,value] of Object.entries(defaults))el(key).innerHTML=value
+  route(data.mesh)
+  rig=data.mesh?asset:createAssembly(asset)
+  if(data.mesh){
+    el('unit').textContent='适配三角形'
+    el('size-title').textContent='导出 GLB'
+    el('format').replaceChildren()
+    const items=[['glb',r.animations.length?'GLB · 含动画':'网格 GLB'],['viewer','独立互动 HTML'],['model','网格模型 JS'],['sdk','网格播放器 JS · 含许可'],
+      ['source','播放器数据 JSON'],['report','转换报告 JSON']]
+    if(image)items.push(['check','四视角对照 PNG'])
+    for(const [k,name] of items)el('format').add(new Option(name,k))
+    el('help').textContent='配套下载网格模型 JS 和播放器 JS。网页与眼镜共用同一套姿态计算和深度测试。播放器需要 Wasm 和 Canvas 像素读写支持。'
+    el('limits').textContent='播放器使用基础贴图、四权重蒙皮和逐像素深度，覆盖目标画布。GLB 保留更多材质信息，建议在 Blender 继续编辑。模型 JS 为 '+human(r.assetModuleBytes)+'，眼镜端建议从 2,000 面和 256 px 贴图开始实测。'
+    el('scope').textContent='四个机位用相同的静态姿态和相机，比较减面前后网格的轮廓和颜色。参考贴图长边最多 1,024 px。动画、材质效果和运行帧率需另行检查。'
+    el('shade').textContent='基础颜色 · 同一播放器'
+    el('controls').hidden=!asset.clips.length
+    for(const [i,clip] of asset.clips.entries())el('clip').add(new Option(clip.name,i))
+    el('clip').add(new Option('原始姿态',-1))
+    el('clip').value=asset.clips.length?'0':'-1'
+    if(asset.clips.length)changeClip()
+  }
+  el('stage-id').textContent=data.mesh?'MESH   /   '+r.joints+' 关节 · '+r.animations.length+' 动作':(example?'01   /   EXAMPLE':'02   /   YOUR MODEL')+'   ·   '+r.groups+' 组'
   el('model-name').textContent=example?'深潜号':asset.name
   el('tris').textContent=r.source.triangles.toLocaleString('en-US')
-  el('parts').textContent=r.parts+' / '+r.partLimit
-  el('iou').textContent=pct(r.independent.iou)
-  el('size').textContent=human(r.assetModuleBytes)
+  el('parts').textContent=data.mesh?r.triangles.toLocaleString('en-US'):r.parts+' / '+r.partLimit
+  el('iou').textContent=r.independent?pct(r.independent.iou):'未测'
+  el('size').textContent=human(data.mesh?r.glbBytes:r.assetModuleBytes)
   el('save').disabled=false
   el('review').hidden=false
   const alert=r.status==='review'
@@ -203,6 +290,8 @@ function show(data,image){
   }
   const tabs=document.querySelector('.tabs')
   tabs.replaceChildren()
+  el('views').hidden=!image
+  if(!image){code();reset();status('已完成。未生成原始网格对照。');return}
   let priority=0
   for(const [i,row] of r.independent.rows.entries()){
     const b=document.createElement('button')
@@ -211,7 +300,7 @@ function show(data,image){
     tabs.append(b)
     if(row.iou<r.independent.rows[priority].iou)priority=i
   }
-  if (r.training.changedHoles && !r.independent.changedHoles) {
+  if (r.training?.changedHoles && !r.independent.changedHoles) {
     const p=document.createElement('div')
     p.textContent='差异出现在拟合机位，请下载八视角对照 PNG 查看。'
     list.append(p)
@@ -232,6 +321,7 @@ function run(){
   if(!file)return
   cancel();stop();discard()
   const ticket=token
+  for(const id of ['route','triangles','tex'])el(id).disabled=true
   el('loader').hidden=false;el('run').disabled=true;el('budget').disabled=true;el('mode').disabled=true
   el('operation').textContent='正在准备本地转换器'
   status('正在处理 '+file.name)
@@ -245,13 +335,13 @@ function run(){
       if(data.step){el('operation').textContent=steps[data.step];return}
       if(data.error){fail('请检查模型文件。'+data.error);return}
       try{
-        const image=await createImageBitmap(data.images[1])
-        if(ticket!==token){image.close();return}
+        const image=data.images[1]?await createImageBitmap(data.images[1]):null
+        if(ticket!==token){image?.close();return}
         endJob()
         show(data,image)
       }catch(e){fail(e.message)}
     }
-    worker.postMessage({file,options:{mode:el('mode').value,parts:Number(el('budget').value)}})
+    worker.postMessage({file,route:el('route').value,options:{triangles:+el('triangles').value,texture:+el('tex').value,mode:el('mode').value,parts:Number(el('budget').value)}})
   } catch(e){fail(e.message)}
 }
 function choose(f,isDemo=false){
@@ -267,8 +357,19 @@ function choose(f,isDemo=false){
 }
 el('choose').onclick=()=>el('file').click()
 el('file').onchange=e=>{choose(e.target.files?.[0]);e.target.value=''}
-el('demo').onclick=()=>{el('budget').value='96';el('budget-value').value='96';el('mode').value='depth';choose(sample(),true)}
+el('demo').onclick=()=>{el('route').value='auto';el('mono').checked=false;el('budget').value='96';el('budget-value').value='96';el('mode').value='depth';choose(sample(),true)}
 el('run').onclick=run
+el('route').onchange=()=>{
+  route(el('route').value==='mesh'||el('route').value==='auto'&&current?.mesh)
+  run()
+}
+for(const id of ['triangles','tex'])el(id).onchange=()=>{
+  if(current?.mesh){
+    const stale=+el('triangles').value!==current.report.triangleTarget||+el('tex').value!==current.report.textureLimit
+    el('save').disabled=stale
+    status(stale?'参数已变更，请重新适配后下载。':'当前结果与参数一致。')
+  }
+}
 el('cancel').onclick=()=>{cancel();discard();el('stage-id').textContent='GLB / IDLE';el('model-name').textContent='已取消';status('已停止转换，可重新开始。')}
 el('budget').oninput=e=>{
   el('budget-value').value=e.target.value
@@ -308,11 +409,18 @@ el('save').onclick=()=>{
     glb:()=>['adapted.glb',new Blob([glb],{type:'model/gltf-binary'})],
     training:()=>['comparison.png',images[0]],check:()=>['validation.png',images[1]]
   }
+  if(current.mesh){
+    const lib=el('mesh-runtime').textContent
+    files.model=()=>['mesh.js',new Blob([moduleSource(asset)],{type:'text/javascript'})]
+    files.sdk=()=>['chuzhao-mesh.js',new Blob([lib],{type:'text/javascript'})]
+    files.source=()=>['mesh.json',json(asset)]
+    files.viewer=()=>['viewer.html',new Blob([viewerHTML(asset,lib)],{type:'text/html'})]
+  }
   download(...files[el('format').value]())
 }
 new ResizeObserver(resize).observe(canvas)
-new IntersectionObserver(([e])=>{visible=e.isIntersecting;last=0;request()}).observe(canvas)
-document.addEventListener('visibilitychange',()=>{last=0;request()})
+new IntersectionObserver(([e])=>{visible=e.isIntersecting;last=lastFrame=0;request()}).observe(canvas)
+document.addEventListener('visibilitychange',()=>{last=lastFrame=0;request()})
 window.addEventListener('pagehide',()=>{
   if(raf)cancelAnimationFrame(raf)
   raf=0;stop();cancel();discard()

@@ -24,11 +24,11 @@ function verify(asset,cameras) {
   })
 }
 export const moduleSource=asset=>'// Chuzhao3D · local static asset\nexport default '+JSON.stringify(asset)+'\n'
-export async function convert(file,options={},progress=()=>{}) {
+export async function convert(file,options={},progress=()=>{},opened) {
   const {minIou=.9}=options
   if(!Number.isFinite(minIou)||minIou<0||minIou>1)throw new RangeError('minIou must be in [0,1]')
   progress('read')
-  const input=await readGLB(file,options)
+  const input=await readGLB(file,options,opened)
   progress('fit')
   const fit=adapt(input,options)
   progress('refine')

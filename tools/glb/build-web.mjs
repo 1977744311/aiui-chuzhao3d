@@ -6,7 +6,7 @@ const read=path=>readFileSync(path,'utf8')
 const flags={absWorkingDir:import.meta.dirname,external:['node:fs','node:path'],bundle:true,minify:true,write:false,platform:'browser',target:'es2022',format:'iife',charset:'utf8',legalComments:'inline'}
 const worker=await build({...flags,entryPoints:['web/worker.mjs'],plugins:[{
   name:'browser-io',setup(builder){
-    builder.onResolve({filter:/^\.\/platform\.mjs$/},()=>({path:resolve('web/platform.mjs')}))
+    builder.onResolve({filter:/^\.\.?\/platform\.mjs$/},()=>({path:resolve('web/platform.mjs')}))
   }
 }]})
 const viewer=await build({...flags,entryPoints:['web/app.mjs']})
@@ -18,9 +18,10 @@ const input=read('web/index.html')
 const html=input.replace('/* STYLE */',()=>read('web/style.css'))
   .replace('>SAMPLE</script>',()=>'>'+readFileSync('samples/dive.glb').toString('base64')+'</script>')
   .replace('>RUNTIME</script>',()=> '>'+read('../../chuzhao3d.js')+'\n/*\n'+read('../../LICENSE')+'\n'+read('../../THIRD_PARTY_NOTICES.txt').replaceAll('*/','* /')+'\n*/\n</script>')
+  .replace('>PLAYER</script>',()=> '>'+read('../../chuzhao-mesh.js')+'\n/*\n'+read('../../LICENSE')+'\n'+read('../../THIRD_PARTY_NOTICES.txt').replaceAll('*/','* /')+'\n*/\n</script>')
   .replace('>WORKER</script>',()=>'>'+worker.outputFiles[0].text+'</script>')
   .replace('>APP</script>',()=>'>'+viewer.outputFiles[0].text+'</script>')
   .replace('>NOTICES</script>',()=>'>'+text+'</script>')
-if((html.match(/<\/script>/gi)||[]).length!==5 || /<script [^>]*src=/i.test(html))throw new Error('Check inline scripts')
+if((html.match(/<\/script>/gi)||[]).length!==6 || /<script [^>]*src=/i.test(html))throw new Error('Check inline scripts')
 writeFileSync('../../docs/convert.html',html)
 console.log('Standalone HTML ·',Buffer.byteLength(html),'bytes')

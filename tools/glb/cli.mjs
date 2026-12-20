@@ -4,10 +4,12 @@ import {resolve,join,dirname} from 'node:path'
 import {compile} from '../../skills/aiui-chuzhao3d/scripts/project.mjs'
 import {readGLB} from './input.mjs'
 import {convert} from './convert.mjs'
+import {convertMesh} from './mesh/convert.mjs'
 import {exportGLB} from './export.mjs'
 const usage=`node tools/glb/cli.mjs inspect <model.glb>
 node tools/glb/cli.mjs import <model.glb> <new-directory> [--mode painter|contour|depth]
     [--parts 1..1024] [--resolution 24..128] [--size 210] [--nodes A,B] [--min-iou 0.90] [--strict]
+node tools/glb/cli.mjs mesh <model.glb> <new-directory> [--triangles 12000] [--texture 1024] [--player-texture 512] [--strict]
 node tools/glb/cli.mjs export <project.json> <new.glb> [--time seconds] [--slices 32] [--units-per-metre 1000] [--transform report.json]
 `
 function parse(args,allowed) {
@@ -34,6 +36,7 @@ const save=(f,v)=>writeFile(f,v,{flag:'wx'})
 async function main([cmd,...args]){
   if(!cmd||cmd==='--help'){console.log(usage);return}
   const choices=new Map([['inspect',[]],['import',['mode','parts','resolution','size','nodes','minIou','strict']],
+    ['mesh',['triangles','texture','playerTexture','strict']],
     ['export',['time','slices','unitsPerMetre','transform']]])
   if(!choices.has(cmd))throw new Error(usage)
   const {rest,opts}=parse(args,choices.get(cmd))
@@ -55,6 +58,19 @@ async function main([cmd,...args]){
     const {bytes,info}=await exportGLB(asset,opts)
     await save(output,bytes)
     console.log(json(info).trimEnd())
+    return
+  }
+  if(cmd==='mesh'){
+    const {asset,js,report,glb,validation}=await convertMesh(input,opts)
+    const folder=resolve(output)
+    await mkdir(dirname(folder),{recursive:true})
+    await mkdir(folder)
+    const files={'mesh.json':json(asset),'mesh.js':js,'report.json':json(report),'adapted.glb':glb}
+    if(validation)files['validation.png']=validation.toBuffer('image/png')
+    for(const [name,data] of Object.entries(files))await save(join(folder,name),data)
+    const {triangles,glbBytes,status,reviewReasons,player,independent}=report
+    console.log(json({triangles,glbBytes,status,reviewReasons,player,iou:independent?.iou,files:Object.keys(files)}).trimEnd())
+    if(opts.strict&&status==='review')process.exitCode=1
     return
   }
   const {source,js,report,comparison,validation,glb}=await convert(input,opts)

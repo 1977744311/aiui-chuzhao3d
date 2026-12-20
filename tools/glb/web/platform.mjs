@@ -18,3 +18,4 @@ export async function registerDecoders(io,used) {
     io.registerDependencies({'meshopt.decoder':MeshoptDecoder})
   }
 }
+export async function encodePNG(canvas){return new Uint8Array(await (await canvas.convertToBlob({type:'image/png'})).arrayBuffer())}

@@ -51,7 +51,7 @@ function holes(pixels,w,h) {
   }
   return count
 }
-function diff(a,b,w,h) {
+export function diff(a,b,w,h) {
   let missed=0,excess=0,match=0,total=0
   for(let i=0;i<a.length;i+=4){
     const on=a[i+3]>=128,fit=b[i+3]>=128
@@ -65,7 +65,7 @@ function diff(a,b,w,h) {
   return {iou:union?rounded(match/union):0,missed,excess,match,meanColorError:match?rounded(total/(3*match)):null,
     sourceHoles:holes(a,w,h),outputHoles:holes(b,w,h)}
 }
-function panel(ctx,x,y,source,fit,kind,size) {
+export function panel(ctx,x,y,source,fit,kind,size) {
   const image=ctx.createImageData(size,size)
   for(let i=0;i<source.length;i+=4){
     const a=source[i+3]>=128,b=fit[i+3]>=128

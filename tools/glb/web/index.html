@@ -22,7 +22,7 @@
 <main>
   <div class="intro">
     <div><h1>GLB 模型工坊</h1>
-      <p>把普通三角网格转成可编辑的椭球模型，检查每个角度损失的细节。</p></div>
+      <p>导入 Blender 或其他工具导出的 GLB。保留贴图和动作，或拆成可编辑的轻量部件。</p></div>
     <span class="privacy"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 018 0v3M12 14v3"/></svg>仅在本机处理</span>
   </div>
   <section class="bench" aria-label="适配工作区">
@@ -40,11 +40,19 @@
         </div>
         <div class="loader" id="loader" aria-live="polite"><span></span><strong id="operation">正在载入示例</strong><button id="cancel">取消</button></div>
       </div>
+      <div id="controls" hidden>
+        <div class="transport">
+          <button id="play" aria-pressed="false">播放</button>
+          <select id="clip" aria-label="选择动画"></select>
+          <input type="range" id="seek" aria-label="动画时间" step=".001" min="0" max="1" value="0">
+          <output id="time"></output>
+        </div>
+      </div>
       <div class="numbers">
         <div><span>原始三角形</span><b id="tris">—</b></div>
-        <div><span>适配部件</span><b id="parts">—</b></div>
+        <div><span id="unit">适配部件</span><b id="parts">—</b></div>
         <div><span>四视角轮廓 IoU</span><b id="iou">—</b></div>
-        <div><span>模型 JS</span><b id="size">—</b></div>
+        <div><span id="size-title">模型 JS</span><b id="size">—</b></div>
       </div>
     </div>
     <aside>
@@ -54,13 +62,30 @@
         <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M4 14v5a2 2 0 002 2h12a2 2 0 002-2v-5"/></svg>
         <span><strong>选择或拖入 GLB</strong><small id="filename">dive.glb · 示例文件</small></span>
       </button>
-      <div class="hint">单文件，最大 48 MiB。含内嵌贴图的模型会提取部件底色。</div>
+      <div class="hint">支持内嵌贴图的单个 GLB，最大 48 MiB。</div>
+      <label for="route" class="key">适配方式</label>
+      <select id="route"><option value="auto">自动选择 · 按模型内容</option><option value="mesh">保真网格 · 贴图和骨骼</option><option value="parts">可编辑椭球 · 静态部件</option></select>
+      <p id="route-tip" class="hint">有贴图或动作时优先保留网格。</p>
+      <div id="mesh-options" hidden>
+        <div class="limits">
+          <div><label for="triangles" class="key">目标三角形</label>
+            <select id="triangles">
+              <option value="2000">2,000</option><option value="6000">6,000</option><option selected value="12000">12,000</option><option value="24000">24,000</option><option value="48000">48,000</option><option value="120000">120,000</option><option value="200000">200,000</option>
+            </select></div>
+          <div><label for="tex" class="key">贴图长边</label>
+            <select id="tex"><option value="128">128 px</option><option value="256">256 px</option><option value="512">512 px</option><option selected value="1024">1,024 px</option><option value="2048">2,048 px</option></select>
+          </div>
+        </div>
+        <label class="mono"><input id="mono" type="checkbox"> 单绿预览</label>
+      </div>
+      <div id="part-options">
       <label for="mode" class="key">预览遮挡方式</label>
       <select id="mode"><option value="painter">极速 · 中心排序</option><option value="contour">均衡 · 轮廓采样</option><option selected value="depth">精确 · 逐像素遮挡</option></select>
       <div class="section-title"><label for="budget" class="key">部件上限</label><output id="budget-value" for="budget">96</output></div>
       <input id="budget" type="range" min="1" max="1024" value="96">
       <div class="ends fine"><span>1</span><span>144 · 常规</span><span>1024</span></div>
       <div id="capacity" class="hint" hidden>已启用扩展档，超过 144 件的模型会增加绘制开销。眼镜上请实测帧率。</div>
+      </div>
       <button id="run" class="primary">开始适配 <span aria-hidden="true">→</span></button>
       <p id="state" role="status" aria-live="polite">准备示例</p>
       <div id="downloads">
@@ -78,22 +103,24 @@
   </section>
   <section class="review" id="review" hidden>
     <div class="section-title"><h2>逐角度核对</h2><strong id="result"></strong></div>
-    <p>四个复核机位不参与拟合。轮廓分数衡量前景的交集与并集之比，无法反映全部颜色、遮挡和孔洞。</p>
+    <p id="scope">四个复核机位不参与拟合。轮廓分数衡量前景的交集与并集之比，无法反映全部颜色、遮挡和孔洞。</p>
     <div id="warnings"></div>
+    <div id="views">
     <div class="tabs" role="group" aria-label="选择复核角度"></div>
     <div class="compare" id="compare">
       <figure><canvas width="256" height="256"></canvas><figcaption>原始网格</figcaption></figure>
       <figure><canvas width="256" height="256"></canvas><figcaption>适配模型</figcaption></figure>
       <figure><canvas width="256" height="256"></canvas><figcaption><i></i> 缺失 &nbsp; <i class="extra"></i> 多出</figcaption></figure>
     </div>
-    <div class="review-note"><span id="test-info"></span><span>底色对照 · 不含高光和描边</span></div>
+    <div class="review-note"><span id="test-info"></span><span id="shade">底色对照 · 不含高光和描边</span></div>
+    </div>
   </section>
   <section class="notes">
     <h2>接入眼镜</h2>
     <div>
-      <p>下载模型 JS 和 <a href="https://github.com/1977744311/aiui-chuzhao3d/blob/main/chuzhao3d.js">Chuzhao3D SDK</a>，放在同一个目录。模型文件另计，转换器留在电脑端。</p>
+      <p id="help">下载模型 JS 和 <a href="https://github.com/1977744311/aiui-chuzhao3d/blob/main/chuzhao3d.js">Chuzhao3D SDK</a>，放在同一个目录。模型文件另计，转换器留在电脑端。</p>
       <pre id="snippet" tabindex="0"></pre>
-      <p>要修改零件或生成 AIUI 工程，请下载可编辑 JSON。当前导出静态姿态。骨骼、动画、透射和程序化贴花不会随模型完整保留。实际帧率请在目标设备上测量。</p>
+      <p id="limits">要修改零件或生成 AIUI 工程，请下载可编辑 JSON。当前导出静态姿态。骨骼、动画、透射和程序化贴花不会随模型完整保留。实际帧率请在目标设备上测量。</p>
       <button class="link" id="sample">下载 Blender 示例原件 · dive.glb ↓</button>
     </div>
   </section>
@@ -101,6 +128,7 @@
 <footer><span>AIUI &nbsp; / &nbsp; Chuzhao3D</span><a href="https://github.com/1977744311/aiui-chuzhao3d" rel="noopener" target="_blank">GitHub ↗</a></footer>
 <script id="sample-data" type="application/octet-stream">SAMPLE</script>
 <script id="runtime" type="text/plain">RUNTIME</script>
+<script id="mesh-runtime" type="text/plain">PLAYER</script>
 <script id="worker-source" type="text/plain">WORKER</script>
 <script>APP</script>
 <script type="text/plain" id="licenses">NOTICES</script>
