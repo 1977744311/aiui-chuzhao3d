@@ -1656,7 +1656,7 @@ function frame(world2, idx, v) {
   m[6] = -c;
   m[7] = -t;
   m[8] = b * u - a * w;
-  const z = Math.abs(m[2] * world2[k + 8] + m[5] * world2[k + 9] + m[8] * world2[k + 10]);
+  const z = Math.abs(m[2] * world2[k + 8] + m[5] * world2[k + 9] - m[8] * world2[k + 10]);
   if (!(z > 0)) throw new Error("Singular joint transform");
   m[12] = Math.cbrt(x * y * z);
   m[9] = (world2[k + 12] - v.origin[0]) * v.unitsPerMetre;

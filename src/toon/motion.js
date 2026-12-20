@@ -17,7 +17,8 @@ function frame(world,idx,v){
   m[6]=-c;m[7]=-t;m[8]=b*u-a*w
   // The determinant measures relative scale without confusing a joint
   // rotating under a non-uniformly scaled parent with a zoom.
-  const z=Math.abs(m[2]*world[k+8]+m[5]*world[k+9]+m[8]*world[k+10])
+  // m is Z-reflected while the third column of world is still glTF.
+  const z=Math.abs(m[2]*world[k+8]+m[5]*world[k+9]-m[8]*world[k+10])
   if(!(z>0))throw new Error('Singular joint transform')
   m[12]=Math.cbrt(x*y*z)
   m[9]=(world[k+12]-v.origin[0])*v.unitsPerMetre

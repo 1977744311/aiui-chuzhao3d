@@ -81,3 +81,24 @@ test('colour storage, pose bindings and dimensions have explicit limits',()=>{
   assert.throws(()=>createToonPlayer(asset(),{width:4097,height:4097}),/dimensions/)
   assert.throws(()=>createToonPlayer(asset(),{visibility:'painter'}),/depth/)
 })
+
+test('rotating a round part about Y does not change its scale at oblique angles',()=>{
+  for(const backend of ['wasm','js']){
+    const t=asset()
+    t.slots=t.slots.slice(1);t.maps=[]
+    t.model.groups[0].parts=[{id:'front',center:[0,0,0],radii:[28,28,28],color:'#32b5e6'}]
+    t.clips=[{name:'rotate',duration:1,tracks:[{node:1,path:'rotation',mode:'LINEAR',times:[0,1],
+      values:[0,0,0,1,0,1,0,0]}]}]
+    const p=createToonPlayer(t,{width:128,height:128,backend})
+    const ctx=context()
+    const counts=[]
+    for(let j=0;j<=16;j++){
+      p.draw(ctx,{camera,clip:0,time:j/16,loop:false,clear:true})
+      const frame=ctx.getImageData(0,0,128,128).data
+      counts.push(frame.filter((v,i)=>i%4===3&&v).length)
+    }
+    assert.ok(counts[0]>2000)
+    assert.equal(new Set(counts).size,1,counts.join('/'))
+    p.dispose()
+  }
+})
