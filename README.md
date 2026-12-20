@@ -2,7 +2,7 @@
 
 **《出招吧！》自研 3D 引擎的独立开源版。** 用椭球和关节拼模型，用代码驱动表情、姿态和镜头，最后画到 Canvas 2D。适用于 Rokid AIUI 和浏览器，运行时只需一个 JS 文件，无需 WebGL、服务端或外部模型资源。
 
-**[打开在线模型展台](https://1977744311.github.io/aiui-chuzhao3d/)** · [下载离线交互示例](https://github.com/1977744311/aiui-chuzhao3d/raw/main/examples/playground.html) · [眼镜端工程](examples/aiui) · [接口文档](skills/aiui-chuzhao3d/references/api.md) · [AI Skill](skills/aiui-chuzhao3d) · [验证数据](docs/validation.md)
+**[打开在线模型展台](https://1977744311.github.io/aiui-chuzhao3d/)** · [下载离线交互示例](https://github.com/1977744311/aiui-chuzhao3d/raw/main/examples/playground.html) · [眼镜端工程](examples/aiui) · [接口文档](skills/aiui-chuzhao3d/references/api.md) · [AI Skill](skills/aiui-chuzhao3d) · [验证数据](docs/validation.md) · [版本规划](ROADMAP.md)
 
 ![云端邮差，螺旋桨转动，飞行员和飞机部件拆开后重新组装](docs/cloud-post.gif)
 
