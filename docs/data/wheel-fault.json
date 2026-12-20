@@ -1,0 +1,44 @@
+{
+  "revision": "dea78948e7216f3accd7039f130f33ffca05b66ed9fb0397089ec521896d7e95",
+  "budget": {
+    "groups": 2,
+    "parts": 5,
+    "maxGroups": 8,
+    "maxParts": 144,
+    "fallback": null
+  },
+  "samples": 25,
+  "from": 0,
+  "to": 1,
+  "checks": 100,
+  "candidatePairs": 0,
+  "errors": 1,
+  "warnings": 0,
+  "ok": false,
+  "findings": [
+    {
+      "code": "OFF_AXIS",
+      "severity": "error",
+      "ids": [
+        "tire",
+        "shaft"
+      ],
+      "time": 0.5,
+      "metric": 6,
+      "count": 23,
+      "suggestion": "Compare actual and expected world centers at the reported time, then align the local pose or the two tracks.",
+      "axis": "x",
+      "actual": [
+        -31.5,
+        0,
+        0
+      ],
+      "expected": [
+        -31.5,
+        6,
+        0
+      ],
+      "space": "world"
+    }
+  ]
+}

@@ -31,7 +31,7 @@ for (const name of ['depth','contour','painter']) assert.ok(viewer.includes('opt
 assert.ok(viewer.includes('id="licenses"') && !/<script [^>]*src=|<link rel="stylesheet"/.test(viewer))
 assert.ok(!/^import\s/m.test(text('chuzhao3d.js')))
 assert.ok(!/\b(?:fetch|eval|require|WebSocket)\s*\(/.test(text('chuzhao3d.js')))
-for (const doc of ['README.md','docs/validation.md','benchmarks/README.md','skills/aiui-chuzhao3d/SKILL.md','skills/aiui-chuzhao3d/references/api.md']) {
+for (const doc of ['README.md','ROADMAP.md','docs/v0.3.md','docs/validation.md','benchmarks/README.md','skills/aiui-chuzhao3d/SKILL.md','skills/aiui-chuzhao3d/references/authoring.md','skills/aiui-chuzhao3d/references/api.md']) {
   for (const [,dest] of text(doc).matchAll(/\]\(([^)\s]+)\)/g)) {
     if (dest.startsWith('https://') || dest.startsWith('#')) continue
     const file = resolve(dirname(doc),dest.split('#')[0])
@@ -113,7 +113,7 @@ for (const version of ['0.21.1','0.22.0']) for (const prefix of ['','contour-'])
   }
   assert.equal(new Set(report.rows.map(r=>r.sha256[0])).size,poses.length)
 }
-for (const file of readdirSync('docs/data')) {
+for (const file of readdirSync('docs/data',{recursive:true})) {
   if (file.endsWith('.json')) assert.doesNotMatch(text('docs/data/'+file),/\/Users\/|\/home\/|[A-Za-z]:\\|\bserial\b|\bagentId\b/i)
 }
 console.log('OK · module copies, kernel sources, licenses, local links, AIUI imports, and reports')

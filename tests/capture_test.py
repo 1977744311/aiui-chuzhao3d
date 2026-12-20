@@ -6,7 +6,7 @@ import json
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'benchmarks'))
 from frame_timeline import fields, window, decode, PENDING
-from capture import measurements, ORDER, parse
+from capture import measurements, ORDER, TRIPLE, MODES, parse
 from summary import report
 
 def var(n):
@@ -32,12 +32,12 @@ def packet(ts, kind, *values, clock=3):
     return message((1, message((8, ts), (58, clock), (76, message((kind, message(*values)))))))
 
 
-def fake_run():
-    events = [(0, 'BEGIN', ORDER)]
+def fake_run(order=ORDER):
+    events = [(0, 'BEGIN', order)]
     frames, displays, ends = [], {}, {}
-    for i, letter in enumerate(ORDER):
+    for i, letter in enumerate(order):
         start = (i*9+4)*10**9
-        mode = 'painter' if letter=='A' else 'depth'
+        mode = MODES['ABC'.index(letter)] if order==TRIPLE else ('painter' if letter=='A' else 'depth')
         times = [j*50_000 for j in range(1,161)]
         events.append((start, 'START', f'{i} {mode}'))
         events.append((start+8*10**9, 'END', f'{i} 160'))
@@ -49,10 +49,29 @@ def fake_run():
             frames.append((ts, token, 1))
             displays[token] = (ts+1, token, 1)
             ends[token] = ts+2
-    return events+[(78_000_000_000,'DONE',ORDER)],(frames,displays,ends)
+    return events+[((9*len(order)+4)*10**9,'DONE',order)],(frames,displays,ends)
 
 
 class Timeline(unittest.TestCase):
+    def test_release_records(self):
+        root=Path(__file__).resolve().parents[1]/'docs'/'data'/'v03'
+        for name,rates,p95 in [('rg1',[55.51,20.53,11.41],[33.41,50.12,116.95]),
+                               ('rg2',[59.16,20.80,11.99],[16.76,50.30,100.58])]:
+            result=report(json.loads((root/(name+'.json')).read_text()))[-3:]
+            self.assertEqual([round(s[2],2) for s in result],rates)
+            self.assertEqual([round(s[3],2) for s in result],p95)
+
+    def test_three_mode_order_and_summary(self):
+        events,trace=fake_run(TRIPLE)
+        rows=measurements(events,trace,MODES)
+        self.assertEqual(len(rows),9)
+        self.assertEqual([s[0] for s in report(rows)[-3:]],list(MODES))
+        with self.assertRaises(ValueError):
+            measurements(events,trace)
+        rows[4]['visibility']='painter'
+        with self.assertRaises(ValueError):
+            report(rows)
+
     def test_skip_other_pid_and_dropped_buffer_and_count_display_once(self):
         data = bytearray()
         for i in range(9):

@@ -1,6 +1,14 @@
 // Geometry-only checks. Camera occlusion is measured separately from contacts.
 import { compile } from './project.mjs'
 
+const suggestions={
+  OFF_AXIS:'Compare actual and expected world centers at the reported time, then align the local pose or the two tracks.',
+  PART_INTERSECTION:'Separate the centers or reduce a radius. Review the intended joint before changing its rule.',
+  CONTACT_GAP:'Bring the centers closer or enlarge the bearing surface at the reported time.',
+  CENTER_DISTANCE:'Compare the measured center distance to the allowed interval and adjust the local translation.',
+  UNREVIEWED_OVERLAP:'Check the pair from six views. Declare allow or overlapGroup only for an intended union.',
+  WASM_BUDGET:'Check maxGroups and maxParts, then merge compatible groups, reduce parts or measure the JS path.'
+}
 const delta=(a,b)=>a.map((x,i)=>x-b[i])
 const pairKey=(a,b)=>a<b?a+'|'+b:b+'|'+a
 function bounds(part) {
@@ -73,7 +81,7 @@ export function inspect(source,{times,rate=24,overlaps=true,capacity=144}={}) {
     const old=findings.get(key)
     const count=(old?.count||0)+1
     if(old&&old.metric>=metric){old.count=count;return}
-    findings.set(key,{code,severity,ids,time,metric,count,...details})
+    findings.set(key,{code,severity,ids,time,metric,count,suggestion:suggestions[code],...details})
   }
   if(budget.fallback)report('WASM_BUDGET','warning',[],null,0,budget)
   const approved=new Set(constraints.filter(c=>['allow','separate','contact'].includes(c.type)).map(c=>pairKey(c.a,c.b)))

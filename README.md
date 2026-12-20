@@ -15,6 +15,22 @@
 | [月面巡游车](https://1977744311.github.io/aiui-chuzhao3d/?model=rover) | 70 / 7 | 轮组起伏、连杆和转动的传感器 | [rover.js](examples/models/rover.js) |
 | [星环观测站](https://1977744311.github.io/aiui-chuzhao3d/?model=planet) | 108 / 6 | 曲面条纹、轨道运动与前后遮挡 | [planet.js](examples/models/planet.js) |
 
+## 让 Agent 修改模型
+
+v0.4.0 新增参数化装配、命名部件、动作轨道和约束检查。可以让助手“把轮胎半径改成 41，保留轮盖和车轴同轴，检查整个动作，和原版对照后再导出”。每一步写新文件。源模型、检查点和检查报告可分开保留。
+
+```sh
+npm run author -- example wheel.json
+npm run author -- checkpoint wheel.json before.json
+npm run author -- check wheel.json --strict
+npm run author -- build wheel.json wheel.js
+npm run assembly -- wheel.json dist/wheel
+```
+
+Node.js 22 可直接执行。生成多角度 PNG 另需 `npm ci`。示例轮组有 5 个部件、2 个变换组。按每秒 24 次采样并纳入端点，25 个时刻的 100 项约束检查通过。若删去支架的动作，检查器会定位到 0.5 秒时轮胎与车轴错开 6 个单位。未声明的重叠先作为待确认项。离散检查可能漏掉采样时刻之间的问题。
+
+[按名修改和回滚](skills/aiui-chuzhao3d/references/authoring.md) · [六个机位 × 三档遮挡](docs/wheel.png) · [几何报告](docs/data/wheel-check.json) · [画面对照数据](docs/data/wheel.json) · [故障示例](docs/data/wheel-fault.json)
+
 ## 画出第一帧
 
 复制 [chuzhao3d.js](chuzhao3d.js)、[LICENSE](LICENSE) 和 [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt) 到项目。浏览器 TypeScript 项目可一并复制[类型声明](chuzhao3d.d.ts)。
@@ -35,7 +51,7 @@ export function draw(ctx, dt, seconds) {
 
 在浏览器里用 `canvas.getContext('2d')` 获取 `ctx`，在 AIUI 的 `onReady` 里用 `wx.createCanvasContext('stage')`。调用 `draw(ctx, 0, 0)` 即可画出第一帧。AIUI 直绘时再调用 `ctx.flush()`。
 
-连续动画可以接入 [AIUI Canvas Boost](https://github.com/1977744311/aiui-canvas-boost)。把 `draw` 传给 `loop.start(draw)`，由 Boost 负责清屏、调度和提交。每帧使用回调传入的上下文。[完整页面](examples/aiui/pages/index/index.ink)包含输入响应、隐藏暂停和卸载清理。
+连续动画可以接入 [AIUI Canvas Boost](https://github.com/1977744311/aiui-canvas-boost)。把 `draw` 传给 `loop.start(draw)`，由 Boost 负责清屏、调度和提交。每帧使用回调传入的上下文。[完整页面](examples/aiui/pages/index/index.ink)包含输入响应、隐藏暂停和卸载清理。复用同一画布的渲染器和场景。卸载时先销毁渲染循环，再调用 `scene.dispose()`。独占 SDK 的页面还可调用 `clearSceneCache()` 清空闲置工作区。
 
 ## 一帧怎么画出来
 
@@ -54,24 +70,25 @@ export function draw(ctx, dt, seconds) {
 
 | `createScene` 选项 | 建议场景 | 代价和限制 |
 | --- | --- | --- |
-| `visibility: 'depth'`，默认 | 环绕镜头、部件相交、背面细节 | 额外扫描可见区域。480 × 352 的深度与区间数组约 1.93 MiB，另有运行时开销 |
-| [`visibility: 'contour'`](https://1977744311.github.io/aiui-chuzhao3d/?model=plane&visibility=contour) | 目标设备算力或内存有限，能容忍细小误差 | 每 5 × 3 像素采样一次，在遮挡交界处二分细化。480 × 352 的数组约 0.40 MiB，可能漏掉小部件或细缝 |
+| `visibility: 'depth'`，默认 | 环绕镜头、部件相交、背面细节 | 额外扫描可见区域。480 × 352 的 Wasm 深度工作区 1.375 MiB，JS 数组约 1.94 MiB，画布等开销另计 |
+| [`visibility: 'contour'`](https://1977744311.github.io/aiui-chuzhao3d/?model=plane&visibility=contour) | 目标设备算力或内存有限，能容忍细小误差 | 每 5 × 3 像素采样一次，在遮挡交界处二分细化。480 × 352 的 Wasm 工作区 0.625 MiB，可能漏掉小部件或细缝 |
 | `visibility: 'painter'` | 机位固定、部件很少穿插的场景 | 按中心排序，支持紧凑平涂。侧面和背面可能遮错 |
 
 四个模型各在三个俯仰角下转一周，共 4,320 个视角。用独立射线求交核对 739,857 个内部采样点，中心排序有 116,799 个颜色与最近部件不符，轮廓采样有 150 个，逐像素模式为 0。另有 168,003 个边缘采样点单列。这些数字只覆盖测试中的固定姿态。[测试方法与逐组数据](docs/validation.md#四个模型的环绕验证)
 
 ### 眼镜上能跑多快
 
-在两代 RG 上分别跑同一架云端邮差。每副设备都在一轮里交替测试两种模式，各保留四段，每段六秒。这里列出 v0.2.0 的系统合成速率。
+[v0.3.0 实测](docs/v0.3.md)使用同一架云端邮差，57 个部件、480 × 352、单绿高光、双缓冲。每副眼镜三档交替跑九段，按总帧间隔计算系统合成 FPS。
 
-| 设备 | 逐像素 | 轮廓采样 | 同轮速率比 |
+| 模式 | 一代 RG | 二代 RG | 目标 FPS |
 | --- | ---: | ---: | ---: |
-| [一代 RG](docs/validation.md#一代-rg-实测--逐像素与轮廓采样) | 5.68 FPS | 14.68 FPS | 2.58 倍 |
-| [二代 RG](docs/validation.md#二代-rg-实测--逐像素与轮廓采样) | 5.88 FPS | 17.07 FPS | 2.90 倍 |
+| 极速 `painter` | 55.51 | 59.16 | 45～60 |
+| 均衡 `contour` | 20.53 | 20.80 | 30～45 |
+| 精确 `depth` | 11.41 | 11.99 | 25～30 |
 
-一代有一段轮廓采样降至 9.18 FPS，合并数据包含这段。两种画法精度不同。默认保留逐像素模式。眼镜上要试轮廓采样，在场景配置中指定 `visibility: 'contour'`，或执行 `npm run demo -- flight dist/flight-contour contour`。
+极速达到首轮目标。均衡、精确还有差距。v0.2.0 的精确档为一代 5.68、二代 5.88 FPS。测试结果只适用于对应版本、模型、宿主和测试时段。复杂遮挡仍推荐默认的精确模式。用 `npm run demo -- flight dist/flight-contour contour` 生成均衡档示例。
 
-[真机复测方法](benchmarks) · [两代设备的画面差异](docs/validation.md#两代设备的画面差异) · [初版中心排序与逐像素对照](docs/validation.md#二代-rg-实测--初版遮挡开销)
+[逐段数据与内存复测](docs/v0.3.md) · [真机复测命令](benchmarks) · [历史基线与画面差异](docs/validation.md)
 
 模型由椭球组成，不提供 glTF 导入或通用三角网格渲染。相交的半透明部件仍按中心排序。镜头穿进模型、极细轮廓和大面积贴花都可能出现误差。实测结果仅覆盖指定模型和视角。
 

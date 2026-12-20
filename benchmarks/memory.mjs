@@ -68,10 +68,10 @@ for(let i=0;i<cycles;i++) {
 await collect('cycles end')
 assert.ok(facades.every(s=>s.disposed))
 const last=record.samples.at(-1)
-record.peakSampledRss=peak
 record.cycleDelta={heapUsed:last.heapUsed-first.heapUsed,external:last.external-first.external,arrayBuffers:last.arrayBuffers-first.arrayBuffers}
 facades.length=0
 clearSceneCache()
 await collect('facades dropped')
+record.peakSampledRss=Math.max(peak,...record.samples.map(s=>s.rss))
 console.log(JSON.stringify(record,null,2))
 assert.ok(record.cycleDelta.external<4*1024*1024 && record.cycleDelta.arrayBuffers<4*1024*1024,'Released scene buffers still retained')

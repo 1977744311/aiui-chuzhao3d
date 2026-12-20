@@ -18,7 +18,7 @@ export default {
     if(!this.hidden)this.start()
   },
   start(){
-    this.loop?.destroy()
+    if(this.loop){this.loop.resume();return}
     this.dirty=true
     const loop=this.loop=createRenderer({context:this.screen,width:480,height:352})
     loop.start((ctx,dt,time)=>{
@@ -51,9 +51,11 @@ export default {
     this.loop.requestImmediate()
   },
   onShow(){this.hidden=false;if(this.screen)this.start()},
-  onHide(){this.hidden=true;this.loop?.destroy();this.loop=null},
+  onHide(){this.hidden=true;this.loop?.pause()},
   onUnload(){
     this.onHide()
+    this.loop?.destroy()
+    this.loop=null
     for(const key of modes)this.scenes?.[key]?.dispose()
     clearSceneCache()
     this.screen=this.model=this.scenes=null
