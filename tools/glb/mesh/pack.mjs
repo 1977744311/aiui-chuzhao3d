@@ -1,11 +1,11 @@
 // Build a compact data-only player asset alongside the normal GLB. The viewer
 // has no dependency on a DOM, a GLB parser or WebGL.
 import {indicesOf,resizeImage} from './reduce.mjs'
-import {createPose,multiply} from './pose.mjs'
+import {createPose,multiply} from '../../../src/pose.js'
 import {srgb} from '../input.mjs'
 const identity=[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]
 const chars='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'
-function packed(data){
+export function packed(data){
   let s='',out=[]
   for(let i=0;i<data.length;i+=3){
     const a=data[i],b=data[i+1]||0,c=data[i+2]||0
@@ -24,7 +24,7 @@ function encodePixels(rgba,alpha){
   }
   return packed(new Uint8Array(data.buffer))
 }
-function tracks(root,ids,warn){
+export function tracks(root,ids,warn){
   return root.listAnimations().map((clip,i)=>{
     const tracks=[]
     let duration=0
@@ -107,11 +107,8 @@ function vertices(p,skin,info,tex,matrices,bounds,warn){
   }
   return packed(u)
 }
-export async function pack(opened,report,{playerTexture=512}={}){
-  const {root,scene,filename}=opened
-  if(![128,256,512,1024,2048].includes(playerTexture))throw new Error('Unsupported player texture size')
-  const warnings=new Set(report.warnings),warn=msg=>warnings.add(msg)
-  const ids=new Map(),nodes=[],surfaces=[],maps=[],textures=new Map()
+export function hierarchy(root,warn){
+  const ids=new Map(),nodes=[]
   const add=node=>{
     if(ids.has(node))return ids.get(node)
     const parent=node.getParentNode()?add(node.getParentNode()):-1
@@ -122,6 +119,14 @@ export async function pack(opened,report,{playerTexture=512}={}){
   }
   for(const n of root.listNodes())add(n)
   const clips=tracks(root,ids,warn)
+  return {ids,nodes,clips}
+}
+export async function pack(opened,report,{playerTexture=512}={}){
+  const {root,scene,filename}=opened
+  if(![128,256,512,1024,2048].includes(playerTexture))throw new Error('Unsupported player texture size')
+  const warnings=new Set(report.warnings),warn=msg=>warnings.add(msg)
+  const {ids,nodes,clips}=hierarchy(root,warn)
+  const surfaces=[],maps=[],textures=new Map()
   const positiveScale=nodes.every(n=>n.trs.slice(7).every(x=>x>0))&&
     clips.every(c=>c.tracks.every(t=>t.path!=='scale'))
   const world=createPose(nodes,clips)()

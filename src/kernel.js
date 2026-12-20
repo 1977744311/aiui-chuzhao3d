@@ -1,4 +1,4 @@
-import { bytes, wideBytes } from './wasm-bytes.js'
+import { bytes, extendedBytes } from './wasm-bytes.js'
 import { RAD, vector, projectTo } from './camera.js'
 import { world, ellipse } from './geometry.js'
 
@@ -9,7 +9,7 @@ export function createKernel(backend,wide=false) {
   if (backend !== 'auto' && backend !== 'wasm') throw new RangeError('Expected auto, wasm or js')
   try {
     if (wide) {
-      if (!wideCompiled) wideCompiled = new WebAssembly.Module(wideBytes)
+      if (!wideCompiled) wideCompiled = new WebAssembly.Module(extendedBytes())
       return new Kernel(new WebAssembly.Instance(wideCompiled).exports)
     }
     if (!compiled) compiled = new WebAssembly.Module(bytes)

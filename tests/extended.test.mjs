@@ -1,11 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {wideBytes} from '../src/wasm-bytes.js'
+import {extendedBytes} from '../src/wasm-bytes.js'
 import {createScene,createModel} from '../chuzhao3d.js'
 import {recorder} from './record.mjs'
 
 test('extended queue is separate from the small cache, with room for 1024 full paint records',()=>{
-  const ex=new WebAssembly.Instance(new WebAssembly.Module(wideBytes)).exports
+  const ex=new WebAssembly.Instance(new WebAssembly.Module(extendedBytes())).exports
   assert.equal(ex.CAPACITY.value,1024)
   assert.equal(ex.memory.buffer.byteLength,7*65536)
   assert.ok(ex.PAINT.value+12*1024<=ex.memory.buffer.byteLength/8)

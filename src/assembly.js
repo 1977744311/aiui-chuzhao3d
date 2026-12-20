@@ -13,8 +13,27 @@ function paintMarks(marks) {
     const radius = number(m.radius,'mark radius',0)
     if (typeof m.color!=='string'||!/^#[0-9a-f]{6}$/i.test(m.color)) throw new TypeError('Expected #rrggbb mark')
     const color=m.color
+    const ry=number(m.radiusY??radius,'mark radiusY',0)
+    const angle=number(m.tilt??0,'mark tilt')*Math.PI/180
+    const offset=m.offset??[0,0]
+    if(!Array.isArray(offset)||offset.length!==2)throw new TypeError('Mark offset requires two values')
+    const x=number(offset[0],'offset x'),y=number(offset[1],'offset y')
+    if(m.arc!==undefined&&(!Array.isArray(m.arc)||m.arc.length!==2||!m.arc.every(Number.isFinite)))throw new Error('Expected arc start and end in degrees')
+    const arc=m.arc?.slice(),width=number(m.width??1,'mark stroke width',0)
+    if(m.text!==undefined&&(typeof m.text!=='string'||m.text.length>64))throw new Error('Invalid mark label')
+    const text=m.text
     return surface => surface.decal(az,el,c=>{
-      c.beginPath(); c.arc(0,0,radius,0,2*Math.PI); c.fillStyle=color; c.fill()
+      c.beginPath()
+      if(text!==undefined){
+        c.font='bold '+radius+'px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillStyle=color;c.fillText(text,x,y)
+      }else if(arc){
+        c.ellipse(x,y,radius,ry,angle,arc[0]*Math.PI/180,arc[1]*Math.PI/180)
+        c.lineWidth=width;c.lineCap='round';c.strokeStyle=color;c.stroke()
+      }else{
+        if(radius===ry)c.arc(x,y,radius,0,Math.PI*2)
+        else c.ellipse(x,y,radius,ry,angle,0,Math.PI*2)
+        c.fillStyle=color;c.fill()
+      }
     })
   })
   return s => { for (const draw of details) draw(s) }

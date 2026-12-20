@@ -1,9 +1,10 @@
 // Source triangles and fitted ellipsoids are rendered by independent paths.
 // Compare base colours without studio lighting, post effects or outlines.
 import {createCanvas} from './platform.mjs'
-import {createScene,createAssembly} from '../../chuzhao3d.js'
+import {createScene,createAssembly,createToonPlayer} from '../../chuzhao3d.js'
 import {makeView,viewport} from '../../src/camera.js'
 import {raster} from './raster.mjs'
+import {surfaceError} from './refine.mjs'
 import {dot,sub} from './math.mjs'
 
 export const angles=[['FRONT',0,0],['RIGHT',-90,0],['ABOVE',0,90],['REAR',180,0],
@@ -30,7 +31,7 @@ function triangles(parts,screen,cam){
       })
     }
   }
-  return rgba
+  return {rgba,depth}
 }
 function holes(pixels,w,h) {
   const seen=new Uint8Array(w*h),queue=new Int32Array(w*h)
@@ -84,11 +85,11 @@ export function reference(input,{pixels=240,views=angles}={}) {
   const width=pixels,height=pixels,size=input.info.normalizedSize,screen=viewport({width,height})
   const photos=views.map(([name,yaw,pitch])=>{
     const camera={yaw,pitch,distance:Math.max(size*4,300),zoom:pixels/(size*1.65)}
-    return {name,camera,rgba:triangles(input.parts,screen,camera)}
+    return {name,camera,...triangles(input.parts,screen,camera)}
   })
   const canvas=createCanvas(width,height),ctx=canvas.getContext('2d')
   const scene=createScene({width,height,visibility:'depth',backend:'wasm',capacity:1024})
-  const compare=(asset,{png=false}={})=>{
+  const compare=(asset,{png=false,toon}={})=>{
     const m=structuredClone(asset)
     for(const group of m.groups)for(const p of group.parts){
       const color=p.material?.color??p.color??'#53bfe6'
@@ -96,23 +97,25 @@ export function reference(input,{pixels=240,views=angles}={}) {
       delete p.color
     }
     const model=createAssembly(m)
+    const player=toon?createToonPlayer(toon,{width,height}):null
     const sheet=png?createCanvas(3*width+48,118+photos.length*(height+40)):null
     const out=sheet?.getContext('2d')
     if(out){
       out.fillStyle='#101e2e';out.fillRect(0,0,sheet.width,sheet.height)
       out.font='bold 18px sans-serif';out.fillStyle='#d9e7f4';out.fillText('CHUZHAO3D     /     '+input.info.file,16,30,sheet.width-32)
       out.font='bold 13px sans-serif';out.fillStyle='#7ae1cc'
-      for(const [i,s] of ['GLB  /  SOURCE','ELLIPSOID FIT','COVERAGE'].entries())out.fillText(s,16+i*(width+8),70)
+      for(const [i,s] of ['GLB  /  SOURCE',toon?'TOON  /  ELLIPSOIDS':'ELLIPSOID FIT','COVERAGE'].entries())out.fillText(s,16+i*(width+8),70)
     }
     const rows=[]
     let intersection=0,union=0
-    for(const [row,{name,camera,rgba}] of photos.entries()){
+    for(const [row,{name,camera,rgba,depth}] of photos.entries()){
       ctx.clearRect(0,0,width,height)
-      const stats=scene.draw(ctx,camera,model.models,'flat')
+      const stats=player?player.draw(ctx,{camera}):scene.draw(ctx,camera,model.models,'flat')
       if(stats.backend!=='wasm'||stats.fallback)throw new Error('Unexpected fallback on '+name)
       const fit=ctx.getImageData(0,0,width,height).data
       const result=diff(rgba,fit,width,height)
-      rows.push({name,yaw:camera.yaw,pitch:camera.pitch,...result})
+      const relief=surfaceError(m,makeView(camera,screen),width,depth,size)
+      rows.push({name,yaw:camera.yaw,pitch:camera.pitch,...result,...relief})
       intersection+=result.match;union+=result.match+result.missed+result.excess
       if(out){
         const y=84+row*(height+40)
@@ -127,10 +130,12 @@ export function reference(input,{pixels=240,views=angles}={}) {
       out.fillStyle='#ff904c';out.fillText('ORANGE   /   MISSING',16,sheet.height-21)
       out.fillStyle='#2fdcb3';out.fillText('GREEN   /   EXTRA',24+width,sheet.height-21)
     }
+    player?.dispose()
     const iou=union?rounded(intersection/union):0,worst=Math.min(...rows.map(r=>r.iou))
     const changedHoles=rows.filter(r=>r.outputHoles!==r.sourceHoles).length
     const colorError=rounded(rows.reduce((s,r)=>s+(r.meanColorError??255),0)/rows.length)
-    return {iou,worst,colorError,changedHoles,rows,width,height,sheet}
+    const mean=key=>rounded(rows.reduce((n,r)=>n+r[key],0)/rows.length)
+    return {iou,worst,colorError,changedHoles,behind:mean('behind'),ahead:mean('ahead'),rows,width,height,sheet}
   }
   const close=()=>{scene.dispose();canvas.width=canvas.height=1;photos.length=0}
   return Object.assign(compare,{photos,pixels,close})

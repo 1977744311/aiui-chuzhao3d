@@ -1,3 +1,4 @@
+import { multiply } from '../../src/pose.js'
 import { createCanvas,decodeImage,makeIO,fileData,registerDecoders } from './platform.mjs'
 import { add,sub,mul,dot,length,cross,bounds,clamp } from './math.mjs'
 
@@ -58,10 +59,44 @@ async function sampler(material,prim,textures,warn){
     }
     return [0,1,2].map(j=>srgb(factor[j]*(tex?linear(tex.data[pos+j]/255):1)*(color?blend(a,b,c,5+j,u,v):1)))
   }
-  return {append,sample,opacity:alpha==='BLEND'?factor[3]:1,textured:!!tex}
+  return {append,sample,opacity:alpha==='BLEND'?factor[3]:1,textured:!!tex,varying:!!tex||!!color}
 }
 function point(m,[x,y,z]){
   return [m[0]*x+m[4]*y+m[8]*z+m[12],m[1]*x+m[5]*y+m[9]*z+m[13],m[2]*x+m[6]*y+m[10]*z+m[14]]
+}
+// A skinned mesh is evaluated in the joint hierarchy, even when the mesh
+// node has an unrelated transform. In a rest pose many exporters produce
+// effectively identical matrices with float noise across UV seams.
+function restPose(node,prim,warn){
+  const skin=node.getSkin(),world=node.getWorldMatrix()
+  if(!skin)return p=>point(world,p)
+  const inv=skin.getInverseBindMatrices()
+  const palette=skin.listJoints().map((joint,i)=>{
+    const out=new Float64Array(16),m=joint.getWorldMatrix()
+    if(!inv)return m
+    multiply(out,0,m,0,inv.getElement(i,[]),0)
+    return out
+  })
+  const joints=prim.getAttribute('JOINTS_0'),weights=prim.getAttribute('WEIGHTS_0')
+  if(!joints||!weights||!palette.length)throw new Error('Missing skin attributes')
+  if(prim.getAttribute('JOINTS_1'))warn('FOUR_WEIGHTS_IN_PLAYER')
+  if(palette.every(m=>m.every((x,k)=>Math.abs(x-world[k])<=2e-5*Math.max(1,Math.abs(world[k])))))
+    return p=>point(world,p)
+  const j=[],w=[]
+  return (p,i)=>{
+    joints.getElement(i,j);weights.getElement(i,w)
+    const out=[0,0,0]
+    let sum=0
+    for(let k=0;k<4;k++){
+      if(!w[k])continue
+      if(!palette[j[k]]||w[k]<0)throw new Error('Invalid skin influence')
+      const v=point(palette[j[k]],p)
+      for(let d=0;d<3;d++)out[d]+=v[d]*w[k]
+      sum+=w[k]
+    }
+    if(!(sum>0))throw new Error('Unweighted skinned vertex')
+    return mul(out,1/sum)
+  }
 }
 function instanceTransform(inst,index,p) {
   if(!inst)return p
@@ -109,7 +144,7 @@ export function components(primitive){
     const area=.5*length(cross(sub(b,a),sub(c,a)))
     if(area<1e-10)continue
     if(!objects.has(key))objects.set(key,{name:primitive.name+'.'+(objects.size+1),node:primitive.node,
-      sample:primitive.sample,opacity:primitive.opacity,triangles:[],points:new Set(),area:0})
+      sample:primitive.sample,varying:primitive.varying,opacity:primitive.opacity,triangles:[],points:new Set(),area:0})
     const part=objects.get(key)
     part.triangles.push([a,b,c]);part.area+=area
     part.points.add(a).add(b).add(c)
@@ -140,7 +175,7 @@ export async function openGLB(file){
   if(!scene)throw new Error('GLB has no scene')
   return {doc,root,scene,filename,sha256,used,bytes:bytes.length}
 }
-export async function readGLB(file,{size=210,nodes:include}={},opened){
+export async function readGLB(file,{size=210,nodes:include,binding}={},opened){
   if(!Number.isFinite(size)||size<1||size>1e5)throw new Error('Expected --size from 1 to 100000')
   const {root,scene,filename,sha256,used,bytes}=opened||await openGLB(file)
   const warnings=new Set(),warn=msg=>warnings.add(msg)
@@ -158,7 +193,7 @@ export async function readGLB(file,{size=210,nodes:include}={},opened){
     const parent=node.getParentNode()
     if(parent&&!parents.has(parent))parents.set(parent,'g'+(parents.size+1)+'-'+label(parent.getName()))
     if(node.getSkin())warn('SKIN_BASE_MESH_ONLY')
-    const mesh=node.getMesh(),matrix=node.getWorldMatrix()
+    const mesh=node.getMesh()
     const inst=node.getExtension('EXT_mesh_gpu_instancing')
     const repeat=inst?inst.listAttributes()[0]?.getCount()||1:1
     for(const [k,prim] of mesh.listPrimitives().entries()){
@@ -173,12 +208,14 @@ export async function readGLB(file,{size=210,nodes:include}={},opened){
       triangles+=(prim.getMode()===4?entries/3:Math.max(0,entries-2))*repeat
       if(triangles>2000000)throw new Error('Split the input above two million triangles')
       const faces=indices(prim,count)
+      const joint=binding?.(node,prim),place=restPose(node,prim,warn)
       const material=await sampler(prim.getMaterial(),prim,textures,warn)
       for(let n=0;n<repeat;n++){
         const points=Array.from({length:count},(_,i)=>{
-          const p=point(matrix,instanceTransform(inst,n,pos.getElement(i,[])))
+          const p=place(instanceTransform(inst,n,pos.getElement(i,[])),i)
           p[2]*=-1
           material.append(p,i)
+          if(joint)p.push(joint(i))
           if(!p.every(Number.isFinite))throw new Error('Non-finite vertex values')
           return p
         })

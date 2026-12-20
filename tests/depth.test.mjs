@@ -107,3 +107,20 @@ test('if the second WebAssembly module is unavailable, the whole frame uses JS',
     assert.throws(()=>lib.createScene({backend:'wasm'}).draw(recorder(),{},[m]),/Blocked/)
   } finally { globalThis.WebAssembly=original }
 })
+
+test('offscreen surfaces cannot leave missing indices when a transparent lens is sorted last',()=>{
+  for(const capacity of [144,1024])for(const visibility of ['depth','contour'])for(const backend of ['wasm','js']){
+    const scene=createScene({width:112,height:96,capacity,visibility,backend})
+    const figure=createModel()
+    figure.ellipsoid({center:[0,0,0],radii:[25,23,22]})
+    figure.ellipsoid({center:[800,0,50],radii:[28,20,22]})
+    figure.ellipsoid({center:[0,0,-25],radii:[16,14,1],material:{color:'#77bbee',opacity:.11}})
+    for(const yaw of [0,10,-10,61]){
+      const stats=scene.draw(recorder(),{yaw},[figure])
+      assert.equal(stats.submitted,3)
+      assert.equal(stats.drawn,2)
+      assert.equal(stats.culled,1)
+    }
+    scene.dispose()
+  }
+})

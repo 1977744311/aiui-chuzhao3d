@@ -1,4 +1,4 @@
-"""Sample 3 x 6 seconds of a foreground mesh player without changing its view."""
+"""Sample 3 x 6 seconds of a foreground mesh or ellipsoid player without changing its view."""
 import argparse
 import json
 import math
@@ -19,35 +19,39 @@ def summary(gaps):
         raise ValueError('Invalid frame intervals')
     return [count,round(1e9*count/sum(gaps),2),round(sorted(gaps)[math.ceil(count*.95)-1]/1e6,2)]
 
-def capture(serial):
+def capture(serial,kind="mesh"):
+    tag="CZ3D_TOON " if kind=="toon" else "CZ3D_MESH "
     adb=['adb','-s',serial]
     def shell(*cmd):
         return subprocess.check_output(adb+['shell',*cmd],timeout=10,text=True).strip()
     def state():
         host='com.rokid.os.sprite.assistserver'
         focus=shell('dumpsys window | grep mCurrentFocus= | head -1')
-        row=shell("logcat -d -s Ink:I | grep 'CZ3D_MESH ' | tail -1").split('CZ3D_MESH ')[-1].strip()
+        row=shell(f"logcat -d -s Ink:I | grep '{tag}' | tail -1").split(tag)[-1].strip()
         items=row.split()
         if host not in focus or len(items)!=6 or items[2]!='wasm':
-            raise ValueError('Open the foreground mesh example first')
+            raise ValueError('Open the chosen foreground example first')
         return int(shell('pidof',host)),focus,row
     before=state()
     rows=extract(record(adb,before[0],23))
     if before!=state():
         raise RuntimeError('Host, clip or camera changed during capture')
     clip,yaw,_,triangles,_,workspace=before[2].split()
+    if kind=='toon':
+        return dict(clip=int(clip),yaw=int(yaw),parts=int(triangles),clips=int(workspace)-1,displayGapsNs=rows)
     return dict(clip=int(clip),yaw=int(yaw),triangles=int(triangles),workspaceBytes=int(workspace),displayGapsNs=rows)
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--serial')
     parser.add_argument('--out',type=Path)
+    parser.add_argument('--kind',choices=['mesh','toon'],default='mesh')
     parser.add_argument('--report',type=Path)
     p=parser.parse_args()
     if p.report and not (p.out or p.serial):
         data=json.loads(p.report.read_text())
     elif p.serial and p.out and not p.report and not p.out.exists():
-        data=capture(p.serial)
+        data=capture(p.serial,p.kind)
         with p.out.open('x') as f: json.dump(data,f,indent=2)
     else:
         parser.error('Use --serial with --out for a fresh file, or --report to summarize')

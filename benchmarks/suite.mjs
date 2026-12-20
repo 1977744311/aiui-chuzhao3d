@@ -18,9 +18,9 @@ function instrument(source) {
     if (source.split(before).length!==2) throw new Error('Check timing marker: '+before)
     source = source.replace(before,after)
   }
-  patch('    const v = makeView(camera2, screen);','    const prof0 = ts(); const v = makeView(camera2, screen);')
+  patch('    const v = makeView(camera2, screen);\n    const flat =','    const prof0 = ts(); const v = makeView(camera2, screen);\n    const flat =')
   patch('      depth.clear();','      const pre=ts();depth.clear();timings[0]+=ts()-pre;')
-  patch('    const b = f.data;','    timings[1]+=ts()-prof0; const b = f.data;')
+  patch('    const b = f.data;\n    let reordered;','    timings[1]+=ts()-prof0; const b = f.data;\n    let reordered;')
   patch('    if (depth || !flat) this.ex.prepare(this.size, depth ? 1 : 0, flat ? 0 : 1, v.width, v.height);',
     '    if (depth || !flat) {const dt=ts();this.ex.prepare(this.size,depth?1:0,flat?0:1,v.width,v.height);timings[2]+=ts()-dt}')
   patch('          const pad = 1.5 +','          let mid=ts();const pad = 1.5 +')

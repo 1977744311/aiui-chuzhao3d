@@ -1,24 +1,25 @@
-import {createAssembly,createScene} from '../../../chuzhao3d.js'
+import {createAssembly,createScene,createToonPlayer} from '../../../chuzhao3d.js'
 import {createMeshPlayer} from '../mesh/player.mjs'
 import {viewerHTML} from '../mesh/standalone.mjs'
 import {moduleSource} from '../mesh/module.mjs'
 const el=id=>document.getElementById(id)
-const canvas=el('view'),ctx=canvas.getContext('2d')
+const canvas=el('view'),ctx=canvas.getContext('2d',{willReadFrequently:true})
 const workerText=el('worker-source').textContent
 const sample=(fish=false)=>new File([Uint8Array.from(atob(el(fish?'fish-data':'sample-data').textContent),c=>c.charCodeAt(0))],fish?'reef.glb':'dive.glb',{type:'model/gltf-binary'})
 const human=n=>n>=1048576?(n/1048576).toFixed(2)+' MiB':(n/1024).toFixed(1)+' KiB'
 const pct=x=>(x*100).toFixed(1)+'%'
 const modes={depth:'精确',contour:'均衡',painter:'极速'}
-const steps={decimate:'按目标面数精简网格',texture:'重采样内嵌贴图',skin:'绑定骨骼和动作',reference:'记录原始网格的四个视角',read:'读取网格和贴图',fit:'拆分部件，拟合几何',refine:'从八个角度调整轮廓',verify:'换四个角度复核',export:'生成模型和报告'}
+const steps={surface:'把颜色贴到椭球表面，绑定关节',decimate:'按目标面数精简网格',texture:'重采样内嵌贴图',skin:'绑定骨骼和动作',reference:'记录原始网格的四个视角',read:'读取网格和贴图',fit:'拆分部件，拟合几何',refine:'从八个角度调整轮廓',verify:'换四个角度复核',export:'生成模型和报告'}
 let scene,rig,current,photo,file,worker,workerURL,token=0,example=true
 let yaw=-21,pitch=12,zoom=1,rotate=false,last=0,raf=0,drag,visible=true
-let play=false,seconds=0,lastFrame=0
-const defaults=Object.fromEntries(['scope','shade','help','limits','unit','size-title','format'].map(k=>[k,el(k).innerHTML]))
-function route(mesh){
+let play=false,seconds=0,lastFrame=0,look='grain',customBudget=false
+const defaults=Object.fromEntries(['scope','shade','help','limits','unit','size-title','format','score-label'].map(k=>[k,el(k).innerHTML]))
+const names={plain:'单色部件',grain:'原版颗粒'}
+function route(mesh,toon=false){
+  el('static-controls').hidden=toon
   el('part-options').hidden=mesh
   el('mesh-options').hidden=!mesh
-  el('route-tip').textContent=mesh?'保留 UV、基础贴图、关节和姿态动作。眼镜上先试 2,000 面和 256 px。':
-    '椭球模式只保留静态姿态和部件底色。带贴图或动作的模型建议选网格。'
+  el('route-tip').textContent=mesh?'独立三角网格播放器，用于对照原有贴图和蒙皮。':toon?'原版颗粒保留曲面颜色和关节动作。默认上限 1,024 件，可手动调低。':'静态部件使用单色底色。选择「原版颗粒」可启用曲面颜色和关节动作。'
 }
 function playing(value){
   play=!!value
@@ -34,7 +35,7 @@ function changeClip(){
 el('play').onclick=()=>{if(el('clip').value==='-1')el('clip').value='0';playing(!play)}
 el('clip').onchange=changeClip
 el('seek').oninput=()=>{
-  if(!current?.mesh)return
+  if(!current?.mesh&&!current?.toon)return
   const index=+el('clip').value
   seconds=Number(el('seek').value)*(current.asset.clips[index]?.duration||0)
   playing(false)
@@ -53,7 +54,7 @@ function endJob(){
   el('run').disabled=false
   el('budget').disabled=false
   el('mode').disabled=false
-  for(const id of ['route','triangles','tex'])el(id).disabled=false
+  for(const id of ['route','triangles','tex','budget-value'])el(id).disabled=false
 }
 function cancel(){
   token++
@@ -68,6 +69,9 @@ function discard(){
   rig=null;current=null
   play=false;seconds=0;lastFrame=0
   el('controls').hidden=true
+  el('looks').hidden=true
+  el('looks').replaceChildren()
+  look='grain'
   el('clip').replaceChildren()
   photo?.close()
   photo=null
@@ -104,7 +108,7 @@ function draw(now){
   if(!rig||!visible||document.hidden)return
   const w=canvas.width,h=canvas.height
   const visibility=el('mode').value
-  if(!current.mesh&&scene?.visibility!==visibility){
+  if(!current.mesh&&!current.toon&&scene?.visibility!==visibility){
     clearScene()
     scene=createScene({width:w,height:h,visibility,cy:h*.51,capacity:current.report.capacity})
   }
@@ -114,12 +118,13 @@ function draw(now){
   }
   ctx.clearRect(0,0,w,h)
   const view={yaw,pitch,distance:840,zoom:zoom*Math.min(w*.81,h*.85)/210}
-  if(current.mesh){
-    if(!scene)scene=createMeshPlayer(current.asset,{width:w,height:h,cy:h*.51})
+  if(current.mesh||current.toon){
+    if(!scene)scene=(current.toon?createToonPlayer:createMeshPlayer)(current.asset,{width:w,height:h,cy:h*.51})
     const clip=Number(el('clip').value),duration=current.asset.clips[clip]?.duration||0
     if(play&&duration)seconds=(seconds+(lastFrame?Math.min(.09,(now-lastFrame)/1000):0))%duration
     lastFrame=now
-    const stats=scene.draw(ctx,{clip,time:seconds,loop:false,mono:el('mono').checked,smooth:!el('mono').checked,camera:view})
+    const stats=scene.draw(ctx,{clip,time:seconds,detail:look,clear:true,loop:false,mono:current.mesh&&el('mono').checked,smooth:!el('mono').checked,camera:view})
+    if(current.toon)el('parts').textContent=stats.submitted+' / '+current.report.partLimit
     el('seek').disabled=clip===-1
     el('seek').value=duration?seconds/duration:0
     el('time').value=seconds.toFixed(2)+' / '+duration.toFixed(2)+' s'
@@ -141,7 +146,7 @@ function draw(now){
 }
 function reset(){
   stop()
-  yaw=current?.mesh?-9:-21;pitch=current?.mesh?5:12;zoom=1;el('zoom').value='100'
+  yaw=current?.mesh||current?.toon?-9:-21;pitch=current?.mesh||current?.toon?5:12;zoom=1;el('zoom').value='100'
   request()
 }
 function orbit(dx,dy){
@@ -182,8 +187,13 @@ canvas.onkeydown=e=>{
 }
 
 const notes={
+  RIGID_PART_ANIMATION:'每个椭球跟随一个主要关节。关节急转时，局部可能露缝或相交。',
+  SCALE_FROZEN:'变比缩放、零尺度或样条缩放轨道未导入。',
+  EMPTY_CLIP_SKIPPED:'部分动作没有可播放的椭球轨道，已跳过。',
+  DEEP_SURFACE_GAPS:'有些部位比原表面更靠后，可能从缝隙看到了后层。',
+  SURFACE_BUDGET:'曲面贴图分辨率按总像素预算缩小，极小区域可能只保留底色。',
   TRIANGLE_TARGET_EXCEEDED:'为保留网格接缝或独立零件，输出面数超过目标。请以实际面数为准。',
-  FOUR_WEIGHTS_IN_PLAYER:'播放器每个顶点使用四个骨骼权重。完整权重保存在 GLB 中。',
+  FOUR_WEIGHTS_IN_PLAYER:'每个顶点只采用前四个骨骼权重。',
   INSTANCES_IN_GLB_ONLY:'多实例变换只保留在 GLB。当前播放器仅显示基础网格。',
   BLEND_AS_MASK_IN_PLAYER:'半透明在播放器中采用透明度裁切。GLB 保留原材质。',
   MORPH_IN_GLB_ONLY:'形变及其动画轨道保留在 GLB 中。当前播放器演示骨骼与节点动作。',
@@ -200,7 +210,7 @@ const notes={
   GROUPS_MERGED:'为满足眼镜端的 8 组限制，已合并部分变换组。',
   OPEN_OR_THIN_SURFACE:'含有薄面或未封闭的几何体，建议查看侧面。',
   STATIC_POSE_ONLY:'只转换静态姿态，原动画未保留。',
-  SKIN_BASE_MESH_ONLY:'使用蒙皮前的基础网格，骨骼动作未保留。',
+  SKIN_BASE_MESH_ONLY:'使用蒙皮初始姿态，骨骼动作未保留。',
   MORPH_BASE_MESH_ONLY:'形变目标未随基础网格导入。',
   DEFAULT_SCENE_ONLY:'只读取 glTF 默认场景。',
   NO_UV:'找不到纹理坐标，已改用底色。',
@@ -218,10 +228,24 @@ function displayPhoto(index) {
     c2.drawImage(photo,16+i*264,84+index*296,256,256,0,0,256,256)
   }
   for(const [i,b] of document.querySelectorAll('.tabs button').entries())b.setAttribute('aria-pressed',String(i===index))
-  el('test-info').textContent='方位 '+r.yaw+'° · 俯仰 '+r.pitch+'°　投影孔洞 '+r.sourceHoles+' → '+r.outputHoles+'　缺失 '+r.missed+' px · 多出 '+r.excess+' px　颜色平均误差 '+(r.meanColorError?.toFixed(2)??'—')+'/255'
+  el('test-info').textContent='方位 '+r.yaw+'° · 俯仰 '+r.pitch+'°　投影孔洞 '+r.sourceHoles+' → '+r.outputHoles+'　缺失 '+r.missed+' px · 多出 '+r.excess+' px'+(r.behind!==undefined?' · 后层偏差 '+pct(r.behind):'')+'　颜色平均误差 '+(r.meanColorError?.toFixed(2)??'—')+'/255'
 }
 function code(){
   if(!current)return
+  if(current.toon){
+    const clip=current.asset.clips.length?0:-1
+    const style=look
+    el('snippet').textContent=[
+      "import { createToonPlayer } from './chuzhao3d.js'",
+      "import asset from './toon.js'",'',
+      "const player = createToonPlayer(asset, {width:480, height:352})",
+      "export function draw(ctx, seconds) {",
+      "  player.draw(ctx, {clear:true, clip:"+clip+", time:seconds, detail:'"+style+"',",
+      "    camera:{yaw:-9, pitch:5, distance:840, zoom:1.25}})",
+      "}","","export function unload() { player.dispose() }"
+    ].join('\n')
+    return
+  }
   if(current.mesh){
     const clip=current.asset.clips.length?0:-1
     el('snippet').textContent=[
@@ -245,12 +269,59 @@ function code(){
     '}','','export function unload() { scene.dispose() }'
   ].join('\n')
 }
+function selected(){
+  return {...current.asset,look}
+}
+function toonSource(data){
+  return '// Chuzhao3D · articulated ellipsoid asset\nexport default '+JSON.stringify(data)+'\n'
+}
+function updateSize(){
+  el('size').textContent=human(current.report.toon.jsBytes)
+}
 function show(data,image){
   current=data;photo=image
   const {asset,report:r}=data
   for(const [key,value] of Object.entries(defaults))el(key).innerHTML=value
-  route(data.mesh)
-  rig=data.mesh?asset:createAssembly(asset)
+  route(data.mesh,data.toon)
+  rig=data.mesh||data.toon?asset:createAssembly(asset)
+  if(!data.mesh){
+    el('budget').value=r.partLimit
+    el('budget-value').value=r.partLimit
+    el('capacity').hidden=r.partLimit<=144
+  }
+  if(data.toon){
+    el('score-label').textContent='原版轮廓 IoU'
+    el('unit').textContent='当前部件 / 上限'
+    el('format').replaceChildren()
+    for(const [k,name] of [['viewer','互动 HTML · 全部造型'],['posed','当前造型 GLB · 含动作'],['model','当前造型 JS'],['sdk','椭球 SDK · 含许可'],
+      ['toon','当前造型与动作 JSON'],['source','基础部件 JSON'],['glb','基础部件静态 GLB'],
+      ['report','转换报告 JSON'],['training','基础拟合对照 PNG'],['check','原版四视角 PNG']])el('format').add(new Option(name,k))
+    el('help').textContent='下载当前造型 JS 和椭球 SDK。播放器用同一组椭球逐像素判断遮挡，按关节驱动部件，曲面颜色需要 Canvas 读写像素。'
+    el('limits').textContent='互动 HTML 保存全部可选造型。当前造型 GLB 会把椭球转为绑定到关节的标准网格，曲面标记转为贴图。基础 JSON 与静态 GLB 只导出初次拟合的形状和底色。'
+    el('scope').textContent='原网格与原版颗粒在四个复核角度的初始姿态对照。后层偏差表示双方都有覆盖、但椭球表面偏深超过模型最长边 4% 的像素占比。切换外观不会重算数据，动作和局部细节仍需检查。'
+    el('shade').textContent='原版颗粒 · 初始姿态'
+    const looks=el('looks')
+    looks.hidden=!asset.maps.length
+    function button(id){
+      const b=document.createElement('button')
+      b.dataset.look=id
+      b.textContent=names[id]
+      b.setAttribute('aria-pressed',String(id===look))
+      b.onclick=()=>{
+        look=id
+        for(const key of looks.children)key.setAttribute('aria-pressed',String(key===b))
+        updateSize()
+        code();request()
+      }
+      looks.append(b)
+    }
+    button('plain');button('grain')
+    el('controls').hidden=!asset.clips.length
+    for(const [i,c] of asset.clips.entries())el('clip').add(new Option(c.name,i))
+    el('clip').add(new Option('初始姿态',-1))
+    el('clip').value=asset.clips.length?'0':'-1'
+    changeClip()
+  }
   if(data.mesh){
     el('unit').textContent='适配三角形'
     el('size-title').textContent='导出 GLB'
@@ -269,12 +340,13 @@ function show(data,image){
     el('clip').value=asset.clips.length?'0':'-1'
     if(asset.clips.length)changeClip()
   }
-  el('stage-id').textContent=data.mesh?'MESH   /   '+r.joints+' 关节 · '+r.animations.length+' 动作':(example?'01   /   EXAMPLE':'02   /   YOUR MODEL')+'   ·   '+r.groups+' 组'
+  el('stage-id').textContent=data.toon?'Q  /  椭球 · '+asset.clips.length+' / '+r.toon.inputClips+' 段动作':data.mesh?'MESH   /   '+r.joints+' 关节 · '+r.animations.length+' 动作':(example?'01   /   EXAMPLE':'02   /   YOUR MODEL')+'   ·   '+r.groups+' 组'
   el('model-name').textContent=example?(file.name==='reef.glb'?'橘海游鱼':'深潜号'):asset.name
   el('tris').textContent=r.source.triangles.toLocaleString('en-US')
   el('parts').textContent=data.mesh?r.triangles.toLocaleString('en-US'):r.parts+' / '+r.partLimit
   el('iou').textContent=r.independent?pct(r.independent.iou):'未测'
   el('size').textContent=human(data.mesh?r.glbBytes:r.assetModuleBytes)
+  if(data.toon)updateSize()
   el('save').disabled=false
   el('review').hidden=false
   const alert=r.status==='review'
@@ -321,7 +393,7 @@ function run(){
   if(!file)return
   cancel();stop();discard()
   const ticket=token
-  for(const id of ['route','triangles','tex'])el(id).disabled=true
+  for(const id of ['route','triangles','tex','budget-value'])el(id).disabled=true
   el('loader').hidden=false;el('run').disabled=true;el('budget').disabled=true;el('mode').disabled=true
   el('operation').textContent='正在准备本地转换器'
   status('正在处理 '+file.name)
@@ -341,7 +413,7 @@ function run(){
         show(data,image)
       }catch(e){fail(e.message)}
     }
-    worker.postMessage({file,route:el('route').value,options:{triangles:+el('triangles').value,texture:+el('tex').value,mode:el('mode').value,parts:Number(el('budget').value)}})
+    worker.postMessage({file,route:el('route').value,options:{triangles:+el('triangles').value,texture:+el('tex').value,mode:el('mode').value,parts:customBudget||el('route').value==='parts'?Number(el('budget').value):undefined}})
   } catch(e){fail(e.message)}
 }
 function choose(f,isDemo=false){
@@ -350,9 +422,10 @@ function choose(f,isDemo=false){
     status('请选择 48 MiB 以内的非空 GLB 文件。',true)
     return
   }
-  if(!isDemo&&example&&el('route').value==='auto'&&file?.name==='reef.glb'){
+  if(!isDemo&&example&&el('route').value==='auto'){
     el('triangles').value='12000';el('tex').value='1024'
   }
+  if(isDemo){customBudget=false;el('mode').value='depth'}
   file=f;example=isDemo
   el('capacity').hidden=Number(el('budget').value)<=144
   el('filename').textContent=f.name+' · '+human(f.size)
@@ -379,7 +452,17 @@ for(const id of ['triangles','tex'])el(id).onchange=()=>{
   }
 }
 el('cancel').onclick=()=>{cancel();discard();el('stage-id').textContent='GLB / IDLE';el('model-name').textContent='已取消';status('已停止转换，可重新开始。')}
+el('budget-value').onchange=e=>{
+  el('budget').value=String(Math.max(1,Math.min(1024,Math.round(Number(e.target.value)||1))))
+  el('budget').dispatchEvent(new Event('input'))
+}
+for(const b of document.querySelectorAll('#quick button'))b.onclick=()=>{
+  if(el('budget').disabled)return
+  el('budget').value=b.dataset.budget
+  el('budget').dispatchEvent(new Event('input'))
+}
 el('budget').oninput=e=>{
+  customBudget=true
   el('budget-value').value=e.target.value
   el('capacity').hidden=Number(e.target.value)<=144
   if(current){
@@ -407,9 +490,34 @@ function download(name,blob){
 }
 el('sample-fish').onclick=()=>download('reef.glb',sample(true))
 el('sample').onclick=()=>download('dive.glb',sample())
+function saveGLB(asset){
+  const ticket=token
+  const style=look
+  const label=names[look]
+  el('save').disabled=true
+  status('正在导出「'+label+'」')
+  const finish=()=>{
+    endJob()
+    if(current&&!current.mesh)el('save').disabled=Number(el('budget').value)!==current.report.partLimit
+  }
+  try{
+    workerURL=URL.createObjectURL(new Blob([workerText],{type:'text/javascript'}))
+    worker=new Worker(workerURL)
+    worker.onerror=e=>{if(ticket!==token)return;finish();status(e.message||'导出未完成。',true)}
+    worker.onmessage=({data})=>{
+      if(ticket!==token)return
+      finish()
+      if(data.error){status('导出失败。'+data.error,true);return}
+      download('ellipsoids-'+style+'.glb',new Blob([data.bytes],{type:'model/gltf-binary'}))
+      status(label+' · '+data.info.parts+' 件 · '+data.info.animations+' 段动作 · '+human(data.info.bytes))
+    }
+    worker.postMessage({route:'export',asset,options:{style}})
+  }catch(e){finish();status(e.message,true)}
+}
 el('save').onclick=()=>{
-  if(!current||el('save').disabled)return
+  if(!current||el('save').disabled||worker)return
   const {asset,images,glb,report}=current
+  if(current.toon&&el('format').value==='posed'){saveGLB(asset);return}
   const json=data=>new Blob([JSON.stringify(data,null,2)+'\n'],{type:'application/json'})
   const files={
     model:()=>['asset.js',new Blob(['// Chuzhao3D · local static asset\nexport default '+JSON.stringify(asset)+'\n'],{type:'text/javascript'})],
@@ -417,6 +525,12 @@ el('save').onclick=()=>{
     source:()=>['asset.json',json(current.source)],report:()=>['report.json',json(report)],
     glb:()=>['adapted.glb',new Blob([glb],{type:'model/gltf-binary'})],
     training:()=>['comparison.png',images[0]],check:()=>['validation.png',images[1]]
+  }
+  if(current.toon){
+    const lib=el('runtime').textContent
+    files.model=()=>['toon.js',new Blob([toonSource(selected())],{type:'text/javascript'})]
+    files.toon=()=>['toon.json',json(selected())]
+    files.viewer=()=>['viewer.html',new Blob([viewerHTML({...asset,look},lib)],{type:'text/html'})]
   }
   if(current.mesh){
     const lib=el('mesh-runtime').textContent

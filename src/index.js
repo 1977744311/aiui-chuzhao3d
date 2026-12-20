@@ -61,6 +61,39 @@ export function createScene(options = {}) {
     const view = makeView(camera,screen)
     return kernel && !busy ? kernel.project(view,points) : projectJS(view,points)
   }
+  // Public packed surface projection. The caller owns the output, so a later
+  // frame and a recycled scene never expose or overwrite private kernel memory.
+  function projectEllipsoids(camera,models,out) {
+    if (disposed || busy) throw new Error(disposed?'Scene disposed':'Scene is drawing')
+    if (!Array.isArray(models) || !models.every(m=>m instanceof Model)) throw new TypeError('Expected an array of models')
+    const count=models.reduce((n,m)=>n+m.count,0)
+    if (!(out instanceof Float64Array) || out.length<16+22*count) throw new RangeError('Expected 16 + 22 doubles per part collection')
+    const v=makeView(camera,screen)
+    out.set(v.C,0);out.set(v.f,3);out.set(v.r,6);out.set(v.u,9)
+    out[12]=v.focal;out[13]=v.cx;out[14]=v.cy;out[15]=v.near
+    const wasm=kernel && count<=kernel.capacity && models.filter(m=>m.count).length<=kernel.groupLimit
+    const f=wasm?kernel.compile(v,models,true,true):compileJS(v,models,count,true)
+    const b=f.data
+    let n=0
+    for(let j=0;j<f.size;j++){
+      const i=b[f.order+j]
+      if(i<0)continue
+      const src=f.projected+16*i, dst=16+22*n
+      out[dst]=i
+      if(wasm){
+        out[dst+1]=b[src];out[dst+2]=b[src+1]
+        for(let k=0;k<7;k++)out[dst+3+k]=b[f.paint+7*i+k]
+        for(let k=0;k<12;k++)out[dst+10+k]=b[f.commands+16*i+k]
+      }else{
+        const e=f.shapes[i],conic=footprint(v,e,b,src)
+        if(!conic)continue
+        for(let k=0;k<9;k++)out[dst+1+k]=conic[k]
+        out.set(e.c,dst+10);out.set(e.F,dst+13);out.set(e.U,dst+16);out.set(e.S,dst+19)
+      }
+      n++
+    }
+    return n
+  }
   function draw(ctx, camera, models, quality = defaultQuality) {
     if (disposed) throw new Error('Scene disposed')
     if (busy) throw new Error('Do not draw recursively on the same scene')
@@ -117,7 +150,10 @@ export function createScene(options = {}) {
     try {
       identity(ctx)
       ctx.lineJoin = 'round'
-      for (let j=0; j<f.size; j++) {
+      // prepare() can compact an off-screen command to a negative sentinel.
+      // The transparency pass skips those entries, shortening the list.
+      const orderLength=reordered?reordered.length:f.size
+      for (let j=0; j<orderLength; j++) {
         const span = f.packed ? b[f.bands+j] : 0
         if (span) {
           const end = j+span
@@ -172,5 +208,7 @@ export function createScene(options = {}) {
     return { backend: wasm ? 'wasm' : 'js', fallback: reason, visibility, quality: flat ? 'flat' : 'gloss',
       submitted: count, drawn, culled: count-drawn, packed }
   }
-  return Object.freeze({ visibility, dispose, get disposed() { return disposed }, get backend() { return kernel ? 'wasm' : 'js' }, draw, project })
+  return Object.freeze({ visibility, dispose, get disposed() { return disposed }, get backend() { return kernel ? 'wasm' : 'js' }, draw, project, projectEllipsoids })
 }
+
+export { createToonPlayer } from './toon/player.js'

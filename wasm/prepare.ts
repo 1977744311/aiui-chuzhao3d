@@ -8,7 +8,7 @@ import { COMMANDS, ORDER, PROJECTED, PAINT, CAPACITY } from './surface'
 
 // Same arithmetic as footprint() in src/depth.js. Use the inverse rows of
 // the transformed axes even with anisotropic group stretch.
-function conic(i:i32,o:i32,width:f64,height:f64):bool {
+export function conic(i:i32,o:i32,width:f64,height:f64):bool {
   const p=COMMANDS+16*i
   const fx=rd(p+3), fy=rd(p+4), fz=rd(p+5)
   const ux=rd(p+6), uy=rd(p+7), uz=rd(p+8)

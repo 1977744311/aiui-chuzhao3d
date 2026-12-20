@@ -73,7 +73,7 @@ export function compile(source) {
       if (p.material!==undefined && p.color!==undefined)throw new Error('Ambiguous color on '+p.id)
       if(p.material!==undefined && typeof p.material!=='string')fields(p.material,materialFields,'material')
       if(p.marks!==undefined&&!Array.isArray(p.marks))throw new Error('Expected marks array')
-      for(const m of p.marks??[])fields(m,['at','radius','color'],'mark')
+      for(const m of p.marks??[])fields(m,['at','radius','color','radiusY','tilt','offset','arc','width','text'],'mark')
     }
   }
   const constraints=resolveParams(source.constraints??[],params)

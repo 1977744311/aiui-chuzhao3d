@@ -93,9 +93,10 @@ export function adapt(input,{mode='contour',parts=budgets[mode],resolution=72}={
         }
         const thin=meta.unpairedRayFraction>.4||n===1&&meta.uncoveredFraction>.48
         const approximate=meta.uncoveredFraction>.18&&n<=6
-        if(strategy==='surface'||thin||((strategy==='hybrid'||strategy==='profile')&&approximate)){
-          const key=part.name+'@'+n
-          if(!proposals.has(key))proposals.set(key,patches(part,n).map((p,i)=>node(part,p,i+1)))
+        if(strategy==='surface'||strategy==='overlap'||thin||((strategy==='hybrid'||strategy==='profile')&&approximate)){
+          const dense=strategy==='overlap'&&n>=12
+          const key=part.name+'@'+n+'@'+dense
+          if(!proposals.has(key))proposals.set(key,patches(part,n,dense).map((p,i)=>node(part,p,i+1)))
           fitting.set(part.name,proposals.get(key).slice())
         }
       }
@@ -114,12 +115,13 @@ export function adapt(input,{mode='contour',parts=budgets[mode],resolution=72}={
   return {pieces,stats,firstPass,source,mode,parts,resolution,warnings:[...warnings]}
 }
 
-function rank(r) {
-  return r.iou*.8+r.worst*.2-.004*r.changedHoles-.0005*r.colorError
+function rank(r,depth) {
+  return r.iou*.8+r.worst*.2-.004*r.changedHoles-.0005*r.colorError-(depth?.45*r.behind+.26*r.ahead:0)
 }
 export function optimize(input,fit,{pixels=192}={}) {
   const evaluate=reference(input,{pixels})
   const exact=new Set(fit.stats.filter(p=>p.method==='ellipsoid').map(p=>p.source+'.e1'))
+  const depth=fit.parts>144
   const attempts=[],seen=new Set()
   let best
   function consider(name,asset){
@@ -128,15 +130,16 @@ export function optimize(input,fit,{pixels=192}={}) {
     seen.add(hash)
     const report=evaluate(asset)
     const entry={name,count:asset.groups.reduce((n,g)=>n+g.parts.length,0),
-      iou:report.iou,worst:report.worst,changedHoles:report.changedHoles,colorError:report.colorError,score:rounded(rank(report))}
+      iou:report.iou,worst:report.worst,changedHoles:report.changedHoles,colorError:report.colorError,behind:report.behind,ahead:report.ahead,score:rounded(rank(report,depth))}
     attempts.push(entry)
     if(!best||entry.score>best.entry.score)best={asset,entry}
   }
   const total=fit.pieces.length
   for(const method of ['solid','thin','hybrid','surface','profile'])consider(method,fit.source(total,method))
+  if(total>144)consider('overlap',fit.source(total,'overlap'))
   if(total>fit.firstPass+3)consider('compact',fit.source(Math.max(fit.firstPass,Math.ceil(total*.7))))
   if(exact.size<total){
-    consider(best.entry.name+'+refined',refine(best.asset,evaluate.photos,pixels,exact))
+    consider(best.entry.name+'+refined',refine(best.asset,evaluate.photos,pixels,exact,depth?input.info.normalizedSize:0))
     consider(best.entry.name+'+color',recolor(best.asset,evaluate.photos,pixels,exact))
   }
   // Keep subtle ramps on fitted surfaces. A full glossy highlight on each

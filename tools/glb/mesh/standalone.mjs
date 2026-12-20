@@ -2,8 +2,15 @@
 // stay in a JSON script block and in textContent, never in executable code.
 export function viewerHTML(asset,runtime) {
   const json=JSON.stringify(asset).replaceAll('<','\\u003c')
-  const api=runtime.replace(/export\s*\{\s*createMeshPlayer\s*\};?/,'')
-  if(api.includes('</script')||!api.includes('function createMeshPlayer(')||api===runtime)throw new Error('Unexpected player module')
+  const toon=asset.format==='chuzhao3d/toon-1'
+  const entry=toon?'createToonPlayer':'createMeshPlayer'
+  const api=runtime.replace(/export\s*\{[^{}]+\};?/,'')
+  if(api.includes('</script')||!api.includes('function '+entry+'(')||api===runtime)throw new Error('Unexpected player module')
+  const choices=toon&&asset.maps.length?`<div class="choices" aria-label="椭球外观">
+    <button data-look="plain" aria-pressed="false">单色部件</button>
+    <button data-look="grain" aria-pressed="true">原版颗粒</button>
+    <span>切换保留当前机位和动作</span>
+  </div>`:''
   return `<!doctype html><html lang="zh-CN"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data:">
@@ -20,24 +27,38 @@ button:hover{border-color:#19746c}#play{background:#b93914;border-color:#b93914;
 input{accent-color:#ce441b;flex:1;min-width:85px}
 output{font:14px monospace}footer{padding-top:15px;border-top:1px solid #ccdad7;color:#50696e;font-size:14px;justify-content:space-between}
 [hidden]{display:none!important}@media(max-width:580px){select{width:100%}body{font-size:14px}main{height:60dvh}section{gap:9px}#name{font-size:12px}}
+.choices{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:0 0 15px}
+.choices button{padding:7px 16px;font-size:14px;border-radius:38px}.choices button[aria-pressed=true]{color:white;background:#105f62;border-color:#105f62}
+.choices span{margin-left:auto;color:#52696d;font-size:13px}
+@media(max-width:680px){.choices span{display:none}.choices button{padding:6px 9px;font-size:13px}main{height:55dvh}}
 </style><header><b>Chuzhao<i>3D</i></b><small id="meta"></small></header>
-<main><canvas id="canvas" tabindex="0" aria-label="模型。拖动环绕，空格暂停。"></canvas><div id="name"></div></main>
+${choices}<main><canvas id="canvas" tabindex="0" aria-label="模型。拖动环绕，空格暂停。"></canvas><div id="name"></div></main>
 <section><select id="clip" aria-label="动作"></select><button id="play">暂停</button>
 <input id="seek" aria-label="动作进度" type="range" min="0" max="1" step=".001" value="0">
 <output id="time"></output><button id="orbit">环绕</button><button id="reset">复位</button></section>
 <footer><span>拖动旋转 · 滚轮缩放 · 空格播放或暂停</span><small>LOCAL &nbsp; / &nbsp; WASM + CANVAS 2D</small></footer>
 <script id="data" type="application/json">${json}</scr`+`ipt>
 <script>
+const Player=(()=>{
 ${api}
-const get=id=>document.getElementById(id),canvas=get('canvas'),ctx=canvas.getContext('2d')
+return ${entry}})()
+const toon=${toon}
+let detail='grain'
+const get=id=>document.getElementById(id),canvas=get('canvas'),ctx=canvas.getContext('2d',{willReadFrequently:toon})
 const asset=JSON.parse(get('data').textContent)
 get('data').remove()
 get('name').textContent=asset.name; document.title=asset.name+' · Chuzhao3D'
-get('meta').textContent=asset.surfaces.reduce((n,s)=>n+s.triangles,0).toLocaleString()+' TRI   /   '+asset.clips.length+' CLIPS'
+get('meta').textContent=(toon?asset.slots.length.toLocaleString()+' 椭球':asset.surfaces.reduce((n,s)=>n+s.triangles,0).toLocaleString()+' TRI')+'   /   '+asset.clips.length+' CLIPS'
+for(const b of document.querySelectorAll('[data-look]'))b.onclick=()=>{
+  detail=b.dataset.look
+  for(const v of document.querySelectorAll('[data-look]'))v.setAttribute('aria-pressed',String(v===b))
+  request()
+}
 const select=get('clip'),slider=get('seek')
 for(const [i,c] of asset.clips.entries())select.add(new Option(c.name,i))
-let active=asset.clips.length>0,spin=false,yaw=-9,pitch=5,zoom=1,drag,player,frame=0,prev=0,time=0
-for(const key of ['clip','play','seek','time'])get(key).hidden=!active
+if(toon){select.add(new Option('初始姿态',-1));select.value='-1';get('play').textContent='播放'}
+let active=!toon&&asset.clips.length>0,spin=false,yaw=-9,pitch=5,zoom=1,drag,player,frame=0,prev=0,time=0
+for(const key of ['clip','play','seek','time'])get(key).hidden=!asset.clips.length
 function request(){if(!frame&&!document.hidden)frame=requestAnimationFrame(paint)}
 function paint(t){
   frame=0
@@ -45,11 +66,13 @@ function paint(t){
   prev=t
   if(!player)return
   if(spin)yaw=(yaw+elapsed*30)%360
-  const clip=select.selectedIndex,d=asset.clips[clip]?.duration||0
+  const clip=select.value===''?-1:Number(select.value),d=asset.clips[clip]?.duration||0
   if(active&&d>0)time=(time+elapsed)%d
-  slider.value=d?time/d:0
+  slider.disabled=!d;slider.value=d?time/d:0
   get('time').value=time.toFixed(2)+' / '+d.toFixed(2)+' s'
-  player.draw(ctx,{clip,time,loop:false,camera:{yaw,pitch,zoom:zoom*Math.min(canvas.width*.8,canvas.height*.82)/210}})
+  ctx.clearRect(0,0,canvas.width,canvas.height)
+  const stats=player.draw(ctx,{clip,time,detail,clear:true,loop:false,camera:{yaw,pitch,distance:840,zoom:zoom*Math.min(canvas.width*.8,canvas.height*.82)/210}})
+  if(toon)get('meta').textContent=stats.submitted.toLocaleString()+' 椭球   /   '+asset.clips.length+' CLIPS'
   if(active||spin)request()
 }
 function size(){
@@ -57,14 +80,14 @@ function size(){
  const width=Math.max(1,Math.round(canvas.clientWidth*k)),height=Math.max(1,Math.round(canvas.clientHeight*k))
  if(!player||width!==canvas.width||height!==canvas.height){
    player?.dispose();canvas.width=width;canvas.height=height
-   player=createMeshPlayer(asset,{width,height});prev=0;request()
+   player=Player(asset,{width,height});prev=0;request()
  }
 }
-function go(v){active=v;get('play').textContent=v?'暂停':'播放';prev=0;request()}
+function go(v){if(v&&Number(select.value)===-1)select.value='0';active=v;get('play').textContent=v?'暂停':'播放';prev=0;request()}
 function turn(v){spin=v;get('orbit').textContent=v?'停止环绕':'环绕';prev=0;request()}
 get('play').onclick=()=>go(!active)
-select.onchange=()=>{time=0;go(true)}
-slider.oninput=()=>{go(false);time=Number(slider.value)*asset.clips[select.selectedIndex].duration}
+select.onchange=()=>{time=0;go(Number(select.value)!==-1)}
+slider.oninput=()=>{go(false);time=Number(slider.value)*asset.clips[Number(select.value)].duration}
 get('orbit').onclick=()=>turn(!spin)
 get('reset').onclick=()=>{yaw=-9;pitch=5;zoom=1;time=0;turn(false)}
 canvas.onpointerdown=e=>{if(!e.isPrimary)return;turn(false);drag=[e.clientX,e.clientY,e.pointerId];canvas.setPointerCapture(e.pointerId)}
@@ -72,6 +95,7 @@ canvas.onpointermove=e=>{if(!drag||e.pointerId!==drag[2])return;yaw+=(e.clientX-
 canvas.onlostpointercapture=()=>drag=null
 canvas.onwheel=e=>{e.preventDefault();zoom=Math.min(3,Math.max(.5,zoom*Math.exp(-e.deltaY*.001)));request()}
 canvas.onkeydown=e=>{if(e.code==='Space'){e.preventDefault();if(asset.clips.length)go(!active);else turn(!spin)}}
+if(toon&&asset.look)for(const b of document.querySelectorAll('[data-look]'))if(b.dataset.look===asset.look)b.click()
 new ResizeObserver(size).observe(canvas)
 document.addEventListener('visibilitychange',()=>{prev=0;request()})
 addEventListener('pagehide',()=>{cancelAnimationFrame(frame);frame=0;player?.dispose();player=null})

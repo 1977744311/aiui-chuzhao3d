@@ -2,7 +2,8 @@
 // data and uses the same createAssembly() contract as hand authored projects.
 import { createAssembly,createScene } from '../../chuzhao3d.js'
 import { createCanvas } from './platform.mjs'
-import { readGLB } from './input.mjs'
+import { bindings,bake } from './toon/bake.mjs'
+import { readGLB,openGLB } from './input.mjs'
 import { adapt,optimize } from './adapt.mjs'
 import { reference } from './compare.mjs'
 import { exportGLB } from './export.mjs'
@@ -24,29 +25,52 @@ function verify(asset,cameras) {
   })
 }
 export const moduleSource=asset=>'// Chuzhao3D · local static asset\nexport default '+JSON.stringify(asset)+'\n'
+export const toonModule=data=>'// Chuzhao3D · articulated ellipsoid asset\nexport default '+JSON.stringify(data)+'\n'
+export function needsSurface({root}){
+  return Boolean(root.listSkins().length||root.listAnimations().length||
+    root.listMaterials().some(m=>m.getBaseColorTexture())||
+    root.listMeshes().some(m=>m.listPrimitives().some(p=>p.listTargets().length||p.getAttribute('COLOR_0'))))
+}
 export async function convert(file,options={},progress=()=>{},opened) {
   const {minIou=.9}=options
   if(!Number.isFinite(minIou)||minIou<0||minIou>1)throw new RangeError('minIou must be in [0,1]')
   progress('read')
-  const input=await readGLB(file,options,opened)
+  let bones
+  if(options.toon){
+    opened=opened||await openGLB(file)
+    bones=bindings(opened.root)
+    if(options.parts===undefined)options={...options,parts:1024}
+  }
+  const input=await readGLB(file,{...options,binding:bones?.binding},opened)
   progress('fit')
   const fit=adapt(input,options)
   progress('refine')
   const {asset,attempts,entry,compare}=optimize(input,fit)
   const {sheet:comparison,...training}=compare(asset,{png:true})
   compare.close()
+  let toon,toonJS
+  if(bones){
+    progress('surface')
+    toon=bake(input,asset,bones,options)
+    toonJS=toonModule(toon)
+    fit.warnings=fit.warnings.filter(w=>!['STATIC_POSE_ONLY','SKIN_BASE_MESH_ONLY','TEXTURE_TO_PART_COLORS'].includes(w))
+    input.info.warnings=input.info.warnings.filter(w=>!['STATIC_POSE_ONLY','SKIN_BASE_MESH_ONLY'].includes(w))
+    if(input.info.texturedPrimitives&&!toon.maps.length)fit.warnings.push('TEXTURE_TO_PART_COLORS')
+    for(const w of bones.warnings)if(!fit.warnings.includes(w))fit.warnings.push(w)
+  }
   progress('verify')
   const test=reference(input,{pixels:256,views:holdout})
-  const {sheet:validation,...independent}=test(asset,{png:true})
+  const {sheet:validation,...independent}=test(asset,{png:true,toon})
   const replay=verify(asset,test.photos)
   test.close()
   const reasons=new Set()
   if(independent.iou<minIou)reasons.add('LOW_HELD_OUT_IOU')
   if(independent.worst<Math.max(0,minIou-.10))reasons.add('POOR_SINGLE_VIEW')
   if(independent.changedHoles||training.changedHoles)reasons.add('PROJECTED_HOLES_CHANGED')
+  if(independent.behind>.06)reasons.add('DEEP_SURFACE_GAPS')
   if(independent.colorError>32)reasons.add('HIGH_COLOR_ERROR')
   for(const w of fit.warnings){
-    if(!['TEXTURE_TO_PART_COLORS','GROUPS_MERGED','OPEN_OR_THIN_SURFACE'].includes(w))reasons.add(w)
+    if(!['TEXTURE_TO_PART_COLORS','GROUPS_MERGED','OPEN_OR_THIN_SURFACE','RIGID_PART_ANIMATION'].includes(w))reasons.add(w)
   }
   const objects=asset.groups.flatMap(g=>g.parts)
   if(objects.length>144){
@@ -76,5 +100,10 @@ export async function convert(file,options={},progress=()=>{},opened) {
     minIou,status:reasons.size?'review':'pass',reviewReasons:[...reasons],warnings:fit.warnings,
     chosen:entry.name,attempts,training,independent,replay,output:output.info,sources
   }
-  return {asset,source,js,report,comparison,validation,glb:output.bytes}
+  if(toon){
+    report.toon={detail:toon.detail,paintedParts:toon.slots.filter(s=>s.map!==undefined).length,
+      textures:toon.maps.length,inputClips:opened.root.listAnimations().length,jsBytes:new TextEncoder().encode(toonJS).byteLength,
+      clips:toon.clips.map(c=>({index:c.sourceIndex,name:c.name,duration:c.duration,channels:c.tracks.length}))}
+  }
+  return {asset,source,js,toon,toonJS,report,comparison,validation,glb:output.bytes}
 }

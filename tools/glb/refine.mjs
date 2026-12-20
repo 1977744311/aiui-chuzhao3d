@@ -23,17 +23,55 @@ function rays(p,view,w,visit) {
     const r=rx*Math.sqrt(Math.max(0,1-dy*dy/(ry*ry)))
     const a=Math.max(0,Math.ceil(cx+dy*k-r-.5))
     const b=Math.min(w,Math.floor(cx+dy*k+r-.5)+1)
-    if(b>a)visit(y*w+a,y*w+b)
+    if(b>a)visit(y*w+a,y*w+b,coeff,a,dy)
   }
 }
+// Silhouette coverage alone cannot tell if the surface seen through a
+// gap is the back of an object. Compare the first hit along each ray.
+function scan(p,view,w,visit){
+  rays(p,view,w,(lo,hi,c,x,dy)=>{
+    const [cx,,rx,ry,k,base,gx,gy,bulge]=c
+    const rem=1-dy*dy/(ry*ry)
+    const center=cx+k*dy
+    for(let i=lo;i<hi;i++,x++){
+      const dx=(x+.5-center)/rx
+      const q=base+gx*(x+.5-cx)+gy*dy+bulge*Math.sqrt(Math.max(0,rem-dx*dx))
+      visit(i,q)
+    }
+  })
+}
+export function surfaceError(asset,view,w,reference,size){
+  const depth=new Float64Array(reference.length)
+  const hit=(i,q)=>{if(q>depth[i])depth[i]=q}
+  for(const part of partsOf(asset))scan(part,view,w,hit)
+  let count=0,behind=0,ahead=0
+  for(let i=0;i<depth.length;i++)if(depth[i]&&reference[i]){
+    count++
+    const delta=(1/depth[i]-1/reference[i])/size
+    if(delta>.04)behind++
+    if(delta<-.04)ahead++
+  }
+  return {behind:count?rounded(behind/count):0,ahead:count?rounded(ahead/count):0}
+}
 function adjust(p,frames,w,by) {
-  for(const {view,counts} of frames)rays(p,view,w,(lo,hi)=>{
+  for(const f of frames)if(f.near)scan(p,f.view,w,(i,q)=>{
+    f.counts[i]+=by
+    if(q>f.min[i]&&q<f.max[i])f.near[i]+=by
+  })
+  else rays(p,f.view,w,(lo,hi)=>{
+    const {counts}=f
     for(let i=lo;i<hi;i++)counts[i]+=by
   })
 }
 function score(p,frames,w) {
   let value=0
-  for(const {view,counts,target} of frames)rays(p,view,w,(lo,hi)=>{
+  for(const f of frames)if(f.near)scan(p,f.view,w,(i,q)=>{
+    if(!f.counts[i])value+=f.target[i]
+    if(q>f.max[i])value-=2
+    else if(!f.near[i]&&q>f.min[i])value+=3
+  })
+  else rays(p,f.view,w,(lo,hi)=>{
+    const {counts,target}=f
     for(let i=lo;i<hi;i++)if(!counts[i])value+=target[i]
   })
   return value
@@ -53,7 +91,7 @@ function variants(p,original,step) {
   return options
 }
 
-export function refine(asset,photos,w,exact) {
+export function refine(asset,photos,w,exact,size) {
   const out=structuredClone(asset)
   const parts=partsOf(out)
   const start=parts.map(clone)
@@ -61,7 +99,18 @@ export function refine(asset,photos,w,exact) {
   const frames=photos.map(p=>{
     const target=new Int8Array(w*w)
     for(let i=0;i<w*w;i++)target[i]=p.rgba[4*i+3]?8:-10
-    return {view:makeView(p.camera,screen),counts:new Int16Array(w*w),target}
+    const frame={view:makeView(p.camera,screen),counts:new Int16Array(w*w),target}
+    if(size){
+      frame.near=new Int16Array(w*w)
+      frame.min=new Float64Array(w*w).fill(Infinity)
+      frame.max=new Float64Array(w*w).fill(Infinity)
+      for(let i=0;i<w*w;i++)if(p.depth[i]){
+        const z=1/p.depth[i]
+        frame.min[i]=1/(z+.035*size)
+        frame.max[i]=1/(z-.035*size)
+      }
+    }
+    return frame
   })
   for(const part of parts)adjust(part,frames,w,1)
   for(const step of [.28,.20,.14,.09,.05])for(const [i,p] of parts.entries()){

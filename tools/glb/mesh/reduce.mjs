@@ -3,12 +3,6 @@
 import {MeshoptSimplifier as simplify} from 'meshoptimizer/simplifier'
 import {createCanvas,decodeImage,encodePNG,makeIO} from '../platform.mjs'
 
-export function recommendMesh({root}){
-  return !!(root.listSkins().length || root.listAnimations().length ||
-    root.listMaterials().some(m=>m.getBaseColorTexture()) ||
-    root.listMeshes().some(m=>m.listPrimitives().some(p=>p.listTargets().length || p.getAttribute('COLOR_0'))))
-}
-
 function count(p){
   const n=(p.getIndices()||p.getAttribute('POSITION'))?.getCount()||0
   return p.getMode()===4?Math.floor(n/3):[5,6].includes(p.getMode())?Math.max(n-2,0):0

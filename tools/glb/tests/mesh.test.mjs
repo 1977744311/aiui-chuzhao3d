@@ -10,8 +10,8 @@ import {validateBytes} from 'gltf-validator'
 import {NodeIO} from '@gltf-transform/core'
 import {openGLB} from '../input.mjs'
 import {convertMesh} from '../mesh/convert.mjs'
-import {recommendMesh} from '../mesh/reduce.mjs'
-import {createPose} from '../mesh/pose.mjs'
+import {needsSurface} from '../convert.mjs'
+import {createPose} from '../../../src/pose.js'
 import {viewerHTML} from '../mesh/standalone.mjs'
 import {createMeshPlayer} from '../../../chuzhao-mesh.js'
 const path=s=>fileURLToPath(new URL('../'+s,import.meta.url))
@@ -35,8 +35,8 @@ test('a bundled ordinary GLB keeps UVs, clips, skin and inverse bind matrices',a
     assert.equal(v.issues.numErrors+v.issues.numWarnings,0,JSON.stringify(v.issues.messages.slice(0,3)))
   }
   const original=await openGLB(reef)
-  assert.equal(recommendMesh(original),true)
-  assert.equal(recommendMesh(await openGLB(path('samples/dive.glb'))),false)
+  assert.equal(needsSurface(original),true)
+  assert.equal(needsSurface(await openGLB(path('samples/dive.glb'))),false)
   const reduced=(await new NodeIO().readBinary(glb)).getRoot()
   const attributes=reduced.listMeshes()[0].listPrimitives()[0].listSemantics()
   for(const key of ['POSITION','TEXCOORD_0','JOINTS_0','WEIGHTS_0'])assert.ok(attributes.includes(key))
@@ -148,7 +148,8 @@ test('automatic CLI conversion and mesh-demo generate an independent app',()=>{
     const cli=path('cli.mjs'),app=path('../../scripts/mesh-demo.mjs')
     const gen=run(cli,'auto',reef,'generated')
     assert.equal(gen.status,0,gen.stderr)
-    assert.ok(JSON.parse(gen.stdout).player.clips.length===3)
+    assert.equal(JSON.parse(gen.stdout).toon.clips.length,3)
+    assert.equal(JSON.parse(readFileSync(join(tmp,'generated','toon.json'))).format,'chuzhao3d/toon-1')
     assert.equal(run(cli,'mesh',reef,'bad','--texture','127').status,2)
     assert.equal(run(cli,'auto',reef,'generated').status,2)
     writeFileSync(join(tmp,'mesh.json'),JSON.stringify(result.asset))

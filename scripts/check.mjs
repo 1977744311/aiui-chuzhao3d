@@ -15,6 +15,7 @@ const json = path => JSON.parse(text(path))
 const digest = (...paths) => paths.reduce((h,p)=>h.update(bytes(p)),createHash('sha256')).digest('hex')
 
 assert.deepEqual(Object.keys(bundled),Object.keys(sources))
+assert.ok(text('src/wasm-bytes.js').includes('sha256='+digest('wasm/toon.ts')))
 assert.ok(text('src/wasm-bytes.js').includes('sha256='+digest('wasm/surface.ts','wasm/prepare.ts')))
 assert.ok(text('src/wasm-bytes.js').includes('sha256='+digest('wasm/depth.ts','wasm/scan.ts','wasm/rows.ts')))
 for (const dir of ['examples/aiui','skills/aiui-chuzhao3d/assets']) {

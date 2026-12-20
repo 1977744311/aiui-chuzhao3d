@@ -22,7 +22,7 @@
 <main>
   <div class="intro">
     <div><h1>GLB 模型工坊</h1>
-      <p>导入 Blender 或其他工具导出的 GLB。保留贴图和动作，或拆成可编辑的轻量部件。</p></div>
+      <p>把 GLB 变成可编辑的 Q 版椭球模型。拖动查看遮挡，切换颗粒外观和动作。</p></div>
     <span class="privacy"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 018 0v3M12 14v3"/></svg>仅在本机处理</span>
   </div>
   <section class="bench" aria-label="适配工作区">
@@ -40,6 +40,7 @@
         </div>
         <div class="loader" id="loader" aria-live="polite"><span></span><strong id="operation">正在载入示例</strong><button id="cancel">取消</button></div>
       </div>
+      <div id="looks" aria-label="椭球造型" hidden></div>
       <div id="controls" hidden>
         <div class="transport">
           <button id="play" aria-pressed="false">播放</button>
@@ -51,7 +52,7 @@
       <div class="numbers">
         <div><span>原始三角形</span><b id="tris">—</b></div>
         <div><span id="unit">适配部件</span><b id="parts">—</b></div>
-        <div><span>四视角轮廓 IoU</span><b id="iou">—</b></div>
+        <div><span id="score-label">四视角轮廓 IoU</span><b id="iou">—</b></div>
         <div><span id="size-title">模型 JS</span><b id="size">—</b></div>
       </div>
     </div>
@@ -64,8 +65,8 @@
       </button>
       <div class="hint">支持内嵌贴图的单个 GLB，最大 48 MiB。</div>
       <label for="route" class="key">适配方式</label>
-      <select id="route"><option value="auto">自动选择 · 按模型内容</option><option value="mesh">保真网格 · 贴图和骨骼</option><option value="parts">可编辑椭球 · 静态部件</option></select>
-      <p id="route-tip" class="hint">有贴图或动作时优先保留网格。</p>
+      <select id="route"><option value="auto">Q 版椭球 · 自动适配</option><option value="toon">原版颗粒 · 曲面颜色与动作</option><option value="parts">椭球 · 只保留静态部件</option><option value="mesh">可选对照 · 三角网格</option></select>
+      <p id="route-tip" class="hint">自动识别贴图和骨骼，优先生成椭球。</p>
       <div id="mesh-options" hidden>
         <div class="limits">
           <div><label for="triangles" class="key">目标三角形</label>
@@ -79,12 +80,12 @@
         <label class="mono"><input id="mono" type="checkbox"> 单绿预览</label>
       </div>
       <div id="part-options">
-      <label for="mode" class="key">预览遮挡方式</label>
-      <select id="mode"><option value="painter">极速 · 中心排序</option><option value="contour">均衡 · 轮廓采样</option><option selected value="depth">精确 · 逐像素遮挡</option></select>
-      <div class="section-title"><label for="budget" class="key">部件上限</label><output id="budget-value" for="budget">96</output></div>
+      <div id="static-controls"><label for="mode" class="key">预览遮挡方式</label>
+      <select id="mode"><option value="painter">极速 · 中心排序</option><option value="contour">均衡 · 轮廓采样</option><option selected value="depth">精确 · 逐像素遮挡</option></select></div>
+      <div class="section-title"><label for="budget" class="key">部件上限</label><input type="number" min="1" max="1024" step="1" value="96" id="budget-value" aria-label="部件上限数值"></div>
       <input id="budget" type="range" min="1" max="1024" value="96">
-      <div class="ends fine"><span>1</span><span>144 · 常规</span><span>1024</span></div>
-      <div id="capacity" class="hint" hidden>已启用扩展档，超过 144 件的模型会增加绘制开销。眼镜上请实测帧率。</div>
+      <div id="quick" class="ends fine"><button data-budget="96">96</button><button data-budget="144">144 · 常规</button><button data-budget="384">384</button><button data-budget="1024">1024</button></div>
+      <div id="capacity" class="hint" hidden>扩展档适合电脑预览，眼镜上优先试 144 件以内。</div>
       </div>
       <button id="run" class="primary">开始适配 <span aria-hidden="true">→</span></button>
       <p id="state" role="status" aria-live="polite">准备示例</p>
