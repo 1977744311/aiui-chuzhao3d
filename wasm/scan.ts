@@ -83,24 +83,27 @@ export function scan(z: Float64Array, runs: Int32Array, width: i32, height: i32,
 
 // For the contour path only. Recover the boundary more accurately than the
 // sample spacing by testing the two incident surfaces between adjacent rays.
-function edge(rec:Float64Array,prev:i32,index:i32,px:f64,py:f64,dx:f64,dy:f64):f64 {
+function edge(rec:Float64Array,prev:i32,px:f64,py:f64,dx:f64,dy:f64,
+  cx:f64,cy:f64,ub:f64,vb:f64,kb:f64,base:f64,gb:f64,hb:f64,bb:f64):f64 {
   if (prev<0) return .5
-  const a=prev*9,b=index*9
-  const ax=px-rec[a], ay=py-rec[a+1], bx=px-rec[b], by=py-rec[b+1]
-  const d0=rec[a+5]+ax*rec[a+6]+ay*rec[a+7]-(rec[b+5]+bx*rec[b+6]+by*rec[b+7])
-  const dd=dx*(rec[a+6]-rec[b+6])+dy*(rec[a+7]-rec[b+7])
-  let t=.5, s=.25
+  const a=prev*9
+  const ax=px-rec[a], ay=py-rec[a+1], bx=px-cx, by=py-cy
+  const ga=rec[a+6],ha=rec[a+7]
+  const d0=rec[a+5]+ax*ga+ay*ha-(base+bx*gb+by*hb)
+  const dd=dx*(ga-gb)+dy*(ha-hb)
+  const ua=rec[a+2],va=rec[a+3],ka=rec[a+4],ba=rec[a+8]
+  let t=.5
   for(let j=0;j<3;j++) {
-    const y=ay+dy*t, x=ax+dx*t-y*rec[a+4]
-    const qa=1-x*x*rec[a+2]-y*y*rec[a+3]
+    const s=j===0?.25:j===1?.125:.0625
+    const y=ay+dy*t, x=ax+dx*t-y*ka
+    const qa=1-x*x*ua-y*y*va
     if(qa<=0) t-=s
     else {
-      const v=by+dy*t,u=bx+dx*t-v*rec[b+4]
-      const qb=1-u*u*rec[b+2]-v*v*rec[b+3]
-      if(d0+dd*t+rec[a+8]*Math.sqrt(qa)>rec[b+8]*Math.sqrt(Math.max(0,qb)))t+=s
+      const v=by+dy*t,u=bx+dx*t-v*kb
+      const qb=1-u*u*ub-v*v*vb
+      if(d0+dd*t+ba*Math.sqrt(qa)>bb*Math.sqrt(Math.max(0,qb)))t+=s
       else t-=s
     }
-    s*=.5
   }
   return t
 }
@@ -118,6 +121,7 @@ export function contour(z:Float64Array, owners:Int32Array, mask:Int32Array, rec:
   const right=<i32>Math.min(width,Math.ceil((cx+half+pad)/sx))
   const first=<i32>Math.max(0,Math.floor((cy-ry-pad)/sy))
   const end=<i32>Math.min(height,Math.ceil((cy+ry+pad)/sy))
+  if (left>=right || first>=end) return 0
   const stride=width+2
   // Save only potential left-edge starts in the unused tail of the mask.
   // At most ceil(width/2) starts per row. No rescan over the bounding box.
@@ -179,7 +183,7 @@ export function contour(z:Float64Array, owners:Int32Array, mask:Int32Array, rec:
       const tx=-dy,ty=dx, step=tx+ty*stride
       const ax=(<f64>x+.5)*sx,ay=(<f64>y+.5)*sy
       const inner=x+dx>=left&&x+dx<right&&y+dy>=first&&y+dy<end
-      const t=inner ? edge(rec,(mask[pos]>>4)-2,index,ax,ay,dx*sx,dy*sy):.5
+      const t=inner ? edge(rec,(mask[pos]>>4)-2,ax,ay,dx*sx,dy*sy,cx,cy,qx,qy,shear,base,gx,gy,bulge):.5
       const xx=<i32>Math.round(4*(ax+t*dx*sx)), yy=<i32>Math.round(4*(ay+t*dy*sy))
       if(n>=runs.length-1)return -2
       runs[n++]=yy*pitch+xx

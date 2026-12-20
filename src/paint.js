@@ -53,8 +53,34 @@ export function identity(ctx) {
   ctx.globalAlpha = 1
 }
 
-// Rotate the projected unit disc toward the half vector. Use direct path
-// commands so the same material also works in hosts without Path2D.
+// These two paths are invariant under the projected unit transform. Some
+// hosts expose only a subset of Path2D, so keep the direct Canvas path too.
+let highlight,disc
+function shineShape(ctx) {
+  ctx.moveTo(-.84,-.39)
+  ctx.quadraticCurveTo(-.67,-.83,-.18,-.91)
+  ctx.quadraticCurveTo(-.62,-.72,-.72,-.41)
+  ctx.quadraticCurveTo(-.82,-.24,-.84,-.39)
+  ctx.moveTo(.29,.91)
+  ctx.quadraticCurveTo(.74,.71,.92,.25)
+  ctx.quadraticCurveTo(.83,.77,.29,.91)
+}
+if (typeof Path2D==='function') {
+  try {
+    const shape=new Path2D()
+    if (typeof shape.quadraticCurveTo==='function') {
+      shineShape(shape)
+      highlight=shape
+    } else {
+      highlight=new Path2D('M-.84 -.39Q-.67 -.83 -.18 -.91Q-.62 -.72 -.72 -.41Q-.82 -.24 -.84 -.39M.29 .91Q.74 .71 .92 .25Q.83 .77 .29 .91')
+    }
+    if(typeof shape.arc==='function'){
+      const circle=new Path2D()
+      circle.arc(0,0,1,0,TAU)
+      disc=circle
+    }
+  } catch { /* record paths directly */ }
+}
 function lacquer(ctx,m,b,o,preparedGloss) {
   if (preparedGloss) ctx.setTransform(b[o+4],b[o+5],b[o+6],b[o+7],b[o],b[o+1])
   else {
@@ -65,24 +91,24 @@ function lacquer(ctx,m,b,o,preparedGloss) {
     ctx.setTransform(a*c,h*c+d*s,-a*s,d*c-h*s,b[o],b[o+1])
   }
   ctx.fillStyle = ramp(ctx,m.tone)
-  ctx.beginPath()
-  ctx.arc(0,0,1,0,TAU)
-  ctx.fill()
+  if (disc) ctx.fill(disc)
+  else {
+    ctx.beginPath()
+    ctx.arc(0,0,1,0,TAU)
+    ctx.fill()
+  }
   if (m.shine) {
     ctx.globalAlpha = m.opacity*(.46+.47*b[o+9])
     ctx.fillStyle = m.shine
-    ctx.beginPath()
-    ctx.moveTo(-.84,-.39)
-    ctx.quadraticCurveTo(-.67,-.83,-.18,-.91)
-    ctx.quadraticCurveTo(-.62,-.72,-.72,-.41)
-    ctx.quadraticCurveTo(-.82,-.24,-.84,-.39)
-    ctx.moveTo(.29,.91)
-    ctx.quadraticCurveTo(.74,.71,.92,.25)
-    ctx.quadraticCurveTo(.83,.77,.29,.91)
-    ctx.fill()
+    if(highlight)ctx.fill(highlight)
+    else {
+      ctx.beginPath()
+      shineShape(ctx)
+      ctx.fill()
+    }
+    ctx.globalAlpha = m.opacity
   }
   ctx.setTransform(1,0,0,1,0,0)
-  ctx.globalAlpha = m.opacity
 }
 
 function contour(ctx,x,y,a,b,rotation) {
@@ -106,11 +132,12 @@ export function flatPaint(ctx,m,x,y,major,minor,rotation,lit,width) {
   if (m.opacity !== 1) ctx.globalAlpha = 1
 }
 export function paint(ctx,m,b,o,flat,packedAxes,preparedGloss) {
-  const x = b[o], y = b[o+1], a = b[o+4], h = b[o+5], d = b[o+6]
+  const x = b[o], y = b[o+1]
   let major, minor, rot, k
   if (packedAxes) {
     major = b[o+10]; minor = b[o+11]; rot = b[o+12]; k = b[o+15]
   } else {
+    const a = b[o+4], h = b[o+5], d = b[o+6]
     const xx = a*a, yy = h*h+d*d, xy = 2*a*h
     major = Math.sqrt((xx+yy+Math.sqrt((xx-yy)*(xx-yy)+xy*xy))/2)
     minor = a*d/major
@@ -121,7 +148,7 @@ export function paint(ctx,m,b,o,flat,packedAxes,preparedGloss) {
   }
   const width = m.lineWidth*.8*k
   if (flat) return flatPaint(ctx,m,x,y,major,minor,rot,b[o+9],width)
-  ctx.globalAlpha = m.opacity
+  if (m.opacity!==1) ctx.globalAlpha = m.opacity
   lacquer(ctx,m,b,o,preparedGloss)
   if (width) {
     contour(ctx,x,y,major,minor,rot)

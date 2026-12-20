@@ -13,17 +13,25 @@ export { createSpring, ease, sampleTrack } from './motion.js'
 export function createScene(options = {}) {
   const screen = viewport(options)
   const requested = options.backend ?? 'auto'
+  const defaultQuality = options.quality ?? 'gloss'
   let kernel = createKernel(requested)
   const visibility = options.visibility ?? 'depth'
   if (!['depth','contour','painter'].includes(visibility)) throw new RangeError('Expected depth, contour or painter')
   const approximate = visibility === 'contour'
-  let busy = false, nativeDepth, jsDepth
+  let busy = false, nativeDepth, jsDepth, disposed = false
+  function dispose() {
+    if (busy) throw new Error('Cannot dispose during a frame')
+    kernel = nativeDepth = jsDepth = null
+    disposed = true
+  }
   function project(camera, points) {
+    if (disposed) throw new Error('Scene disposed')
     if (!Array.isArray(points)) throw new TypeError('Expected an array of world points')
     const view = makeView(camera,screen)
     return kernel && !busy ? kernel.project(view,points) : projectJS(view,points)
   }
-  function draw(ctx, camera, models, quality = options.quality ?? 'gloss') {
+  function draw(ctx, camera, models, quality = defaultQuality) {
+    if (disposed) throw new Error('Scene disposed')
     if (busy) throw new Error('Do not draw recursively on the same scene')
     if (quality !== 'flat' && quality !== 'gloss') throw new RangeError('Expected gloss or flat')
     if (!Array.isArray(models)) throw new TypeError('Expected an array of models')
@@ -133,5 +141,5 @@ export function createScene(options = {}) {
     return { backend: wasm ? 'wasm' : 'js', fallback: reason, visibility, quality: flat ? 'flat' : 'gloss',
       submitted: count, drawn, culled: count-drawn, packed }
   }
-  return Object.freeze({ visibility, get backend() { return kernel ? 'wasm' : 'js' }, draw, project })
+  return Object.freeze({ visibility, dispose, get disposed() { return disposed }, get backend() { return kernel ? 'wasm' : 'js' }, draw, project })
 }

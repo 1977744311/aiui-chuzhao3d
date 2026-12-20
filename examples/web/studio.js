@@ -40,16 +40,29 @@ function storeView() {
 function refresh() {
   if (frame === null && inView && !document.hidden) frame = requestAnimationFrame(tick)
 }
+let requestedBackend
+function releaseBackground() {
+  if (background) { background.width=1; background.height=1; background=null }
+}
 function resize() {
   const px = Math.min(2,devicePixelRatio || 1)
-  width = canvas.width = Math.max(1,Math.round(canvas.clientWidth*px))
-  height = canvas.height = Math.max(1,Math.round(canvas.clientHeight*px))
-  background = null
+  const nextWidth = Math.max(1,Math.round(canvas.clientWidth*px))
+  const nextHeight = Math.max(1,Math.round(canvas.clientHeight*px))
+  const backend = el('backend').value
+  if (scene && width===nextWidth && height===nextHeight && scene.visibility===visibility.value && requestedBackend===backend) return
+  scene?.dispose()
+  requestedBackend=backend
+  if (width!==nextWidth||height!==nextHeight) {
+    width=canvas.width=nextWidth
+    height=canvas.height=nextHeight
+    releaseBackground()
+  }
   scene = createScene({ width,height,cy:height*.52,backend:el('backend').value, visibility:el('visibility').value })
   refresh()
 }
 function tick(now) {
   frame = null
+  if (!scene) return
   const dt = last == null ? 0 : Math.min(.05,(now-last)/1000)
   last = now
   if (playing) time += dt
@@ -144,7 +157,7 @@ el('zoom').oninput = e => zoom(e.target.value)
 el('mode').onchange = refresh
 el('palette').onchange = e => {
   canvas.parentElement.classList.toggle('mono',e.target.value === 'mono')
-  background = null
+  releaseBackground()
   refresh()
 }
 el('backend').onchange = resize
@@ -198,7 +211,7 @@ function select(entry,writeURL = false) {
   el('source').href=repository+'/blob/main/'+entry.source
   canvas.setAttribute('aria-label',entry.title+'三维模型，拖动或用方向键旋转，空格切换播放')
   canvas.parentElement.dataset.model=entry.id
-  background=null
+  releaseBackground()
   target=0
   split.reset(0)
   el('explode').setAttribute('aria-pressed','false')
@@ -229,6 +242,7 @@ function thumbnails() {
     button.onclick=()=>select(item,true)
     gallery.append(button)
   }
+  thumb.dispose()
 }
 
 function compare() {
@@ -242,6 +256,7 @@ function compare() {
     context.fillRect(0,0,width,height)
     const world=createScene({width,height,cy:height*.53,visibility})
     part.draw(context,world,{yaw:68,pitch:-26,zoom:2.08,time:0})
+    world.dispose()
   }
   wipe.oninput=()=>el('comparison').style.setProperty('--split',wipe.value+'%')
   wipe.oninput()
@@ -277,3 +292,12 @@ new IntersectionObserver(([entry])=>{
 }).observe(canvas)
 resize()
 syncPlay()
+
+window.addEventListener('pagehide',()=>{
+  if(frame!==null)cancelAnimationFrame(frame)
+  frame=last=null
+  scene?.dispose()
+  scene=null
+  releaseBackground()
+})
+window.addEventListener('pageshow',()=>{if(!scene)resize()})

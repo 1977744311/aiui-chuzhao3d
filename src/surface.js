@@ -11,7 +11,7 @@ function angle(az, el) {
 export function detail(ctx, v, frame, i, paint) {
   const wasm = !frame.shapes
   if (wasm) frame.surface(i)
-  const shape = wasm ? null : frame.shapes[i]
+  let shape = wasm ? null : frame.shapes[i]
   let live = true
   function check() {
     if (!live) throw new Error('Surface tools are only valid inside their callback')
@@ -67,5 +67,10 @@ export function detail(ctx, v, frame, i, paint) {
   }
   ctx.save()
   try { paint({ decal: stamp, stroke, band }) }
-  finally { live = false; ctx.restore() }
+  finally {
+    live = false
+    ctx.restore()
+    // Even an accidentally saved callback must not retain its canvas or Wasm frame.
+    ctx = frame = shape = v = null
+  }
 }

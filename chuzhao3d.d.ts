@@ -94,6 +94,8 @@ export interface Model {
   segment(options: Segment): Part
 }
 export interface Scene {
+  readonly disposed: boolean
+  dispose(): void
   readonly visibility: Visibility
   readonly backend: Backend
   project(camera: Camera, points: readonly Vec3[]): (Projection | null)[]
