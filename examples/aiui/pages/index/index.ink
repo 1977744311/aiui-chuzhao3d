@@ -65,6 +65,7 @@ export default {
   onHide() { this.hidden = true; this.loop?.pause() },
   onUnload() {
     this.loop?.destroy()
+    this.scene?.dispose()
     this.loop = this.plane = this.scene = this.screen = null
   }
 }

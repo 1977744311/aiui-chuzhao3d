@@ -4,8 +4,8 @@ import { resolve, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 const root = fileURLToPath(new URL('..',import.meta.url))
 const [scenario='flight',dir,variant] = process.argv.slice(2)
-if (!['flight','poses','orbit'].includes(scenario)) throw new Error('Use flight, poses or orbit')
-if (variant && variant!=='contour') throw new Error('Use contour for the optional variant')
+if (!['flight','poses','orbit','soak'].includes(scenario)) throw new Error('Use flight, poses, orbit or soak')
+if (variant && (variant!=='contour'||scenario==='soak')) throw new Error('Use contour for the optional variant')
 const target = resolve(dir || join(root,'dist',scenario))
 if (existsSync(target)) throw new Error('Use a fresh output directory: '+target)
 function copy(from,to) {
@@ -16,7 +16,7 @@ function copy(from,to) {
 for (const path of ['AGENTS.md','app.js','app.json','chuzhao3d.js','LICENSE','THIRD_PARTY_NOTICES.txt',
   'canvas-boost.js','canvas-boost.LICENSE','models/flight.js']) copy('examples/aiui/'+path,path)
 const page = 'pages/index/index.ink'
-const pages = {flight:'examples/aiui/'+page,poses:'tests/inklab/poses.ink',orbit:'benchmarks/orbit.ink'}
+const pages = {flight:'examples/aiui/'+page,poses:'tests/inklab/poses.ink',orbit:'benchmarks/orbit.ink',soak:'benchmarks/soak.ink'}
 copy(pages[scenario],page)
 if (scenario === 'poses') copy('tests/poses.js','poses.js')
 copy('tests/inklab/'+scenario+'.mjs','e2e/scenarios/'+scenario+'.mjs')
