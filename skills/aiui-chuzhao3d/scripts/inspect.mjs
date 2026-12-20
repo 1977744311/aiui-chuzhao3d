@@ -59,11 +59,12 @@ export function sampleTimes(asset,rate=24) {
   return Array.from(times).sort((a,b)=>a-b)
 }
 
-export function inspect(source,{times,rate=24,overlaps=true}={}) {
+export function inspect(source,{times,rate=24,overlaps=true,capacity=144}={}) {
   const {assembly,asset,constraints,revision,overlapGroups}=compile(source)
   const groups=asset.groups.filter(g=>g.parts.length).length
   const parts=asset.groups.reduce((s,g)=>s+g.parts.length,0)
-  const budget={groups,parts,maxGroups:8,maxParts:144,fallback:groups>8?'groups':parts>144?'parts':null}
+  if(capacity!==144&&capacity!==1024)throw new RangeError('Expected queue capacity of 144 or 1024')
+  const budget={groups,parts,maxGroups:8,maxParts:capacity,fallback:groups>8?'groups':parts>capacity?'parts':null}
   times=times??sampleTimes(asset,rate)
   if(!Array.isArray(times)||!times.length||!times.every(Number.isFinite))throw new Error('Invalid sample times')
   const findings=new Map()

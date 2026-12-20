@@ -9,9 +9,10 @@ import { exportGLB } from './export.mjs'
 
 export const holdout=[['TEST A',17,15],['TEST B',125,60],['TEST C',-25,-42],['TEST D',-110,14]]
 function verify(asset,cameras) {
+  const capacity=asset.groups.reduce((n,g)=>n+g.parts.length,0)>144?1024:144
   const rig=createAssembly(asset),canvas=createCanvas(256,256),ctx=canvas.getContext('2d')
   return ['painter','contour','depth'].map(visibility=>{
-    const scene=createScene({width:256,height:256,visibility,backend:'wasm'})
+    const scene=createScene({width:256,height:256,visibility,backend:'wasm',capacity})
     const results=cameras.map(({camera})=>{
       ctx.clearRect(0,0,256,256)
       return scene.draw(ctx,camera,rig.models,'gloss')
@@ -48,6 +49,10 @@ export async function convert(file,options={},progress=()=>{}) {
     if(!['TEXTURE_TO_PART_COLORS','GROUPS_MERGED','OPEN_OR_THIN_SURFACE'].includes(w))reasons.add(w)
   }
   const objects=asset.groups.flatMap(g=>g.parts)
+  if(objects.length>144){
+    fit.warnings.push('EXTENDED_FRAME_QUEUE')
+    reasons.add('EXTENDED_FRAME_QUEUE')
+  }
   const membership=new Map()
   for(const p of objects){
     const key=p.id.slice(0,p.id.lastIndexOf('.e'))
@@ -67,7 +72,7 @@ export async function convert(file,options={},progress=()=>{}) {
   }
   const report={
     version:1,source:input.info,mode:fit.mode,partLimit:fit.parts,resolution:fit.resolution,
-    groups:asset.groups.length,parts:objects.length,assetModuleBytes:new TextEncoder().encode(js).length,
+    groups:asset.groups.length,parts:objects.length,capacity:objects.length>144?1024:144,assetModuleBytes:new TextEncoder().encode(js).length,
     minIou,status:reasons.size?'review':'pass',reviewReasons:[...reasons],warnings:fit.warnings,
     chosen:entry.name,attempts,training,independent,replay,output:output.info,sources
   }

@@ -28,12 +28,14 @@ export function createScene(options = {}) {
   if (!['depth','contour','painter'].includes(visibility)) throw new RangeError('Expected depth, contour or painter')
   const approximate = visibility === 'contour'
   const slot = approximate ? 1 : 0
-  const reuse = options.reuse !== false && screen.width<=480 && screen.height<=352
+  const capacity = options.capacity ?? 144
+  if (capacity!==144 && capacity!==1024) throw new RangeError('Expected a frame capacity of 144 or 1024')
+  const reuse = capacity===144 && options.reuse !== false && screen.width<=480 && screen.height<=352
   let kernel
   if (reuse && idleKernel && (requested==='wasm' || requested==='auto')) {
     kernel=idleKernel
     idleKernel=null
-  } else kernel=createKernel(requested)
+  } else kernel=createKernel(requested,capacity===1024)
   function acquireDepth() {
     const entry=reuse && idleDepth[slot]
     if (entry && entry.w===screen.width && entry.h===screen.height) {

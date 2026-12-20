@@ -87,7 +87,7 @@ export function reference(input,{pixels=240,views=angles}={}) {
     return {name,camera,rgba:triangles(input.parts,screen,camera)}
   })
   const canvas=createCanvas(width,height),ctx=canvas.getContext('2d')
-  const scene=createScene({width,height,visibility:'depth',backend:'wasm'})
+  const scene=createScene({width,height,visibility:'depth',backend:'wasm',capacity:1024})
   const compare=(asset,{png=false}={})=>{
     const m=structuredClone(asset)
     for(const group of m.groups)for(const p of group.parts){

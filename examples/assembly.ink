@@ -11,6 +11,7 @@ export default {
   onReady(){
     this.screen=wx.createCanvasContext('stage')
     this.model=createAssembly(asset)
+    this.capacity=asset.groups.reduce((n,g)=>n+g.parts.length,0)>144?1024:144
     this.view=0
     this.yaw=-54
     this.scenes={}
@@ -22,7 +23,7 @@ export default {
     const loop=this.loop=createRenderer({context:this.screen,width:480,height:352})
     loop.start((ctx,dt,time)=>{
       const mode=modes[this.view]
-      if(!this.scenes[mode])this.scenes[mode]=createScene({visibility:mode})
+      if(!this.scenes[mode])this.scenes[mode]=createScene({visibility:mode,capacity:this.capacity})
       const stats=this.model.draw(ctx,this.scenes[mode],{...camera,yaw:this.yaw+5*Math.sin(time),pitch:16},time)
       ctx.setTransform(1,0,0,1,0,0)
       ctx.fillStyle='#40ff5e';ctx.font='18px sans-serif';ctx.textAlign='left'

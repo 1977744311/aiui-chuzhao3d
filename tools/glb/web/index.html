@@ -58,8 +58,9 @@
       <label for="mode" class="key">预览遮挡方式</label>
       <select id="mode"><option value="painter">极速 · 中心排序</option><option value="contour">均衡 · 轮廓采样</option><option selected value="depth">精确 · 逐像素遮挡</option></select>
       <div class="section-title"><label for="budget" class="key">部件上限</label><output id="budget-value" for="budget">96</output></div>
-      <input id="budget" type="range" min="1" max="144" value="96">
-      <div class="ends fine"><span>1</span><span>144</span></div>
+      <input id="budget" type="range" min="1" max="1024" value="96">
+      <div class="ends fine"><span>1</span><span>144 · 常规</span><span>1024</span></div>
+      <div id="capacity" class="hint" hidden>已启用扩展档，超过 144 件的模型会增加绘制开销。眼镜上请实测帧率。</div>
       <button id="run" class="primary">开始适配 <span aria-hidden="true">→</span></button>
       <p id="state" role="status" aria-live="polite">准备示例</p>
       <div id="downloads">

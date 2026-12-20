@@ -1,13 +1,17 @@
-import { bytes } from './wasm-bytes.js'
+import { bytes, wideBytes } from './wasm-bytes.js'
 import { RAD, vector, projectTo } from './camera.js'
 import { world, ellipse } from './geometry.js'
 
 // One module per JS realm, one memory per scene. Keep host compilation lazy.
-let compiled
-export function createKernel(backend) {
+let compiled, wideCompiled
+export function createKernel(backend,wide=false) {
   if (backend === 'js') return null
   if (backend !== 'auto' && backend !== 'wasm') throw new RangeError('Expected auto, wasm or js')
   try {
+    if (wide) {
+      if (!wideCompiled) wideCompiled = new WebAssembly.Module(wideBytes)
+      return new Kernel(new WebAssembly.Instance(wideCompiled).exports)
+    }
     if (!compiled) compiled = new WebAssembly.Module(bytes)
     return new Kernel(new WebAssembly.Instance(compiled).exports)
   } catch (error) {

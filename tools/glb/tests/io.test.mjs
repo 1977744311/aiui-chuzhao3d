@@ -75,7 +75,7 @@ test('budget and invalid input are explicit, without accidental overwrites',fold
   writeFileSync(bad,'not-a-model')
   await assert.rejects(readGLB(bad),/GLB/)
   const src=await readGLB(demo)
-  assert.throws(()=>adapt(src,{parts:145}))
+  assert.throws(()=>adapt(src,{parts:1025}))
   assert.throws(()=>adapt(src,{parts:0}))
   assert.throws(()=>adapt(src,{resolution:9}))
   assert.throws(()=>adapt(src,{mode:'__proto__'}))

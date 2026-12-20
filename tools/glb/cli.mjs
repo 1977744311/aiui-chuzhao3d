@@ -7,7 +7,7 @@ import {convert} from './convert.mjs'
 import {exportGLB} from './export.mjs'
 const usage=`node tools/glb/cli.mjs inspect <model.glb>
 node tools/glb/cli.mjs import <model.glb> <new-directory> [--mode painter|contour|depth]
-    [--parts 1..144] [--resolution 24..128] [--size 210] [--nodes A,B] [--min-iou 0.90] [--strict]
+    [--parts 1..1024] [--resolution 24..128] [--size 210] [--nodes A,B] [--min-iou 0.90] [--strict]
 node tools/glb/cli.mjs export <project.json> <new.glb> [--time seconds] [--slices 32] [--units-per-metre 1000] [--transform report.json]
 `
 function parse(args,allowed) {

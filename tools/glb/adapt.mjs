@@ -19,7 +19,7 @@ function average(part) {
 }
 export function adapt(input,{mode='contour',parts=budgets[mode],resolution=72}={}){
   if(!Object.hasOwn(budgets,mode))throw new Error('Expected painter, contour or depth')
-  if(!Number.isInteger(parts)||parts<1||parts>144)throw new RangeError('Expected 1..144 parts')
+  if(!Number.isInteger(parts)||parts<1||parts>1024)throw new RangeError('Expected 1..1024 parts')
   if(!Number.isInteger(resolution)||resolution<24||resolution>128)throw new RangeError('Expected 24..128 samples')
   const selected=input.parts.slice(0,parts)
   const groupKeys=[...new Set(selected.map(p=>p.node))]

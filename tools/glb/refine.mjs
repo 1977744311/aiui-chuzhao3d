@@ -87,13 +87,13 @@ export function recolor(asset,photos,w,exact) {
   const counts=new Uint32Array(parts.length)
   const colors=new Map()
   for(const [i,p] of partsOf(ids).entries()){
-    const rgb=[i+1,(i*137+37)%255,(i*59+121)%255]
+    const rgb=[(i+1)&255,(i*137+37)%255,(i*59+121)%255]
     colors.set(rgb[0]*65536+rgb[1]*256+rgb[2],i)
     const color=hex(rgb)
     p.material={lineWidth:0,shine:false,tones:[color,color,color,color]}
   }
   const canvas=createCanvas(w,w),ctx=canvas.getContext('2d')
-  const assembly=createAssembly(ids),scene=createScene({width:w,height:w,backend:'wasm',visibility:'depth'})
+  const assembly=createAssembly(ids),scene=createScene({width:w,height:w,backend:'wasm',visibility:'depth',capacity:parts.length>144?1024:144})
   for(const {camera,rgba} of photos){
     ctx.clearRect(0,0,w,w)
     scene.draw(ctx,camera,assembly.models,'flat')

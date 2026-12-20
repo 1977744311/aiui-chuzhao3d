@@ -6,9 +6,9 @@ const STRIDE:i32=13
 let map=new Int32Array(0)
 let rec=new Float64Array(0)
 let count:i32=0
-export function allocate(w:i32,h:i32):void {
+export function allocate(w:i32,h:i32,capacity:i32):void {
   map=new Int32Array(w*h)
-  rec=new Float64Array(144*STRIDE)
+  rec=new Float64Array(capacity*STRIDE)
   reset(w,h)
 }
 export function reset(w:i32,h:i32):void {
@@ -21,7 +21,7 @@ export function reset(w:i32,h:i32):void {
 export function rasterRows(runs:Int32Array,width:i32,height:i32,
   cx:f64,cy:f64,rx:f64,ry:f64,shear:f64,base:f64,gx:f64,gy:f64,bulge:f64,
   nearInv:f64,pad:f64,opaque:i32):i32 {
-  if(count>=144 || !(rx>0 && ry>0 && pad>=0 && bulge>=0))return -2
+  if(count*STRIDE>=rec.length || !(rx>0 && ry>0 && pad>=0 && bulge>=0))return -2
   const half=Math.sqrt(rx*rx+shear*shear*ry*ry)
   const left=<i32>Math.max(0,Math.floor(cx-half-pad))
   const right=<i32>Math.min(width,Math.ceil(cx+half+pad))

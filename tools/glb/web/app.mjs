@@ -71,7 +71,7 @@ function draw(now){
   const visibility=el('mode').value
   if(scene?.visibility!==visibility){
     clearScene()
-    scene=createScene({width:w,height:h,visibility,cy:h*.51})
+    scene=createScene({width:w,height:h,visibility,cy:h*.51,capacity:current.report.capacity})
   }
   if(rotate){
     yaw=(yaw+Math.min(50,last?now-last:0)*.026+180)%360-180
@@ -134,6 +134,7 @@ canvas.onkeydown=e=>{
 }
 
 const notes={
+  EXTENDED_FRAME_QUEUE:'已启用 1024 件 Wasm 队列，请配套使用新版 SDK。眼镜端优先尝试 144 件以内。',
   LOW_HELD_OUT_IOU:'复核角度合并后的重合度低于 90%，可尝试提高部件上限。',
   POOR_SINGLE_VIEW:'个别角度的轮廓差异明显，请逐角度查看。',
   PROJECTED_HOLES_CHANGED:'有视角出现开口封闭或额外空隙，请对照原网格。',
@@ -170,7 +171,7 @@ function code(){
   el('snippet').textContent=[
     "import { createAssembly, createScene } from './chuzhao3d.js'",
     "import asset from './asset.js'",'',
-    "const scene = createScene({ width: 480, height: 352, visibility: '"+visibility+"' })",
+    "const scene = createScene({ width: 480, height: 352, capacity: "+current.report.capacity+", visibility: '"+visibility+"' })",
     'const model = createAssembly(asset)','',
     'export function draw(ctx, seconds) {',
     '  model.draw(ctx, scene, { yaw: seconds * 25, pitch: 12, distance: 840, zoom: 1.26 }, seconds)',
@@ -260,6 +261,7 @@ function choose(f,isDemo=false){
     return
   }
   file=f;example=isDemo
+  el('capacity').hidden=Number(el('budget').value)<=144
   el('filename').textContent=f.name+' · '+human(f.size)
   run()
 }
@@ -270,6 +272,7 @@ el('run').onclick=run
 el('cancel').onclick=()=>{cancel();discard();el('stage-id').textContent='GLB / IDLE';el('model-name').textContent='已取消';status('已停止转换，可重新开始。')}
 el('budget').oninput=e=>{
   el('budget-value').value=e.target.value
+  el('capacity').hidden=Number(e.target.value)<=144
   if(current){
     const stale=Number(e.target.value)!==current.report.partLimit
     el('save').disabled=stale

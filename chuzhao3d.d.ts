@@ -16,6 +16,7 @@ export interface Camera {
 export type Visibility = 'depth' | 'contour' | 'painter'
 export interface SceneOptions {
   reuse?: boolean
+  capacity?: 144 | 1024
   visibility?: Visibility
   width?: number
   height?: number

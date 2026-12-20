@@ -10,8 +10,9 @@ let cells = new Int32Array(0)
 let owners = new Int32Array(0)
 let record = new Float64Array(0)
 
-export function init(w: i32, h: i32, maxSurfaces: i32): usize {
-  if (width!==0 || maxSurfaces<0 || maxSurfaces>144) return 0
+export function init(w: i32, h: i32, maxSurfaces: i32, queue: i32): usize {
+  if (width!==0 || maxSurfaces<0 || maxSurfaces>1024) return 0
+  if (queue!==0 && queue!==144 && queue!==1024) return 0
   if (w<=0 || h<=0 || w>16384 || h>16384 || w*h>16777216) return 0
   width=w; height=h
   z = new Float64Array(maxSurfaces>0?w*h:0)
@@ -23,7 +24,7 @@ export function init(w: i32, h: i32, maxSurfaces: i32): usize {
     record = new Float64Array(maxSurfaces*9)
   } else {
     // At most ceil(width/2) disjoint spans per row, two i32 per span.
-    allocate(w,h)
+    allocate(w,h,queue===1024?1024:144)
     spans = new Int32Array((w+1)*h)
   }
   return spans.dataStart
