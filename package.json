@@ -24,7 +24,8 @@
     "assembly": "node scripts/assembly.mjs",
     "glb": "node tools/glb/cli.mjs",
     "build:glb": "node tools/glb/mesh/build.mjs && node tools/glb/build-web.mjs",
-    "test:glb": "npm --prefix tools/glb test"
+    "test:glb": "npm --prefix tools/glb test",
+    "mesh-demo": "node scripts/mesh-demo.mjs"
   },
   "devDependencies": {
     "@napi-rs/canvas": "1.1.1",

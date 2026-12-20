@@ -118,7 +118,7 @@ function setup(asset,screen) {
 
 export function createMeshPlayer(asset,options={}){
   const screen=viewport(options)
-  let state=setup(asset,screen),target,owner
+  let state=setup(asset,screen),targets=new WeakMap()
   const clips=Object.freeze(asset.clips.map(({name,duration})=>Object.freeze({name,duration})))
   function render(frame){
     if(!state)throw new Error('Player disposed')
@@ -126,15 +126,16 @@ export function createMeshPlayer(asset,options={}){
   }
   function draw(ctx,frame){
     const stats=render(frame)
-    if(owner!==ctx||!target){
+    let target=targets.get(ctx)
+    if(!target){
       if(typeof ctx?.createImageData!=='function'||typeof ctx?.putImageData!=='function')throw new Error('Canvas pixel access required')
       target=ctx.createImageData(screen.width,screen.height)
-      owner=ctx
+      targets.set(ctx,target)
     }
     target.data.set(state.pixels)
     ctx.putImageData(target,0,0)
     return stats
   }
-  function dispose(){state=target=owner=null}
+  function dispose(){state=targets=null}
   return Object.freeze({clips,render,draw,dispose,get pixels(){return state?.pixels??null},get workspaceBytes(){return state?.bytes??0},get disposed(){return !state}})
 }
