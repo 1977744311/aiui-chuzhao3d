@@ -38,6 +38,16 @@ class Part {
     this.model.buffer.set([x*c,-x*s*h,-x*s*t, y*s,y*c*h,y*c*t, 0,-z*t,z*h], this.at+3)
     return this
   }
+  axes(axes) {
+    if (!Array.isArray(axes)||axes.length!==3) throw new TypeError('Expected three half axes')
+    const basis=axes.map(axis=>unit(vector(axis,'half axis')))
+    for (let i=0;i<3;i++) {
+      const a=basis[i], b=basis[(i+1)%3]
+      if (Math.abs(a[0]*b[0]+a[1]*b[1]+a[2]*b[2])>1e-5) throw new RangeError('Half axes must be perpendicular')
+    }
+    this.model.buffer.set([...axes[0],...axes[1],...axes[2]],this.at+3)
+    return this
+  }
   endpoints(from, to, radius) {
     vector(from,'from')
     vector(to,'to')
@@ -72,6 +82,10 @@ export class Model {
   get count() { return this.items.length }
   ellipsoid(options = {}) {
     const { center = [0,0,0], radii = [1,1,1], tilt, splay } = options
+    if (options.axes!==undefined) {
+      if (options.radii!==undefined||tilt!==undefined||splay!==undefined) throw new TypeError('Axes already specify size and orientation')
+      return this.add(options,p=>p.move(center).axes(options.axes))
+    }
     return this.add(options, p => p.move(center).shape(radii, tilt, splay))
   }
   segment(options) {

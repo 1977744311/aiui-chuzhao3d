@@ -1,0 +1,41 @@
+{
+  "format": "chuzhao3d/1",
+  "name": "探测车轮组",
+  "params": {"radius": 37, "capColor": "#ffad32"},
+  "groups": [
+    {
+      "id": "wheel",
+      "pose": {"position": [0, 0, 0]},
+      "tracks": [
+        {"channel":"y", "keys":[[0,0],[0.5,6,"io"],[1,0,"io"]], "loop":true}
+      ],
+      "parts": [
+        {"id":"tire", "radii":[20,"$radius","$radius"], "color":"#354567"},
+        {"id":"rim", "center":[12,0,0], "radii":[12,30,30], "color":"#c5e1ea"},
+        {"id":"cap", "center":[22,0,0], "radii":[8,20,20], "color":"$capColor",
+         "marks":[{"at":[90,0],"radius":6,"color":"#142641"}]}
+      ]
+    },
+    {
+      "id": "arm",
+      "parts": [
+        {"kind":"segment","id":"shaft","from":[-55,0,0],"to":[-8,0,0],"radius":7,"color":"#2c99a8"},
+        {"id":"joint","center":[-52,0,0],"radii":[10,10,10],"color":"#f4734c"}
+      ],
+      "tracks": [
+        {"channel":"y","keys":[[0,0],[0.5,6,"io"],[1,0,"io"]],"loop":true}
+      ]
+    }
+  ],
+  "constraints": [
+    {"type":"coaxial","a":"tire","b":"cap","axis":"x"},
+    {"type":"coaxial","a":"tire","b":"rim","axis":"x"},
+    {"type":"coaxial","a":"tire","b":"shaft","axis":"x"},
+    {"type":"allow","a":"tire","b":"rim"},
+    {"type":"allow","a":"tire","b":"cap"},
+    {"type":"allow","a":"rim","b":"cap"},
+    {"type":"allow","a":"tire","b":"shaft"},
+    {"type":"allow","a":"joint","b":"shaft"},
+    {"type":"separate","a":"shaft","b":"rim"}
+  ]
+}

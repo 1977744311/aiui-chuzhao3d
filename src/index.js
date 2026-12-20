@@ -5,6 +5,7 @@ import { createKernel, compileJS, projectJS } from './kernel.js'
 import { paint, flatPaint, identity } from './paint.js'
 import { detail } from './surface.js'
 
+export { createAssembly } from './assembly.js'
 export { createModel } from './model.js'
 export { material } from './paint.js'
 export { lerpCamera } from './camera.js'

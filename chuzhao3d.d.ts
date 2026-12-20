@@ -79,11 +79,16 @@ type Style = {
   material?: Paint
   bias?: number
 } & ({ breathe?: boolean, surface?: never } | { breathe?: false, surface: (surface: Surface) => void })
-export type Ellipsoid = Style & { center?: Vec3, radii?: Vec3, tilt?: number, splay?: number }
+export type HalfAxes = readonly [Vec3, Vec3, Vec3]
+export type Ellipsoid = Style & { center?: Vec3 } & (
+  { axes: HalfAxes, radii?: never, tilt?: never, splay?: never } |
+  { axes?: never, radii?: Vec3, tilt?: number, splay?: number }
+)
 export type Segment = Style & { from: Vec3, to: Vec3, radius: number }
 export interface Part {
   move(center: Vec3): this
   shape(radii: Vec3, tilt?: number, splay?: number): this
+  axes(axes: HalfAxes): this
   endpoints(from: Vec3, to: Vec3, radius: number): this
   paint(value: Paint): this
 }
@@ -116,3 +121,26 @@ export interface Spring {
   reset(value?: number): void
 }
 export function createSpring(initial?: number, options?: { stiffness?: number, damping?: number }): Spring
+
+export interface Mark { at: Vec2, radius: number, color: Hex }
+export interface ChannelTrack {
+  channel: 'x' | 'y' | 'z' | 'yaw' | 'lean' | 'spin' | 'scale' | 'breath'
+  keys: readonly TrackKey[]
+  loop?: boolean
+}
+export type NamedPart = { id: string, marks?: readonly Mark[], surface?: never } &
+  ((Ellipsoid & {kind?:'ellipsoid'}) | (Segment & {kind:'segment'}))
+export interface AssemblyAsset {
+  format: 'chuzhao3d/1'
+  name?: string
+  groups: readonly { id: string, pose?: Pose, tracks?: readonly ChannelTrack[], parts: readonly NamedPart[] }[]
+}
+export interface Assembly {
+  readonly models: readonly Model[]
+  group(id: string): Model | undefined
+  part(id: string): Part | undefined
+  sample(seconds: number): this
+  snapshot(): {id:string,group:string,center:Vec3,axes:HalfAxes,color:Hex,opacity:number,hasMarks:boolean}[]
+  draw(ctx: CanvasRenderingContext2D, scene: Scene, camera?: Camera, seconds?: number, quality?: Quality): FrameStats
+}
+export function createAssembly(asset: AssemblyAsset): Assembly

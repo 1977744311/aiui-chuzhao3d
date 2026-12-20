@@ -349,14 +349,14 @@ function createDepth(screen, wasm, approximate = false, maxSurfaces = 144) {
     runs = new Int32Array(length);
     if (approximate) {
       const owners = new Int32Array(count), cells = new Int32Array((width + 2) * (height + 2) + Math.ceil(width / 2) * height);
-      let record = new Float64Array(maxSurfaces * 9);
+      let record2 = new Float64Array(maxSurfaces * 9);
       raster = (...p) => {
-        if (index * 9 === record.length) {
-          const next = new Float64Array(record.length * 2);
-          next.set(record);
-          record = next;
+        if (index * 9 === record2.length) {
+          const next = new Float64Array(record2.length * 2);
+          next.set(record2);
+          record2 = next;
         }
-        return contour(z, owners, cells, record, runs, index++, width, height, sx, sy, ...p);
+        return contour(z, owners, cells, record2, runs, index++, width, height, sx, sy, ...p);
       };
     } else raster = (...p) => scan(z, runs, width, height, ...p);
     clear = () => {
@@ -587,6 +587,16 @@ var Part = class {
     this.model.buffer.set([x * c, -x * s * h, -x * s * t, y * s, y * c * h, y * c * t, 0, -z * t, z * h], this.at + 3);
     return this;
   }
+  axes(axes) {
+    if (!Array.isArray(axes) || axes.length !== 3) throw new TypeError("Expected three half axes");
+    const basis = axes.map((axis) => unit(vector(axis, "half axis")));
+    for (let i = 0; i < 3; i++) {
+      const a = basis[i], b = basis[(i + 1) % 3];
+      if (Math.abs(a[0] * b[0] + a[1] * b[1] + a[2] * b[2]) > 1e-5) throw new RangeError("Half axes must be perpendicular");
+    }
+    this.model.buffer.set([...axes[0], ...axes[1], ...axes[2]], this.at + 3);
+    return this;
+  }
   endpoints(from, to, radius) {
     vector(from, "from");
     vector(to, "to");
@@ -622,6 +632,10 @@ var Model = class {
   }
   ellipsoid(options = {}) {
     const { center = [0, 0, 0], radii = [1, 1, 1], tilt, splay } = options;
+    if (options.axes !== void 0) {
+      if (options.radii !== void 0 || tilt !== void 0 || splay !== void 0) throw new TypeError("Axes already specify size and orientation");
+      return this.add(options, (p) => p.move(center).axes(options.axes));
+    }
     return this.add(options, (p) => p.move(center).shape(radii, tilt, splay));
   }
   segment(options) {
@@ -1102,6 +1116,108 @@ function sampleTrack(keys, seconds, loop = false) {
   return keys[keys.length - 1][1];
 }
 
+// src/assembly.js
+function paintMarks(marks) {
+  const details = marks.map((m) => {
+    if (!Array.isArray(m.at) || m.at.length !== 2) throw new TypeError("Mark requires [azimuth,elevation]");
+    const az = number(m.at[0], "azimuth"), el = number(m.at[1], "elevation");
+    if (Math.abs(el) >= 90) throw new RangeError("Mark elevation must be between -90 and 90");
+    const radius = number(m.radius, "mark radius", 0);
+    if (typeof m.color !== "string" || !/^#[0-9a-f]{6}$/i.test(m.color)) throw new TypeError("Expected #rrggbb mark");
+    const color = m.color;
+    return (surface) => surface.decal(az, el, (c) => {
+      c.beginPath();
+      c.arc(0, 0, radius, 0, 2 * Math.PI);
+      c.fillStyle = color;
+      c.fill();
+    });
+  });
+  return (s) => {
+    for (const draw of details) draw(s);
+  };
+}
+var easing = ["lin", "io", "in", "out", "step", "snap", "back", "soft", "whip"];
+var channels = ["x", "y", "z", "yaw", "lean", "spin", "scale", "breath"];
+function record(dict, id, value) {
+  if (typeof id !== "string" || !id.trim() || dict.has(id)) throw new Error("Invalid or duplicate id " + id);
+  dict.set(id, value);
+  return value;
+}
+function createAssembly(asset) {
+  if (!asset || asset.format !== "chuzhao3d/1" || !Array.isArray(asset.groups)) throw new TypeError("Expected a chuzhao3d/1 asset");
+  const groups = /* @__PURE__ */ new Map(), parts = /* @__PURE__ */ new Map(), models = [], actions = [];
+  for (const entry of asset.groups) {
+    const model = record(groups, entry.id, createModel(entry.pose));
+    models.push(model);
+    for (const spec of entry.parts) {
+      if (spec.surface != null) throw new TypeError("Use marks in data assets");
+      const opt = spec.marks?.length ? { ...spec, surface: paintMarks(spec.marks) } : spec;
+      const kind = spec.kind || "ellipsoid";
+      if (kind !== "ellipsoid" && kind !== "segment") throw new TypeError("Unknown geometry " + kind);
+      record(parts, spec.id, kind === "segment" ? model.segment(opt) : model.ellipsoid(opt));
+    }
+    const tracks = entry.tracks;
+    if (!tracks || !tracks.length) continue;
+    const used = /* @__PURE__ */ new Set();
+    const curves = tracks.map(({ channel, keys, loop = false }) => {
+      if (!channels.includes(channel) || used.has(channel)) throw new Error("Invalid or duplicate channel " + channel);
+      used.add(channel);
+      if (typeof loop !== "boolean") throw new TypeError("Track loop must be boolean");
+      const curve = keys.map((key) => {
+        if (!Array.isArray(key) || key.length < 2 || key.length > 3 || key[2] !== void 0 && !easing.includes(key[2])) throw new TypeError("Invalid keyframe");
+        if ((channel === "scale" || channel === "breath") && !(key[1] > 0)) throw new RangeError("Expected positive " + channel);
+        return key.slice();
+      });
+      sampleTrack(curve, 0, loop);
+      return { channel, curve, loop };
+    });
+    actions.push((t) => {
+      const pose = {}, position = (model.pose.position || [0, 0, 0]).slice();
+      for (const { channel, curve, loop } of curves) {
+        const value = sampleTrack(curve, t, loop);
+        const index = channels.indexOf(channel);
+        if (index < 3) position[index] = value;
+        else pose[channel] = value;
+      }
+      pose.position = position;
+      model.setPose(pose);
+    });
+  }
+  function sample2(seconds) {
+    number(seconds, "seconds");
+    for (const apply of actions) apply(seconds);
+    return assembly;
+  }
+  function snapshot() {
+    const names = /* @__PURE__ */ new Map();
+    for (const [id, model] of groups) names.set(model, id);
+    return Array.from(parts, ([id, part]) => {
+      const { c, F, U, S } = world(part.model, part);
+      return {
+        id,
+        group: names.get(part.model),
+        center: c,
+        axes: [F, U, S],
+        color: part.material.tone[1],
+        opacity: part.material.opacity,
+        hasMarks: !!part.surface
+      };
+    });
+  }
+  const assembly = Object.freeze({
+    models: Object.freeze(models),
+    group: (id) => groups.get(id),
+    part: (id) => parts.get(id),
+    sample: sample2,
+    snapshot,
+    draw(ctx, scene, camera2, seconds = 0, quality) {
+      sample2(seconds);
+      return scene.draw(ctx, camera2, models, quality);
+    }
+  });
+  return sample2(0);
+}
+
 // src/index.js
 function createScene(options = {}) {
   const screen = viewport(options);
@@ -1240,6 +1356,7 @@ function createScene(options = {}) {
   }, draw, project });
 }
 export {
+  createAssembly,
   createModel,
   createScene,
   createSpring,
