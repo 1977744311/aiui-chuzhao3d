@@ -1,10 +1,10 @@
 # 环绕一周的遮挡开销
 
-这组实验每次比较「云端邮差」的两种完整画法。默认对照为中心排序 A 和逐像素 B，也能对照逐像素 A 和轮廓采样 B。中心排序还使用局部近似投影，另外两种画法都计算透视椭圆。三者对遮挡的处理各有差异，速率变化不能理解为同画质的优化倍数。
+[三档实测、回归和内存](../docs/v0.3.md)使用同一份「云端邮差」。可以交替测三档，也可单独配对测量。默认对照为中心排序 A 和逐像素 B，也能对照逐像素 A 和轮廓采样 B。中心排序还使用局部近似投影，另外两种画法都计算透视椭圆。三者对遮挡的处理各有差异，速率变化不能理解为同画质的优化倍数。
 
 [页面源代码](orbit.ink) · [记录器](capture.py) · [汇总](summary.py) · [固定姿态的几何验证](../docs/validation.md)
 
-两种模式都用 480 × 352、Wasm、单绿高光、同一份 57 部件模型和 Canvas Boost v0.1.0 双缓冲。每段重新从相同的动画时间开始，相机俯角 14°，每秒转 60°。顺序为 ABBA、BAAB，共 8 段，每段 8 秒，去掉首尾各 1 秒，保留中间一整圈。中途隐藏、回退、日志不全、时钟对不齐或目标进程变化会拒绝本次结果。
+所有模式都用 480 × 352、Wasm、单绿高光、同一份 57 部件模型和 Canvas Boost v0.1.0 双缓冲。每段重新从相同的动画时间开始，相机俯角 14°，每秒转 60°。双档顺序为 ABBA、BAAB，共 8 段。三档顺序为 ABC、BCA、CAB，共 9 段，每段 8 秒，去掉首尾各 1 秒，保留中间一整圈。中途隐藏、回退、日志不全、时钟对不齐或目标进程变化会拒绝本次结果。
 
 ## 复测
 
@@ -15,6 +15,16 @@
 ```sh
 python3 -B benchmarks/capture.py --serial "$SERIAL" --out dist/orbit.json
 python3 -B benchmarks/summary.py dist/orbit.json
+```
+
+### 三档轮换
+
+把第 1 步换成下方第一条命令，安装并打开等待页。按上面的流程在 `Ready.` 后启动。九段轮换约需 90 秒。A、B、C 依次对应中心排序、轮廓采样、逐像素，每档在每个位置恰好出现一次。记录器会校验顺序和模式。
+
+```sh
+npm run demo -- orbit dist/all all
+python3 -B benchmarks/capture.py --serial "$SERIAL" --all --out dist/all.json
+python3 -B benchmarks/summary.py dist/all.json
 ```
 
 ### 对照逐像素和轮廓采样
@@ -40,9 +50,27 @@ python3 -B tests/capture_test.py
 inklab-e2e "$PWD/dist/orbit" --runtime latest --scenario orbit --no-video
 ```
 
-单元测试使用合成时间线，InkLab 场景检查八段切换和结束状态。眼镜显示性能需要上面的真机采集。
+单元测试使用合成时间线，InkLab 场景检查生成工程对应的八段或九段切换和结束状态。眼镜显示性能需要上面的真机采集。
 
-## 复现 v0.2.0 的四页真机测试包
+## 内存对照
+
+每个工程运行 6 轮。每轮依次使用中心排序、轮廓采样和逐像素模式，每段提交 36 帧后释放场景。以下三条命令分别生成禁用复用、仅复用 Wasm 工作区、同时复用渲染器的工程。
+
+```sh
+npm run demo -- soak dist/fresh fresh
+npm run demo -- soak dist/pool
+npm run demo -- soak dist/reuse reuse
+```
+
+一次只在空闲授权的眼镜上打开其中一个新工程，停留在等待页。执行下方命令时为每个工程填写不同的输出路径。[采集脚本](soak.py)会向前台页面发送 18 次 Enter 键，核对页面标记、焦点和宿主 PID，采集 Android 的 `dumpsys meminfo -s`。总 PSS 较开始增加超过 64 MiB 时中断测试。
+
+```sh
+python3 -B benchmarks/soak.py --serial "$SERIAL" --out dist/reuse.json
+```
+
+## 四页真机测试包
+
+要复现历史数据，请在相应标签的独立检出目录里运行。
 
 在仓库根目录执行以下命令。生成器只在本地创建目录。安装和切换页面仍由调试工具负责。四页使用同一模型、同一版 SDK 和 Canvas Boost。各项检查按顺序进行，合成帧率采集时不截屏、不运行诊断。
 

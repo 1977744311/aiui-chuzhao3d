@@ -1,0 +1,147 @@
+{
+  "node": "v22.22.1",
+  "arch": "arm64",
+  "platform": "darwin",
+  "framesPerMode": 480,
+  "cycles": 180,
+  "dimensions": [
+    480,
+    352
+  ],
+  "depthMemoryBytes": 1441792,
+  "contourMemoryBytes": 655360,
+  "samples": [
+    {
+      "label": "painter warm",
+      "rss": 68255744,
+      "heapUsed": 4823592,
+      "external": 1805953,
+      "arrayBuffers": 58501
+    },
+    {
+      "label": "painter steady",
+      "rss": 70746112,
+      "heapUsed": 4977768,
+      "external": 1805993,
+      "arrayBuffers": 58501
+    },
+    {
+      "label": "painter released",
+      "rss": 70778880,
+      "heapUsed": 4978448,
+      "external": 1805993,
+      "arrayBuffers": 58501
+    },
+    {
+      "label": "contour warm",
+      "rss": 72695808,
+      "heapUsed": 5027240,
+      "external": 2461397,
+      "arrayBuffers": 58545
+    },
+    {
+      "label": "contour steady",
+      "rss": 72908800,
+      "heapUsed": 5066544,
+      "external": 2461397,
+      "arrayBuffers": 58545
+    },
+    {
+      "label": "contour released",
+      "rss": 72908800,
+      "heapUsed": 5077864,
+      "external": 2461397,
+      "arrayBuffers": 58545
+    },
+    {
+      "label": "depth warm",
+      "rss": 74465280,
+      "heapUsed": 5083400,
+      "external": 3903233,
+      "arrayBuffers": 58589
+    },
+    {
+      "label": "depth steady",
+      "rss": 74530816,
+      "heapUsed": 5102520,
+      "external": 3903233,
+      "arrayBuffers": 58589
+    },
+    {
+      "label": "depth released",
+      "rss": 74547200,
+      "heapUsed": 5109160,
+      "external": 3903233,
+      "arrayBuffers": 58589
+    },
+    {
+      "label": "cycles start",
+      "rss": 74579968,
+      "heapUsed": 5167920,
+      "external": 3903233,
+      "arrayBuffers": 58589
+    },
+    {
+      "label": "cycles 30",
+      "rss": 78774272,
+      "heapUsed": 5411600,
+      "external": 4129793,
+      "arrayBuffers": 58589
+    },
+    {
+      "label": "cycles 60",
+      "rss": 79495168,
+      "heapUsed": 5501144,
+      "external": 3903233,
+      "arrayBuffers": 58589
+    },
+    {
+      "label": "cycles 90",
+      "rss": 79904768,
+      "heapUsed": 5589816,
+      "external": 3903233,
+      "arrayBuffers": 58589
+    },
+    {
+      "label": "cycles 120",
+      "rss": 80117760,
+      "heapUsed": 5713328,
+      "external": 3903233,
+      "arrayBuffers": 58589
+    },
+    {
+      "label": "cycles 150",
+      "rss": 81641472,
+      "heapUsed": 5804408,
+      "external": 3903233,
+      "arrayBuffers": 58589
+    },
+    {
+      "label": "cycles 180",
+      "rss": 81887232,
+      "heapUsed": 5861264,
+      "external": 3903233,
+      "arrayBuffers": 58589
+    },
+    {
+      "label": "cycles end",
+      "rss": 82001920,
+      "heapUsed": 5861408,
+      "external": 3903233,
+      "arrayBuffers": 58589
+    },
+    {
+      "label": "facades dropped",
+      "rss": 80101376,
+      "heapUsed": 5458736,
+      "external": 1740425,
+      "arrayBuffers": 58469
+    }
+  ],
+  "cycleDelta": {
+    "heapUsed": 693488,
+    "external": 0,
+    "arrayBuffers": 0
+  },
+  "peakSampledRss": 82001920
+}

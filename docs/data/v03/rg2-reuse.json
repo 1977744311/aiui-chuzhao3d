@@ -1,0 +1,158 @@
+{
+  "start": {
+    "pssKiB": 535875,
+    "rssKiB": 384504,
+    "nativePssKiB": 89284
+  },
+  "rows": [
+    {
+      "cycle": 1,
+      "mode": "painter",
+      "frames": 36,
+      "pssKiB": 508002,
+      "rssKiB": 365868,
+      "nativePssKiB": 84972
+    },
+    {
+      "cycle": 1,
+      "mode": "contour",
+      "frames": 36,
+      "pssKiB": 508297,
+      "rssKiB": 366292,
+      "nativePssKiB": 86384
+    },
+    {
+      "cycle": 1,
+      "mode": "depth",
+      "frames": 36,
+      "pssKiB": 512521,
+      "rssKiB": 370520,
+      "nativePssKiB": 89308
+    },
+    {
+      "cycle": 2,
+      "mode": "painter",
+      "frames": 36,
+      "pssKiB": 512424,
+      "rssKiB": 370424,
+      "nativePssKiB": 89340
+    },
+    {
+      "cycle": 2,
+      "mode": "contour",
+      "frames": 36,
+      "pssKiB": 512832,
+      "rssKiB": 370832,
+      "nativePssKiB": 89356
+    },
+    {
+      "cycle": 2,
+      "mode": "depth",
+      "frames": 36,
+      "pssKiB": 511225,
+      "rssKiB": 368408,
+      "nativePssKiB": 89336
+    },
+    {
+      "cycle": 3,
+      "mode": "painter",
+      "frames": 36,
+      "pssKiB": 511169,
+      "rssKiB": 368352,
+      "nativePssKiB": 89360
+    },
+    {
+      "cycle": 3,
+      "mode": "contour",
+      "frames": 36,
+      "pssKiB": 511672,
+      "rssKiB": 368856,
+      "nativePssKiB": 89532
+    },
+    {
+      "cycle": 3,
+      "mode": "depth",
+      "frames": 36,
+      "pssKiB": 511880,
+      "rssKiB": 369064,
+      "nativePssKiB": 89388
+    },
+    {
+      "cycle": 4,
+      "mode": "painter",
+      "frames": 36,
+      "pssKiB": 511513,
+      "rssKiB": 368696,
+      "nativePssKiB": 89376
+    },
+    {
+      "cycle": 4,
+      "mode": "contour",
+      "frames": 36,
+      "pssKiB": 512069,
+      "rssKiB": 369252,
+      "nativePssKiB": 89464
+    },
+    {
+      "cycle": 4,
+      "mode": "depth",
+      "frames": 36,
+      "pssKiB": 512153,
+      "rssKiB": 369336,
+      "nativePssKiB": 89380
+    },
+    {
+      "cycle": 5,
+      "mode": "painter",
+      "frames": 36,
+      "pssKiB": 511811,
+      "rssKiB": 369124,
+      "nativePssKiB": 89388
+    },
+    {
+      "cycle": 5,
+      "mode": "contour",
+      "frames": 36,
+      "pssKiB": 511946,
+      "rssKiB": 369260,
+      "nativePssKiB": 89420
+    },
+    {
+      "cycle": 5,
+      "mode": "depth",
+      "frames": 36,
+      "pssKiB": 512143,
+      "rssKiB": 369456,
+      "nativePssKiB": 89408
+    },
+    {
+      "cycle": 6,
+      "mode": "painter",
+      "frames": 36,
+      "pssKiB": 511914,
+      "rssKiB": 369228,
+      "nativePssKiB": 89396
+    },
+    {
+      "cycle": 6,
+      "mode": "contour",
+      "frames": 36,
+      "pssKiB": 512182,
+      "rssKiB": 369496,
+      "nativePssKiB": 89440
+    },
+    {
+      "cycle": 6,
+      "mode": "depth",
+      "frames": 36,
+      "pssKiB": 512438,
+      "rssKiB": 369752,
+      "nativePssKiB": 89420
+    }
+  ],
+  "settled": {
+    "pssKiB": 512305,
+    "rssKiB": 369620,
+    "nativePssKiB": 89420
+  }
+}
