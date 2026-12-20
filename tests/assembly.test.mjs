@@ -113,3 +113,18 @@ test('CLI round trip writes only requested fresh files and preserves the last va
     assert.equal(mod.default.params,undefined)
   }finally{rmSync(tmp,{recursive:true,force:true})}
 })
+
+test('a ten millisecond height error is sampled between equal endpoints',()=>{
+  const s=wheel()
+  const cap=s.groups[0].parts.pop()
+  s.groups.push({id:'cap-motion',parts:[cap]})
+  for(const g of s.groups){
+    g.tracks=[{channel:'y',keys:[[0,0],[.5,6],[.51,4,g.id==='cap-motion'?'out':'in'],[1,0]],loop:true}]
+  }
+  const result=inspect(s)
+  const issue=result.findings.find(f=>f.code==='OFF_AXIS')
+  assert.equal(issue.count,3)
+  assert.equal(issue.time,.505)
+  assert.ok(issue.metric>.5)
+  assert.equal(inspect(s,{times:[.5,.51]}).errors,0)
+})

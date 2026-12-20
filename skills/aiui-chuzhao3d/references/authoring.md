@@ -70,3 +70,28 @@ node "$TOOL" preview wheel-v2.json wheel.png --time 0.25 > view-report.json
 每行是同一机位。列从左至右为逐像素、轮廓和中心排序。`changedPixels` 统计与同一视角逐像素模式的 RGBA 差异，`silhouettePixels` 比较透明度至少 128 的前景。颜色、抗锯齿和投影都会影响结果，不能把所有差异计为穿模。对敏感部位补充动作极值、背面和仰视。可选 `--backend js` 或 `--backend wasm`，用 `--flat` 关闭高光。
 
 在 SDK 仓库运行 `npm run assembly -- wheel-v2.json dist/wheel` 可生成不含编辑器的新 AIUI 工程。用 `inklab-e2e "$PWD/dist/wheel" --scenario assembly --no-video` 检查三档切换、转向和回到原位。要集成到已有应用，直接导入生成的模型 JS 和 SDK，在初始化时调用一次 `createAssembly(asset)`。每帧 `rig.draw(ctx,scene,camera,time)` 复用对象。使用自己的动画循环时，可调用 `rig.sample(time)` 后将 `rig.models` 送给场景。
+
+## 复现一段短暂的轮盖偏心
+
+从示例的 `wheel.parts` 取出 `cap`，放到独立的组 `cap-motion`。轮胎与车轴同时从 0.5 秒时的高度 6 降到 0.51 秒时的高度 4，使用 `in`，轮盖在相同时间与高度之间使用 `out`。虽然关键帧端点重合，两条曲线在中间会分开。检查器会为不到三个采样间隔的片段额外检查 1/4、1/2、3/4 时刻。快速动作还可用 `--rate 240` 复核。仍需注意离散采样可能漏掉极短的问题。
+
+在画布中使用编译结果
+
+```js
+import { createAssembly, createScene, clearSceneCache } from './chuzhao3d.js'
+import asset from './wheel.js'
+
+const rig = createAssembly(asset)
+const scene = createScene({ width:480, height:352, visibility:'depth' })
+
+export function draw(ctx, dt, time) {
+  return rig.draw(ctx, scene, {yaw:-54,pitch:16,zoom:2.4}, time)
+}
+
+export function unload() {
+  scene.dispose()
+  clearSceneCache()
+}
+```
+
+先停止本页的绘制调度，再释放场景。与其他页面共享引擎时，只在最后一个页面卸载时清空空闲缓存。

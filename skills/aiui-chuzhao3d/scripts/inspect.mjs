@@ -44,9 +44,18 @@ export function sampleTimes(asset,rate=24) {
   const times=new Set([0])
   for (const g of asset.groups)for (const track of g.tracks||[])for(const [t] of track.keys) times.add(t)
   const keys=Array.from(times).sort((a,b)=>a-b)
+  // A uniform clock can skip a short excursion with identical endpoints.
+  // Check the interior of each short key span, including asymmetric easing.
+  for (const g of asset.groups)for (const track of g.tracks||[]){
+    for(let i=1;i<track.keys.length;i++){
+      const t=track.keys[i-1][0],gap=track.keys[i][0]-t
+      if(gap*rate<3)for(const f of [.25,.5,.75])times.add(t+f*gap)
+    }
+  }
   const start=keys[0],duration=keys.at(-1)-start
   if(duration*rate>14400||keys.length>14400)throw new Error('Animation too long for this rate. Reduce --rate or pass explicit times.')
   for(let i=0;i<duration*rate;i++)times.add(start+i/rate)
+  if(times.size>60000)throw new Error('Too many sample times. Pass explicit times.')
   return Array.from(times).sort((a,b)=>a-b)
 }
 

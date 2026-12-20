@@ -1,7 +1,7 @@
 <script def>{"navigationBarTitleText":"出招 3D"}</script>
 <script setup>
 import wx from 'wx'
-import {createScene,createAssembly} from '../../chuzhao3d.js'
+import {createScene,createAssembly,clearSceneCache} from '../../chuzhao3d.js'
 import {createRenderer} from '../../canvas-boost.js'
 import {asset,camera} from '../../asset.js'
 
@@ -54,6 +54,7 @@ export default {
   onUnload(){
     this.onHide()
     for(const key of modes)this.scenes?.[key]?.dispose()
+    clearSceneCache()
     this.screen=this.model=this.scenes=null
   }
 }
