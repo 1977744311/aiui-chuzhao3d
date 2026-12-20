@@ -1,6 +1,6 @@
 {
   "name": "aiui-chuzhao3d",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "private": true,
   "description": "Ellipsoid-based 3D rendering, surface decals and animation for Rokid AIUI and Canvas 2D.",
   "license": "MIT",
@@ -21,7 +21,10 @@
     "typecheck": "tsc --noEmit --strict --target ES2020 --module nodenext tests/consumer.ts",
     "occlusion": "node scripts/occlusion.mjs",
     "author": "node skills/aiui-chuzhao3d/scripts/author.mjs",
-    "assembly": "node scripts/assembly.mjs"
+    "assembly": "node scripts/assembly.mjs",
+    "glb": "node tools/glb/cli.mjs",
+    "build:glb": "node tools/glb/build-web.mjs",
+    "test:glb": "npm --prefix tools/glb test"
   },
   "devDependencies": {
     "@napi-rs/canvas": "1.1.1",

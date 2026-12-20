@@ -1,0 +1,320 @@
+import {createAssembly,createScene} from '../../../chuzhao3d.js'
+const el=id=>document.getElementById(id)
+const canvas=el('view'),ctx=canvas.getContext('2d')
+const workerText=el('worker-source').textContent
+const sample=()=>new File([Uint8Array.from(atob(el('sample-data').textContent),c=>c.charCodeAt(0))],'dive.glb',{type:'model/gltf-binary'})
+const human=n=>(n/1024).toFixed(1)+' KiB'
+const pct=x=>(x*100).toFixed(1)+'%'
+const modes={depth:'精确',contour:'均衡',painter:'极速'}
+const steps={read:'读取网格和贴图',fit:'拆分部件，拟合几何',refine:'从八个角度调整轮廓',verify:'换四个角度复核',export:'生成模型和报告'}
+let scene,rig,current,photo,file,worker,workerURL,token=0,example=true
+let yaw=-21,pitch=12,zoom=1,rotate=false,last=0,raf=0,drag,visible=true
+const urls=new Set()
+function releaseUrl(url){
+  if(url){URL.revokeObjectURL(url);urls.delete(url)}
+}
+function endJob(){
+  worker?.terminate()
+  worker=null
+  releaseUrl(workerURL)
+  workerURL=null
+  el('loader').hidden=true
+  el('run').disabled=false
+  el('budget').disabled=false
+  el('mode').disabled=false
+}
+function cancel(){
+  token++
+  endJob()
+}
+function clearScene(){
+  scene?.dispose()
+  scene=null
+}
+function discard(){
+  clearScene()
+  rig=null;current=null
+  photo?.close()
+  photo=null
+  el('review').hidden=true
+  el('save').disabled=true
+  for(const k of ['size','iou','parts','tris'])el(k).textContent='—'
+  ctx.clearRect(0,0,canvas.width,canvas.height)
+  for(const c of document.querySelectorAll('#compare canvas'))c.getContext('2d').clearRect(0,0,c.width,c.height)
+  el('snippet').textContent='// 完成适配后生成接入代码'
+}
+function status(text,error=false){
+  el('state').textContent=text
+  el('state').dataset.error=String(error)
+}
+function stop(){
+  rotate=false;last=0
+  el('orbit').setAttribute('aria-pressed','false')
+  el('orbit').textContent='环绕'
+}
+function request(){
+  if(!raf&&visible&&!document.hidden&&rig)raf=requestAnimationFrame(draw)
+}
+function resize(){
+  const scale=Math.min(devicePixelRatio||1,1.75,1300/canvas.clientWidth,830/canvas.clientHeight)
+  const w=Math.max(1,Math.round(canvas.clientWidth*scale)),h=Math.max(1,Math.round(canvas.clientHeight*scale))
+  if(canvas.width!==w||canvas.height!==h){
+    canvas.width=w;canvas.height=h
+    clearScene()
+  }
+  request()
+}
+function draw(now){
+  raf=0
+  if(!rig||!visible||document.hidden)return
+  const w=canvas.width,h=canvas.height
+  const visibility=el('mode').value
+  if(scene?.visibility!==visibility){
+    clearScene()
+    scene=createScene({width:w,height:h,visibility,cy:h*.51})
+  }
+  if(rotate){
+    yaw=(yaw+Math.min(50,last?now-last:0)*.026+180)%360-180
+    last=now
+  }
+  ctx.clearRect(0,0,w,h)
+  const view={yaw,pitch,distance:840,zoom:zoom*Math.min(w*.81,h*.85)/210}
+  ctx.save()
+  ctx.translate(w*.5,h*.85)
+  ctx.scale(w*.31,h*.08)
+  const shadow=ctx.createRadialGradient(0,0,0,0,0,1)
+  shadow.addColorStop(0,'rgba(0,12,26,.32)');shadow.addColorStop(1,'rgba(0,12,26,0)')
+  ctx.fillStyle=shadow
+  ctx.fillRect(-1,-1,2,2)
+  ctx.restore()
+  const info=rig.draw(ctx,scene,view,0,'gloss')
+  el('angle').textContent=Math.round(yaw)+'°  /  '+Math.round(pitch)+'° · '+info.backend.toUpperCase()
+  if(rotate)request()
+}
+function reset(){
+  stop()
+  yaw=-21;pitch=12;zoom=1;el('zoom').value='100'
+  request()
+}
+function orbit(dx,dy){
+  stop()
+  yaw=((yaw+dx)%360+540)%360-180
+  pitch=Math.max(-89,Math.min(89,pitch+dy))
+  request()
+}
+el('orbit').onclick=()=>{
+  if(rotate){stop();return}
+  if(!rig)return
+  rotate=true;last=0;el('orbit').setAttribute('aria-pressed','true');el('orbit').textContent='暂停'
+  request()
+}
+el('zoom').oninput=()=>{zoom=+el('zoom').value/100;request()}
+el('reset').onclick=reset
+canvas.onpointerdown=e=>{
+  if(!e.isPrimary)return
+  stop()
+  drag={id:e.pointerId,x:e.clientX,y:e.clientY}
+  canvas.setPointerCapture(e.pointerId)
+}
+canvas.onpointermove=e=>{
+  if(drag?.id!==e.pointerId)return
+  orbit((e.clientX-drag.x)*.5,(e.clientY-drag.y)*.45)
+  drag.x=e.clientX;drag.y=e.clientY
+}
+canvas.onlostpointercapture=()=>{drag=null}
+canvas.onkeydown=e=>{
+  if(e.code==='Space')el('orbit').click()
+  else if(e.code==='Home')reset()
+  else if(e.code==='ArrowLeft')orbit(-8,0)
+  else if(e.code==='ArrowRight')orbit(8,0)
+  else if(e.code==='ArrowUp')orbit(0,6)
+  else if(e.code==='ArrowDown')orbit(0,-6)
+  else return
+  e.preventDefault()
+}
+
+const notes={
+  LOW_HELD_OUT_IOU:'复核角度合并后的重合度低于 90%，可尝试提高部件上限。',
+  POOR_SINGLE_VIEW:'个别角度的轮廓差异明显，请逐角度查看。',
+  PROJECTED_HOLES_CHANGED:'有视角出现开口封闭或额外空隙，请对照原网格。',
+  HIGH_COLOR_ERROR:'底色偏差较大，建议检查材质和贴图。',
+  COMPONENT_BUDGET:'预算不足，有独立零件未保留。报告列出了具体名称。',
+  UNRESOLVED_GEOMETRY:'存在无法解析的细碎部件，请查看报告。',
+  TEXTURE_TO_PART_COLORS:'贴图已提取为部件底色，文字与纹理细节可能丢失。',
+  GROUPS_MERGED:'为满足眼镜端的 8 组限制，已合并部分变换组。',
+  OPEN_OR_THIN_SURFACE:'含有薄面或未封闭的几何体，建议查看侧面。',
+  STATIC_POSE_ONLY:'只转换静态姿态，原动画未保留。',
+  SKIN_BASE_MESH_ONLY:'使用蒙皮前的基础网格，骨骼动作未保留。',
+  MORPH_BASE_MESH_ONLY:'形变目标未随基础网格导入。',
+  DEFAULT_SCENE_ONLY:'只读取 glTF 默认场景。',
+  NO_UV:'找不到纹理坐标，已改用底色。',
+  TEXTURE_DECODE_SKIPPED:'有纹理尺寸过大或无法解码，已改用底色。',
+  POINTS_OR_LINES_SKIPPED:'已忽略点和线图元。',
+  ADAPTIVE_GRID_LIMIT:'为控制内存占用，部分零件使用了较小的拟合网格。',
+  ALPHA_APPROXIMATED:'透明与裁切材质仅近似保留。',
+  MATERIAL_APPROXIMATION:'高阶材质效果简化为基础颜色和透明度。'
+}
+function displayPhoto(index) {
+  if(!current||!photo)return
+  const rows=current.report.independent.rows,r=rows[index]
+  for(const [i,c] of document.querySelectorAll('#compare canvas').entries()){
+    const c2=c.getContext('2d')
+    c2.drawImage(photo,16+i*264,84+index*296,256,256,0,0,256,256)
+  }
+  for(const [i,b] of document.querySelectorAll('.tabs button').entries())b.setAttribute('aria-pressed',String(i===index))
+  el('test-info').textContent='方位 '+r.yaw+'° · 俯仰 '+r.pitch+'°　投影孔洞 '+r.sourceHoles+' → '+r.outputHoles+'　缺失 '+r.missed+' px · 多出 '+r.excess+' px'
+}
+function code(){
+  if(!current)return
+  const visibility=el('mode').value
+  el('snippet').textContent=[
+    "import { createAssembly, createScene } from './chuzhao3d.js'",
+    "import asset from './asset.js'",'',
+    "const scene = createScene({ width: 480, height: 352, visibility: '"+visibility+"' })",
+    'const model = createAssembly(asset)','',
+    'export function draw(ctx, seconds) {',
+    '  model.draw(ctx, scene, { yaw: seconds * 25, pitch: 12, distance: 840, zoom: 1.26 }, seconds)',
+    '}','','export function unload() { scene.dispose() }'
+  ].join('\n')
+}
+function show(data,image){
+  current=data;photo=image
+  const {asset,report:r}=data
+  rig=createAssembly(asset)
+  el('stage-id').textContent=(example?'01   /   EXAMPLE':'02   /   YOUR MODEL')+'   ·   '+r.groups+' 组'
+  el('model-name').textContent=example?'深潜号':asset.name
+  el('tris').textContent=r.source.triangles.toLocaleString('en-US')
+  el('parts').textContent=r.parts+' / '+r.partLimit
+  el('iou').textContent=pct(r.independent.iou)
+  el('size').textContent=human(r.assetModuleBytes)
+  el('save').disabled=false
+  el('review').hidden=false
+  const alert=r.status==='review'
+  el('result').textContent=alert?'需要复核':'通过默认检查'
+  el('result').dataset.alert=String(alert)
+  const reasons=new Set([...r.reviewReasons,...r.warnings].map(s=>s.split(':')[0]))
+  const list=el('warnings')
+  list.replaceChildren()
+  for(const key of reasons){
+    const p=document.createElement('div')
+    p.textContent=notes[key]||key
+    list.append(p)
+  }
+  const tabs=document.querySelector('.tabs')
+  tabs.replaceChildren()
+  let priority=0
+  for(const [i,row] of r.independent.rows.entries()){
+    const b=document.createElement('button')
+    b.textContent='机位 '+(i+1)+' · '+pct(row.iou)
+    b.onclick=()=>displayPhoto(i)
+    tabs.append(b)
+    if(row.iou<r.independent.rows[priority].iou)priority=i
+  }
+  if (r.training.changedHoles && !r.independent.changedHoles) {
+    const p=document.createElement('div')
+    p.textContent='差异出现在拟合机位，请下载八视角对照 PNG 查看。'
+    list.append(p)
+  }
+  const changed=r.independent.rows.findIndex(v=>v.sourceHoles!==v.outputHoles)
+  displayPhoto(changed>=0?changed:priority)
+  code();reset()
+  status(alert?'已完成。请查看下方的复核提示。':'转换完成，可下载模型。')
+}
+function fail(msg) {
+  msg=msg.replace('Expected a complete GLB 2.0 file','需要完整的 GLB 2.0 文件。').replace('No triangles in the selected scene','模型中没有三角形。')
+  cancel();discard()
+  el('model-name').textContent='未能适配'
+  el('stage-id').textContent='GLB   /   CHECK INPUT'
+  status(msg,true)
+}
+function run(){
+  if(!file)return
+  cancel();stop();discard()
+  const ticket=token
+  el('loader').hidden=false;el('run').disabled=true;el('budget').disabled=true;el('mode').disabled=true
+  el('operation').textContent='正在准备本地转换器'
+  status('正在处理 '+file.name)
+  try{
+    if(!window.Worker||!window.OffscreenCanvas||!window.crypto?.subtle)throw new Error('当前浏览器缺少本地转换所需的功能。请使用新版 Chrome 或命令行工具。')
+    workerURL=URL.createObjectURL(new Blob([workerText],{type:'text/javascript'}))
+    worker=new Worker(workerURL)
+    worker.onerror=e=>{if(ticket===token)fail(e.message||'无法启动转换器，请检查浏览器设置。')}
+    worker.onmessage=async({data})=>{
+      if(ticket!==token)return
+      if(data.step){el('operation').textContent=steps[data.step];return}
+      if(data.error){fail('请检查模型文件。'+data.error);return}
+      try{
+        const image=await createImageBitmap(data.images[1])
+        if(ticket!==token){image.close();return}
+        endJob()
+        show(data,image)
+      }catch(e){fail(e.message)}
+    }
+    worker.postMessage({file,options:{mode:el('mode').value,parts:Number(el('budget').value)}})
+  } catch(e){fail(e.message)}
+}
+function choose(f,isDemo=false){
+  if(!f)return
+  if(!/\.glb$/i.test(f.name)||!f.size||f.size>48*1024*1024){
+    status('请选择 48 MiB 以内的非空 GLB 文件。',true)
+    return
+  }
+  file=f;example=isDemo
+  el('filename').textContent=f.name+' · '+human(f.size)
+  run()
+}
+el('choose').onclick=()=>el('file').click()
+el('file').onchange=e=>{choose(e.target.files?.[0]);e.target.value=''}
+el('demo').onclick=()=>{el('budget').value='96';el('budget-value').value='96';el('mode').value='depth';choose(sample(),true)}
+el('run').onclick=run
+el('cancel').onclick=()=>{cancel();discard();el('stage-id').textContent='GLB / IDLE';el('model-name').textContent='已取消';status('已停止转换，可重新开始。')}
+el('budget').oninput=e=>{
+  el('budget-value').value=e.target.value
+  if(current){
+    const stale=Number(e.target.value)!==current.report.partLimit
+    el('save').disabled=stale
+    status(stale?'上限已变更，请重新适配后下载。':'当前结果与上限一致。')
+  }
+}
+el('mode').onchange=()=>{code();request()}
+window.addEventListener('dragover',e=>{e.preventDefault();el('choose').classList.add('over')})
+window.addEventListener('dragleave',e=>{if(!e.relatedTarget)el('choose').classList.remove('over')})
+window.addEventListener('drop',e=>{
+  e.preventDefault()
+  el('choose').classList.remove('over')
+  if(e.dataTransfer.files.length!==1){status('每次请选择一个 GLB 文件。',true);return}
+  choose(e.dataTransfer.files[0])
+})
+function download(name,blob){
+  const url=URL.createObjectURL(blob)
+  urls.add(url)
+  const link=document.createElement('a')
+  link.href=url;link.download=name
+  document.body.append(link);link.click();link.remove()
+  setTimeout(()=>releaseUrl(url),3000)
+}
+el('sample').onclick=()=>download('dive.glb',sample())
+el('save').onclick=()=>{
+  if(!current||el('save').disabled)return
+  const {asset,images,glb,report}=current
+  const json=data=>new Blob([JSON.stringify(data,null,2)+'\n'],{type:'application/json'})
+  const files={
+    model:()=>['asset.js',new Blob(['// Chuzhao3D · local static asset\nexport default '+JSON.stringify(asset)+'\n'],{type:'text/javascript'})],
+    sdk:()=>['chuzhao3d.js',new Blob([el('runtime').textContent],{type:'text/javascript'})],
+    source:()=>['asset.json',json(current.source)],report:()=>['report.json',json(report)],
+    glb:()=>['adapted.glb',new Blob([glb],{type:'model/gltf-binary'})],
+    training:()=>['comparison.png',images[0]],check:()=>['validation.png',images[1]]
+  }
+  download(...files[el('format').value]())
+}
+new ResizeObserver(resize).observe(canvas)
+new IntersectionObserver(([e])=>{visible=e.isIntersecting;last=0;request()}).observe(canvas)
+document.addEventListener('visibilitychange',()=>{last=0;request()})
+window.addEventListener('pagehide',()=>{
+  if(raf)cancelAnimationFrame(raf)
+  raf=0;stop();cancel();discard()
+  for(const url of urls)releaseUrl(url)
+})
+window.addEventListener('pageshow',e=>{if(e.persisted&&file)run()})
+resize()
+choose(sample(),true)

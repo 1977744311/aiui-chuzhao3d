@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; worker-src blob:; img-src blob: data:; connect-src 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GLB 模型工坊 · AIUI Chuzhao3D</title>
+  <link rel="icon" href="data:,">
+  <style>/* STYLE */</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="https://1977744311.github.io/aiui-chuzhao3d/" aria-label="返回 Chuzhao3D 展台">
+    <svg width="38" height="38" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+      <circle cx="20" cy="20" r="17"/><ellipse cx="20" cy="20" rx="8" ry="17" transform="rotate(32 20 20)"/><ellipse cx="20" cy="20" rx="17" ry="7" transform="rotate(32 20 20)"/>
+      <circle cx="36" cy="12" r="4" fill="#ff592b" stroke="none"/>
+    </svg><strong>Chuzhao<em>3D</em></strong>
+  </a>
+  <span class="edition">MODEL LAB &nbsp; / &nbsp; 0.5</span>
+  <nav><a href="https://1977744311.github.io/aiui-chuzhao3d/">模型展台</a><a href="https://github.com/1977744311/aiui-chuzhao3d/tree/main/tools/glb" target="_blank" rel="noopener">转换指南 ↗</a></nav>
+</header>
+<main>
+  <div class="intro">
+    <div><h1>GLB 模型工坊</h1>
+      <p>把普通三角网格转成可编辑的椭球模型，检查每个角度损失的细节。</p></div>
+    <span class="privacy"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 018 0v3M12 14v3"/></svg>仅在本机处理</span>
+  </div>
+  <section class="bench" aria-label="适配工作区">
+    <div class="desk">
+      <div class="stage" id="stage">
+        <canvas id="view" width="960" height="650" tabindex="0" aria-label="转换后的立体模型。拖动或使用方向键旋转，空格切换自动旋转。"></canvas>
+        <div class="tag"><div class="fine" id="stage-id">01 &nbsp; / &nbsp; EXAMPLE</div><strong id="model-name">深潜号</strong></div>
+        <div class="actions">
+          <button id="orbit" aria-pressed="false">环绕</button>
+          <button id="reset" aria-label="复位镜头" title="复位镜头"><svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" fill="none" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg></button>
+        </div>
+        <div class="angles">
+          <span class="fine" id="angle"></span>
+          <label>缩放<input aria-label="缩放模型" id="zoom" type="range" min="65" max="165" value="100"></label>
+        </div>
+        <div class="loader" id="loader" aria-live="polite"><span></span><strong id="operation">正在载入示例</strong><button id="cancel">取消</button></div>
+      </div>
+      <div class="numbers">
+        <div><span>原始三角形</span><b id="tris">—</b></div>
+        <div><span>适配部件</span><b id="parts">—</b></div>
+        <div><span>四视角轮廓 IoU</span><b id="iou">—</b></div>
+        <div><span>模型 JS</span><b id="size">—</b></div>
+      </div>
+    </div>
+    <aside>
+      <div class="section-title"><h2>适配参数</h2><button id="demo" class="link">恢复示例</button></div>
+      <input id="file" type="file" accept=".glb,model/gltf-binary" hidden>
+      <button id="choose">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M4 14v5a2 2 0 002 2h12a2 2 0 002-2v-5"/></svg>
+        <span><strong>选择或拖入 GLB</strong><small id="filename">dive.glb · 示例文件</small></span>
+      </button>
+      <div class="hint">单文件，最大 48 MiB。含内嵌贴图的模型会提取部件底色。</div>
+      <label for="mode" class="key">预览遮挡方式</label>
+      <select id="mode"><option value="painter">极速 · 中心排序</option><option value="contour">均衡 · 轮廓采样</option><option selected value="depth">精确 · 逐像素遮挡</option></select>
+      <div class="section-title"><label for="budget" class="key">部件上限</label><output id="budget-value" for="budget">96</output></div>
+      <input id="budget" type="range" min="1" max="144" value="96">
+      <div class="ends fine"><span>1</span><span>144</span></div>
+      <button id="run" class="primary">开始适配 <span aria-hidden="true">→</span></button>
+      <p id="state" role="status" aria-live="polite">准备示例</p>
+      <div id="downloads">
+        <label for="format" class="key">导出到本机</label>
+        <div class="download">
+          <select id="format">
+            <option value="model">眼镜模型 JS</option><option value="sdk">引擎 SDK · 含许可</option><option value="source">可编辑 JSON</option>
+            <option value="glb">静态 GLB</option><option value="report">转换报告 JSON</option>
+            <option value="training">八视角对照 PNG</option><option value="check">独立复核 PNG</option>
+          </select>
+          <button disabled id="save">下载</button>
+        </div>
+      </div>
+    </aside>
+  </section>
+  <section class="review" id="review" hidden>
+    <div class="section-title"><h2>逐角度核对</h2><strong id="result"></strong></div>
+    <p>四个复核机位不参与拟合。轮廓分数衡量前景的交集与并集之比，无法反映全部颜色、遮挡和孔洞。</p>
+    <div id="warnings"></div>
+    <div class="tabs" role="group" aria-label="选择复核角度"></div>
+    <div class="compare" id="compare">
+      <figure><canvas width="256" height="256"></canvas><figcaption>原始网格</figcaption></figure>
+      <figure><canvas width="256" height="256"></canvas><figcaption>适配模型</figcaption></figure>
+      <figure><canvas width="256" height="256"></canvas><figcaption><i></i> 缺失 &nbsp; <i class="extra"></i> 多出</figcaption></figure>
+    </div>
+    <div class="review-note"><span id="test-info"></span><span>底色对照 · 不含高光和描边</span></div>
+  </section>
+  <section class="notes">
+    <h2>接入眼镜</h2>
+    <div>
+      <p>下载模型 JS 和 <a href="https://github.com/1977744311/aiui-chuzhao3d/blob/main/chuzhao3d.js">Chuzhao3D SDK</a>，放在同一个目录。模型文件另计，转换器留在电脑端。</p>
+      <pre id="snippet" tabindex="0"></pre>
+      <p>要修改零件或生成 AIUI 工程，请下载可编辑 JSON。当前导出静态姿态。骨骼、动画、透射和程序化贴花不会随模型完整保留。实际帧率请在目标设备上测量。</p>
+      <button class="link" id="sample">下载 Blender 示例原件 · dive.glb ↓</button>
+    </div>
+  </section>
+</main>
+<footer><span>AIUI &nbsp; / &nbsp; Chuzhao3D</span><a href="https://github.com/1977744311/aiui-chuzhao3d" rel="noopener" target="_blank">GitHub ↗</a></footer>
+<script id="sample-data" type="application/octet-stream">SAMPLE</script>
+<script id="runtime" type="text/plain">RUNTIME</script>
+<script id="worker-source" type="text/plain">WORKER</script>
+<script>APP</script>
+<script type="text/plain" id="licenses">NOTICES</script>
+</body>
+</html>

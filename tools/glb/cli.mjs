@@ -1,0 +1,72 @@
+#!/usr/bin/env node
+import {readFile,writeFile,mkdir} from 'node:fs/promises'
+import {resolve,join,dirname} from 'node:path'
+import {compile} from '../../skills/aiui-chuzhao3d/scripts/project.mjs'
+import {readGLB} from './input.mjs'
+import {convert} from './convert.mjs'
+import {exportGLB} from './export.mjs'
+const usage=`node tools/glb/cli.mjs inspect <model.glb>
+node tools/glb/cli.mjs import <model.glb> <new-directory> [--mode painter|contour|depth]
+    [--parts 1..144] [--resolution 24..128] [--size 210] [--nodes A,B] [--min-iou 0.90] [--strict]
+node tools/glb/cli.mjs export <project.json> <new.glb> [--time seconds] [--slices 32] [--units-per-metre 1000] [--transform report.json]
+`
+function parse(args,allowed) {
+  const rest=[],opts={}
+  for(let i=0;i<args.length;i++){
+    const key=args[i]
+    if(!key.startsWith('--')){rest.push(key);continue}
+    const name=key.slice(2).replace(/-([a-z])/g,(_,s)=>s.toUpperCase())
+    if(!allowed.includes(name)||Object.hasOwn(opts,name))throw new Error('Unexpected option '+key)
+    if(name==='strict'){opts.strict=true;continue}
+    const value=args[++i]
+    if(!value||value.startsWith('--'))throw new Error('Missing argument for '+key)
+    if(name==='nodes')opts.nodes=value.split(',')
+    else if(['mode','transform'].includes(name))opts[name]=value
+    else {
+      opts[name]=Number(value)
+      if(!Number.isFinite(opts[name]))throw new Error('Expected a number for '+key)
+    }
+  }
+  return {rest,opts}
+}
+const json=o=>JSON.stringify(o,null,2)+'\n'
+const save=(f,v)=>writeFile(f,v,{flag:'wx'})
+async function main([cmd,...args]){
+  if(!cmd||cmd==='--help'){console.log(usage);return}
+  const choices=new Map([['inspect',[]],['import',['mode','parts','resolution','size','nodes','minIou','strict']],
+    ['export',['time','slices','unitsPerMetre','transform']]])
+  if(!choices.has(cmd))throw new Error(usage)
+  const {rest,opts}=parse(args,choices.get(cmd))
+  if(rest.length!==(cmd==='inspect'?1:2))throw new Error(usage)
+  const [input,output]=rest
+  if(cmd==='inspect'){
+    console.log(json((await readGLB(input)).info).trimEnd())
+    return
+  }
+  if(cmd==='export'){
+    const {asset}=compile(JSON.parse(await readFile(input,'utf8')))
+    if(opts.transform){
+      if(opts.unitsPerMetre!==undefined)throw new Error('Choose --transform or --units-per-metre')
+      const {source}=JSON.parse(await readFile(opts.transform,'utf8'))
+      if(!Number.isFinite(source?.unitsPerMetre)||!Array.isArray(source?.sourceCenter))throw new Error('Invalid transform report')
+      opts.unitsPerMetre=source.unitsPerMetre
+      opts.sourceCenter=source.sourceCenter
+    }
+    const {bytes,info}=await exportGLB(asset,opts)
+    await save(output,bytes)
+    console.log(json(info).trimEnd())
+    return
+  }
+  const {source,js,report,comparison,validation,glb}=await convert(input,opts)
+  const folder=resolve(output)
+  await mkdir(dirname(folder),{recursive:true})
+  await mkdir(folder)
+  const outputs={'asset.json':json(source),'asset.js':js,'report.json':json(report),
+    'comparison.png':comparison.toBuffer('image/png'),'validation.png':validation.toBuffer('image/png'),'adapted.glb':glb}
+  for(const [name,data] of Object.entries(outputs))await save(join(folder,name),data)
+  const {status,reviewReasons,parts,groups,warnings,independent,chosen}=report
+  console.log(json({status,reviewReasons,parts,groups,chosen,warnings,testIoU:independent.iou,worstView:independent.worst,
+    files:Object.keys(outputs)}).trimEnd())
+  if(opts.strict&&status==='review')process.exitCode=1
+}
+main(process.argv.slice(2)).catch(error=>{console.error(JSON.stringify({ok:false,error:error.message}));process.exitCode=2})

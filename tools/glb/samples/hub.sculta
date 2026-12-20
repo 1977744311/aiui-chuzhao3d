@@ -1,0 +1,6 @@
+hub = cyl(24,10,segs=48)
+  | cut(cyl(4,16,segs=24))
+  | cut(cyl(3.5,16,segs=16),at=[(15,0,0),(7.5,12.9904,0),(-7.5,12.9904,0),(-15,0,0),(-7.5,-12.9904,0),(7.5,-12.9904,0)])
+  | mat("apricot",color=(0.96,0.39,0.07),metallic=0.46,roughness=0.35)
+axle = cyl(3.8,22,segs=24)
+  | mat("patina",color=(0.09,0.56,0.63),metallic=0.6,roughness=0.26)
