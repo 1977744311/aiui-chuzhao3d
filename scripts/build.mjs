@@ -90,6 +90,7 @@ const web = await build({ entryPoints: ['examples/web/studio.js'], bundle: true,
   platform: 'browser', target: 'es2020', charset: 'utf8', format: 'iife' })
 const read = file => readFileSync(file,'utf8').trim()
 const viewer = read('examples/web/index.html')
+  .replace('../../docs/data/rg2/flight-0.png', () => 'data:image/png;base64,' + readFileSync('docs/data/rg2/flight-0.png').toString('base64'))
   .replace('<link rel="stylesheet" href="./style.css">', () => '<style>\n'+read('examples/web/style.css')+'\n</style>')
   .replace('<script type="module" src="./studio.js"></script>', () =>
     '<script>\n'+web.outputFiles[0].text+'</script>\n<script type="text/plain" id="licenses">\n'+

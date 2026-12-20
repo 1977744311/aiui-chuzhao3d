@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>AIUI Chuzhao3D ·《出招吧！》自研 3D 引擎</title>
-  <meta name="description" content="在浏览器里旋转、拆解四个原创 3D 模型，了解《出招吧！》如何在 Rokid AIUI 和 Canvas 2D 上实现建模、动画与逐像素遮挡。">
+  <title>Chuzhao3D · 面向 Rokid AIUI 的轻量级 3D 引擎</title>
+  <meta name="description" content="Chuzhao3D 是源自《出招吧！》的开源 3D 引擎。用代码在 Rokid AIUI 的 Canvas 2D 上实现椭球建模、关节动画和逐像素遮挡。体验四个模型，查看两代眼镜实测和 AIUI 示例工程。">
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="./style.css">
 </head>
@@ -16,15 +16,22 @@
         <circle cx="20" cy="20" r="17"/><ellipse cx="20" cy="20" rx="8" ry="17" transform="rotate(32 20 20)"/><ellipse cx="20" cy="20" rx="17" ry="7" transform="rotate(32 20 20)"/>
         <circle cx="36" cy="12" r="4" fill="#ff5a2d" stroke="none"/>
       </svg>
-      <h1>Chuzhao<span>3D</span></h1><small>AIUI</small>
+      <span class="wordmark">Chuzhao<span>3D</span></span>
     </div>
     <nav aria-label="首页导航">
-      <a href="#engine">引擎介绍</a>
+      <a href="#engine">引擎原理</a>
+      <a href="#device">真机表现</a>
       <a href="#start">快速接入</a>
-      <a class="lab" href="./convert.html">GLB 工坊</a>
       <a class="repo" href="https://github.com/1977744311/aiui-chuzhao3d" target="_blank" rel="noopener noreferrer">GitHub <span aria-hidden="true">↗</span></a>
     </nav>
   </header>
+  <section class="lead" aria-labelledby="headline">
+    <div>
+      <h1 id="headline">面向 Rokid AIUI 的轻量级 3D 引擎</h1>
+      <p>源自眼镜游戏《出招吧！》，用代码组合椭球、驱动关节动画，在 Canvas 2D 上实时处理光照和遮挡。</p>
+    </div>
+    <a class="primary" href="https://github.com/1977744311/aiui-chuzhao3d/tree/main/examples/aiui" target="_blank" rel="noopener noreferrer">查看 AIUI 示例工程 <span aria-hidden="true">↗</span></a>
+  </section>
   <section class="stage" id="showcase" aria-labelledby="title">
     <canvas id="view" tabindex="0" aria-label="云端邮差三维模型，拖动或用方向键旋转，空格切换播放"></canvas>
     <div class="caption" aria-live="polite">
@@ -58,10 +65,11 @@
   <section class="about" id="engine" aria-labelledby="intro">
     <article>
       <small class="eyebrow">01 &nbsp; / &nbsp; THE ENGINE</small>
-      <h2 id="intro">用 Canvas 2D 画出立体感</h2>
-      <p>Chuzhao3D 源自 Rokid 眼镜游戏《出招吧！》。它用椭球拼出模型，给各组部件设置转轴，再把相机看到的轮廓和光照画到普通 2D 画布上。</p>
+      <h2 id="intro">一架飞机，57 个椭球</h2>
+      <p>机身、螺旋桨和飞行员分属不同的部件组。转动桨叶时，机翼保持原位。飞行员的眼睛是画在头部曲面上的贴花，用关键帧改变高度就能眨眼。</p>
       <p>试着从机翼下方看飞机。只按部件中心排序时，机翼上面的圆标会露出来。逐像素模式沿视线找到最近的表面，挡住背面细节。轮廓采样则在交界处加密计算，细小零件偶尔会漏掉。</p>
-      <a class="textlink" href="https://github.com/1977744311/aiui-chuzhao3d/blob/main/docs/validation.md" target="_blank" rel="noopener noreferrer">看四个模型的遮挡验证与眼镜实测 ↗</a>
+      <a class="textlink" href="https://github.com/1977744311/aiui-chuzhao3d/blob/main/docs/validation.md" target="_blank" rel="noopener noreferrer">看遮挡验证 ↗</a>
+      <a class="textlink" href="https://github.com/1977744311/aiui-chuzhao3d/blob/main/docs/architecture.svg" target="_blank" rel="noopener noreferrer">引擎架构图 ↗</a>
     </article>
     <figure>
       <div class="comparison" id="comparison">
@@ -74,36 +82,82 @@
       <figcaption>左右拖动对比 · <a class="inline-link" href="?model=plane&amp;yaw=68&amp;pitch=-26&amp;paused=1">打开这个机位 ↗</a></figcaption>
     </figure>
   </section>
+  <section class="about device" id="device" aria-labelledby="device-title">
+    <article>
+      <small class="eyebrow">02 &nbsp; / &nbsp; ON DEVICE</small>
+      <h2 id="device-title">在 Rokid 眼镜上运行</h2>
+      <p>眼镜和网页共用「云端邮差」的模型代码。眼镜上轻点拆装，滑动转向。想在浏览器里试试单绿效果，可以在展台切换色彩。</p>
+      <table class="rates">
+        <caption>两代 RG 真机 · 系统合成帧率（FPS）</caption>
+        <thead><tr><th scope="col">遮挡方式</th><th scope="col">一代 RG</th><th scope="col">二代 RG</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">逐像素（默认）</th><td>11.41</td><td>11.99</td></tr>
+          <tr><th scope="row">轮廓采样</th><td>20.53</td><td>20.80</td></tr>
+          <tr><th scope="row">中心排序</th><td>55.51</td><td>59.16</td></tr>
+        </tbody>
+      </table>
+      <p class="method">v0.3.0 · 57 个部件 · 480 × 352 · 单绿高光 · Wasm · Canvas Boost 双缓冲。中心排序最快，环绕时可能遮错。部件相交时优先用逐像素模式。</p>
+      <a class="textlink" href="https://github.com/1977744311/aiui-chuzhao3d/blob/main/docs/v0.3.md" target="_blank" rel="noopener noreferrer">查看测试方法与内存数据 ↗</a>
+    </article>
+    <figure>
+      <img src="../../docs/data/rg2/flight-0.png" alt="云端邮差在二代 RG 眼镜上的单绿画面，滑动旋转，轻点拆解" width="480" height="380">
+      <figcaption>二代 RG 系统截图 · <a class="inline-link" href="https://github.com/1977744311/aiui-chuzhao3d/blob/main/docs/data/rg2/flight-1.png" target="_blank" rel="noopener noreferrer">看拆解后的画面 ↗</a></figcaption>
+    </figure>
+  </section>
   <section class="about start" id="start" aria-labelledby="use">
     <article>
-      <small class="eyebrow">02 &nbsp; / &nbsp; GET STARTED</small>
-      <h2 id="use">一个文件，画出第一帧</h2>
-      <p>把 <code>chuzhao3d.js</code> 放进项目，传入画布的 2D 上下文就能开始。优先用 Wasm 计算，运行环境不支持时自动切换到 JavaScript。</p>
-      <p>已有 Blender 模型？在 <a class="inline-link lab" href="./convert.html">GLB 模型工坊</a> 里生成颗粒椭球，或看 <a class="inline-link lab" href="./compare.html">25 个模型的同步对照</a>，检查曲面颜色与关节动作。</p>
-      <p>在眼镜上做连续动画，可以让 <a class="inline-link" href="https://github.com/1977744311/aiui-canvas-boost" target="_blank" rel="noopener noreferrer">Canvas Boost</a> 负责双缓冲和提交。SDK 可独立运行，无需联网。</p>
+      <small class="eyebrow">03 &nbsp; / &nbsp; GET STARTED</small>
+      <h2 id="use">在 AIUI 画出第一帧</h2>
+      <p>直接打开 <a class="inline-link" href="https://github.com/1977744311/aiui-chuzhao3d/tree/main/examples/aiui" target="_blank" rel="noopener noreferrer">AIUI 示例工程</a>，就能运行上面的飞机。已有工程可以只把 <code>chuzhao3d.js</code> 和随附许可放在根目录。</p>
+      <p>用示例代码新建 <code>pages/index/index.ink</code>。画布需要同时设置像素尺寸和布局尺寸。运行后会看到一颗带高光的绿色椭球。</p>
+      <p>连续动画可以交给 <a class="inline-link" href="https://github.com/1977744311/aiui-canvas-boost" target="_blank" rel="noopener noreferrer">AIUI Canvas Boost</a> 调度与提交。引擎优先使用 Wasm，也支持 JavaScript，无需 WebGL。</p>
       <div class="links">
-        <a class="primary" href="https://github.com/1977744311/aiui-chuzhao3d/archive/refs/heads/main.zip">下载源码 ↓</a>
+        <a class="primary" href="https://github.com/1977744311/aiui-chuzhao3d/releases/download/v0.5.0/chuzhao3d-v0.5.0.zip">下载 SDK 和示例 ↓</a>
         <a href="https://github.com/1977744311/aiui-chuzhao3d/blob/main/skills/aiui-chuzhao3d/references/api.md" target="_blank" rel="noopener noreferrer">API 文档 ↗</a>
-        <a href="https://github.com/1977744311/aiui-chuzhao3d/tree/main/skills/aiui-chuzhao3d" target="_blank" rel="noopener noreferrer">Skill ↗</a>
       </div>
     </article>
     <div class="snippet">
-      <div><small>JAVASCRIPT</small><button id="copy" aria-live="polite">复制代码</button></div>
-      <pre tabindex="0"><code id="sample"><em>import</em> { createScene, createModel }
-  <em>from</em> <i>'./chuzhao3d.js'</i>
+      <div><small>AIUI &nbsp; / &nbsp; INDEX.INK</small><button id="copy" aria-live="polite">复制代码</button></div>
+      <pre tabindex="0"><code id="sample">&lt;script setup&gt;
+<em>import</em> wx <em>from</em> <i>'wx'</i>
+<em>import</em> { createScene, createModel } <em>from</em> <i>'../../chuzhao3d.js'</i>
 
-<em>const</em> scene = createScene()
-<em>const</em> model = createModel()
-model.ellipsoid({
-  radii: [<b>72</b>, <b>48</b>, <b>36</b>],
-  color: <i>'#ff753d'</i>
-})
-
-<em>export function</em> draw(ctx) {
-  scene.draw(ctx, { yaw: <b>35</b> }, [model])
-}</code></pre>
+<em>export default</em> {
+  onReady() {
+    <em>const</em> ctx = wx.createCanvasContext(<i>'stage'</i>)
+    this.scene = createScene({ width: 480, height: 352 })
+    <em>const</em> body = createModel()
+    body.ellipsoid({ radii: [80, 48, 48], color: <i>'#40ff5e'</i> })
+    this.scene.draw(ctx, { yaw: 35, pitch: 14 }, [body])
+    ctx.flush()
+  },
+  onUnload() { this.scene?.dispose() }
+}
+&lt;/script&gt;
+&lt;page&gt;
+  &lt;canvas class="stage" id="stage" width="480" height="352"/&gt;
+&lt;/page&gt;
+&lt;style&gt;
+.stage { width:100%; height:100%; }
+&lt;/style&gt;</code></pre>
     </div>
   </section>
+  <section class="about agent" id="agent" aria-labelledby="agent-title">
+    <article>
+      <small class="eyebrow">04 &nbsp; / &nbsp; AGENT SKILL</small>
+      <h2 id="agent-title">让 Agent 按部件改模型</h2>
+      <p>给轮胎、轮盖和车轴命名，助手就可以只调整指定部件，检查动作中的同轴和间隙，再从多个角度复核。修改前可以保存检查点，随时回滚。</p>
+      <div class="links">
+        <a class="inline-link" href="https://github.com/1977744311/aiui-chuzhao3d#让-agent-建模" target="_blank" rel="noopener noreferrer">安装 Skill ↗</a>
+        <a class="inline-link" href="https://github.com/1977744311/aiui-chuzhao3d/blob/main/docs/wheel.png" target="_blank" rel="noopener noreferrer">六机位对照 ↗</a>
+      </div>
+    </article>
+    <blockquote>把轮胎半径改成 41，保持轮盖和车轴同轴。检查整个动作，再给我看六个角度的对照图。</blockquote>
+  </section>
+  <aside class="tools" aria-labelledby="tool-title">
+    <h2 id="tool-title">辅助工具</h2>
+    <p>已有 Blender 模型时，可用 <a class="inline-link lab" href="./convert.html">GLB 工坊</a> 在本机近似转换为椭球。<a class="inline-link lab" href="./compare.html">查看转换对照 ↗</a></p>
+  </aside>
   <footer>
     <span>AIUI Chuzhao3D · MIT · Steven</span>
     <a href="https://github.com/1977744311/aiui-chuzhao3d/raw/main/examples/playground.html">离线版 ↓</a>

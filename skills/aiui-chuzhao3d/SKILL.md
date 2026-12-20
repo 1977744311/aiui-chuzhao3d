@@ -1,17 +1,15 @@
 ---
 name: aiui-chuzhao3d
-description: Build or debug a 3D character, articulated model, orbit camera or surface drawing on Rokid AIUI and browser Canvas 2D with Chuzhao3D. 适合出招吧自研引擎、AIUI 椭球建模、曲面贴花、单绿眼镜和 Wasm 或 JS 画面核对。支持参数化装配、按部件名修改、关键帧、碰撞与同轴检查、回滚、多视角预览、Blender GLB 转颗粒椭球、曲面颜色和骨骼动作导出。
+description: Build and debug lightweight 3D scenes for Rokid AIUI with Chuzhao3D. 适用于 AIUI 眼镜上的椭球建模、曲面贴花、关节动画、镜头控制、单绿渲染和 Wasm 或 JS 画面验证。支持按名称编辑、装配检查、回滚、浏览器预览和 GLB 导入。
 ---
 
 # AIUI Chuzhao3D
 
-Use the bundled ES module for stylized, part-based 3D scenes. It handles projection, stable depth ordering, shading and Canvas 2D commands. Use it for ellipsoids and articulated parts. Schedule frames in the host application.
-
-For existing glTF 2.0 binary files, use [the GLB workflow](references/glb.md). Convert on the desktop, then load the generated ellipsoid data with `createToonPlayer`. Check the declared input and output motion counts, source repairs and independent views. Keep private model data, screenshots and exported viewers local unless the user authorizes publication.
+Use the bundled ES module to build interactive 3D scenes on Rokid AIUI. Compose ellipsoids, animate named groups and control occlusion on a Canvas 2D surface. The host schedules frames. Start with [the AIUI project](https://github.com/1977744311/aiui-chuzhao3d/tree/main/examples/aiui) or inspect the [interactive preview](https://1977744311.github.io/aiui-chuzhao3d/).
 
 For model creation or asset changes, use [the authoring guide](references/authoring.md) and the bundled `scripts/author.mjs`. Start from [a named animated wheel](assets/wheel.json) or an existing project. Checkpoint before a batch edit, validate constraints and review warnings, then compare the six views. Record the revision. Never report an unreviewed overlap as a definite modelling error. For ordinary API integration use the steps below.
 
-1. Locate the target canvas, its actual pixel dimensions, its owner and the existing frame clock. For a review, inspect and report without installing files. Preserve the app's input routing, drawing order and lifecycle.
+1. Locate the target canvas, its owner and the existing frame clock. Verify that the canvas has nonzero layout dimensions and that the scene matches the canvas pixel dimensions. For a review, inspect and report without installing files. Preserve the app's input routing, drawing order and lifecycle.
 2. During integration run `node <skill-dir>/scripts/install.mjs <app-root>/lib` with the real paths. This copies the SDK and notices locally, and refuses to replace different files. No developer account, network request or runtime package install is needed.
 3. Construct the scene, reusable materials and models once. Use +X right, +Y up and −Z toward the default camera. Angles use degrees and animation uses seconds. Read [the API guide](references/api.md) for transforms, colors, camera interpolation and callbacks.
 4. In a synchronous frame callback change poses or part endpoints, then call `scene.draw(ctx, camera, models)`. Clear and submit once at the owner. With Canvas Boost, use the current `ctx` every time and let Boost clear and flush. On an unbuffered AIUI page acquire the context in `onReady`, stop on hide, resume on show, and release on unload.
@@ -33,3 +31,7 @@ function draw(ctx, dt, seconds) {
   scene.draw(ctx, { yaw: 30, pitch: 12 }, [head])
 }
 ```
+
+## Optional asset import
+
+For existing glTF 2.0 binary files, use [the GLB workflow](references/glb.md). Convert on the desktop, then load the generated ellipsoid data with `createToonPlayer`. Check the declared input and output motion counts, source repairs and independent views. Keep private model data, screenshots and exported viewers local unless the user authorizes publication.

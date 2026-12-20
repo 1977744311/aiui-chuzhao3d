@@ -1,126 +1,116 @@
 # AIUI Chuzhao3D
 
-**《出招吧！》自研 3D 引擎的独立开源版。** 可直接用代码装配椭球，也能把 Blender 或其他工具导出的 GLB 转为有颗粒感的 Q 版模型。适用于 Rokid AIUI 和浏览器。引擎只需一个 JS 模块，模型数据单独加载，通过 Canvas 2D 绘制，无需 WebGL 或服务端。
+**面向 Rokid AIUI 的轻量级 3D 引擎，源自眼镜游戏《出招吧！》。**
 
-**[GLB 模型工坊](https://1977744311.github.io/aiui-chuzhao3d/convert.html)** · **[25 个模型同步对照](https://1977744311.github.io/aiui-chuzhao3d/compare.html)** · [实测报告](docs/v0.5.md)
+用代码把椭球拼成 Q 版角色和机械模型，给部件设置转轴和动作。引擎在眼镜的 Canvas 2D 上实时处理光照、贴花和遮挡。只需一个 JS 模块，支持离线运行，无需 WebGL。
 
-**[打开在线模型展台](https://1977744311.github.io/aiui-chuzhao3d/)** · [下载离线交互示例](https://github.com/1977744311/aiui-chuzhao3d/raw/main/examples/playground.html) · [眼镜端工程](examples/aiui) · [接口文档](skills/aiui-chuzhao3d/references/api.md) · [AI Skill](skills/aiui-chuzhao3d) · [验证数据](docs/validation.md) · [版本规划](ROADMAP.md)
+**[在线体验](https://1977744311.github.io/aiui-chuzhao3d/)** · **[AIUI 示例工程](examples/aiui)** · [快速接入](#快速接入) · [真机性能](#真机性能) · [API 文档](skills/aiui-chuzhao3d/references/api.md) · [Agent Skill](#让-agent-建模)
 
-![云端邮差，螺旋桨转动，飞行员和飞机部件拆开后重新组装](docs/cloud-post.gif)
+<p align="center">
+  <a href="https://1977744311.github.io/aiui-chuzhao3d/?model=plane"><img src="docs/cloud-post.gif" width="57%" alt="云端邮差全彩演示，飞机部件拆开后重新组装"></a>
+  <a href="docs/data/rg2/flight-0.png"><img src="docs/data/rg2/flight-0.png" width="40%" alt="同一架飞机在二代 RG 眼镜上的单绿系统截图"></a>
+</p>
 
-在[在线展台](https://1977744311.github.io/aiui-chuzhao3d/)拖动镜头、环绕一周、拆解模型，或者直接从[机翼下方](https://1977744311.github.io/aiui-chuzhao3d/?model=plane&yaw=68&pitch=-26&paused=1)比较遮挡。在线版的地址会保留模型、方位、俯仰、遮挡方式和暂停状态。下载 [playground.html](examples/playground.html) 后，离线打开也能用。所有模型都由代码实时绘制。
+**同一份[飞机模型](examples/aiui/models/flight.js)，两种显示效果。** 左侧是浏览器全彩动画，右侧是二代 RG 真机系统截图。眼镜上轻点拆解或组装，滑动旋转。浏览器里可切换单绿预览，或[从机翼下方检查遮挡](https://1977744311.github.io/aiui-chuzhao3d/?model=plane&yaw=68&pitch=-26&paused=1)。
 
-| 模型 | 部件 / 变换组 | 可以观察什么 | 源码 |
+## 核心能力
+
+- **可编程椭球建模**。用中心和三根半轴描述一个部件。把机身、机翼、螺旋桨分组，就能独立旋转和拆装。
+- **动作与相机**。用关键帧驱动眨眼，用弹簧平滑转向。相机支持环绕、俯仰、翻滚和缩放。
+- **曲面与遮挡**。眼睛、徽标和条纹跟随曲面转动。默认逐像素判断前后关系，也可以根据帧预算选择轮廓采样或中心排序。
+- **轻量运行时**。v0.5.0 的 [chuzhao3d.js](chuzhao3d.js) 为 108,112 字节，模型另计。优先用 Wasm 计算，不支持时可走 JavaScript。
+
+| 可交互示例 | 部件 / 变换组 | 试试看 | 源码 |
 | --- | ---: | --- | --- |
-| [云端邮差](https://1977744311.github.io/aiui-chuzhao3d/?model=plane) | 57 / 7 | 机翼、桨叶和飞行员如何装在一起 | [flight.js](examples/aiui/models/flight.js) |
-| [松林小狐](https://1977744311.github.io/aiui-chuzhao3d/?model=fox) | 40 / 5 | 关键帧眨眼、头部动作和尾巴摇摆 | [fox.js](examples/models/fox.js) |
-| [月面巡游车](https://1977744311.github.io/aiui-chuzhao3d/?model=rover) | 70 / 7 | 轮组起伏、连杆和转动的传感器 | [rover.js](examples/models/rover.js) |
-| [星环观测站](https://1977744311.github.io/aiui-chuzhao3d/?model=planet) | 108 / 6 | 曲面条纹、轨道运动与前后遮挡 | [planet.js](examples/models/planet.js) |
+| [云端邮差](https://1977744311.github.io/aiui-chuzhao3d/?model=plane) | 57 / 7 | 拆开机翼和螺旋桨 | [flight.js](examples/aiui/models/flight.js) |
+| [松林小狐](https://1977744311.github.io/aiui-chuzhao3d/?model=fox) | 40 / 5 | 观察眨眼、耳朵和尾巴的动作 | [fox.js](examples/models/fox.js) |
+| [月面巡游车](https://1977744311.github.io/aiui-chuzhao3d/?model=rover) | 70 / 7 | 看六个轮子如何独立起伏 | [rover.js](examples/models/rover.js) |
+| [星环观测站](https://1977744311.github.io/aiui-chuzhao3d/?model=planet) | 108 / 6 | 转到侧面，观察两道星环的遮挡 | [planet.js](examples/models/planet.js) |
 
-## 普通 GLB 转颗粒椭球
+## 引擎架构
 
-在 [GLB 模型工坊](https://1977744311.github.io/aiui-chuzhao3d/convert.html) 拖入一个内嵌资源的 GLB，选「原版颗粒 · 曲面颜色与动作」。无需按特定骨架命名或先把网格拆成球。转换在本机完成。可下载离线互动 HTML、运行时数据或带动作的标准 GLB。
+![模型与动作经过 Wasm 或 JS 计算，生成 Canvas 2D 绘制指令或像素，由 AIUI 页面直接提交或交给 Canvas Boost 调度](docs/architecture.svg)
 
-[![同一套转换参数生成的 25 个模型，数字为实际椭球数](docs/grains.webp)](https://1977744311.github.io/aiui-chuzhao3d/compare.html)
+椭球投影、光照和动作计算源自《出招吧！》的自研引擎。开源版提供独立的场景和模型接口，增加了逐像素遮挡与轮廓采样。游戏角色、招式与剧情保留在原项目中。
 
-[轮廓、动作、改名复测及模型署名](docs/v0.5.md) · [命令行指南](tools/glb/README.md) · [可复现样本](tools/glb/study)
+AIUI 页面可以直接提交画面，连续动画也可交给 [AIUI Canvas Boost](https://github.com/1977744311/aiui-canvas-boost) 调度和双缓冲。两个模块可独立使用。
 
-- 25 个外部模型使用同一套设置，实际输出 25 至 1,024 个椭球。初始轮廓重合度平均 **96.99%**。改掉文件名及节点、骨骼、材质和动作名称后，1,390 帧逐像素相同。
-- 216 段输入动作导出 215 段。纯形变目标不播放。14 个带输出动作的模型抽取 1,290 帧，按模型平均重合度 **94.51%**。每个椭球跟随一个主要关节，急弯、细杆和贴图接缝仍有损失。一个输入文件的 12 个顶点需要估算权重。
-- 颗粒模型用最近表面判断遮挡，再读取烘焙颜色。也能单独导出可编辑的静态部件。`chuzhao-mesh.js` 是可选的网格对照播放器，颗粒播放不依赖它。
+## 真机性能
 
-## 让 Agent 修改模型
+下表来自 [v0.3.0 两代 RG 实测](docs/v0.3.md)。测试使用同一架由 57 个部件组成的「云端邮差」，画布为 480 × 352，开启单绿高光、Wasm 和 Canvas Boost 双缓冲。每副眼镜三档交替运行九段，按系统实际合成的帧间隔统计。
 
-v0.4.0 新增参数化装配、命名部件、动作轨道和约束检查。可以让助手“把轮胎半径改成 41，保留轮盖和车轴同轴，检查整个动作，和原版对照后再导出”。每一步写新文件。源模型、检查点和检查报告可分开保留。
+| 遮挡模式 | 一代 RG | 二代 RG | 如何选择 |
+| --- | ---: | ---: | --- |
+| 逐像素 `depth`（默认） | 11.41 FPS | 11.99 FPS | 部件相交、任意角度环绕时优先 |
+| 轮廓采样 `contour` | 20.53 FPS | 20.80 FPS | 需要更快的交互，能容忍微小边界误差 |
+| 中心排序 `painter` | 55.51 FPS | 59.16 FPS | 固定机位、部件很少相交时适用，背面可能遮错 |
+
+<details>
+<summary>为什么要从机翼下面看？展开查看遮挡对照和验证数据</summary>
+
+翼根可能被机身挡住，翼尖同时位于前景。只按中心排序时，整片机翼只能排在机身前面或后面。下图上排为中心排序，下排为逐像素遮挡。
+
+![三个机位的机翼和桨毂遮挡对照](docs/occlusion.png)
+
+四个模型、三个俯仰角共 4,320 个固定姿态视角。独立射线求交核对 739,857 个内部采样点，中心排序、轮廓采样和逐像素模式分别有 116,799、150 和 0 个点与最近部件颜色不符。另有 168,003 个边缘点单列。相交的半透明部件仍按中心排序。[复核方法与限制](docs/validation.md#四个模型的环绕验证)
+
+</details>
+
+[实机复测命令](benchmarks) · [内存与性能记录](docs/v0.3.md) · [版本目标与进展](ROADMAP.md)
+
+## 快速接入
+
+[下载 SDK 和示例](https://github.com/1977744311/aiui-chuzhao3d/releases/download/v0.5.0/chuzhao3d-v0.5.0.zip)，解压后在 AIUI Studio 中打开 [examples/aiui](examples/aiui)，即可运行上面的飞机。
+
+接入已有工程时，把 [chuzhao3d.js](chuzhao3d.js)、[许可](LICENSE)和[第三方声明](THIRD_PARTY_NOTICES.txt) 复制到工程根目录。在 `pages/index/index.ink` 中绘制第一帧。
+
+```html
+<script setup>
+import wx from 'wx'
+import { createScene, createModel } from '../../chuzhao3d.js'
+
+export default {
+  onReady() {
+    const ctx = wx.createCanvasContext('stage')
+    this.scene = createScene({ width: 480, height: 352 })
+    const body = createModel()
+    body.ellipsoid({ radii: [80, 48, 48], color: '#40ff5e' })
+    this.scene.draw(ctx, { yaw: 35, pitch: 14 }, [body])
+    ctx.flush()
+  },
+  onUnload() { this.scene?.dispose() }
+}
+</script>
+<page>
+  <canvas class="stage" id="stage" width="480" height="352"/>
+</page>
+<style>
+.stage { width:100%; height:100%; }
+</style>
+```
+
+`width` 和 `height` 属性定义画布的像素尺寸，`.stage` 样式让画布占满页面。运行后应看到一颗带高光的绿色椭球。
+
+连续动画请复用场景和渲染器。使用 Canvas Boost 时，由它清屏和提交，绘制回调使用当帧传入的 `ctx`。页面隐藏时暂停，恢复时继续，卸载时先销毁循环，再释放场景。见[完整 AIUI 页面](examples/aiui/pages/index/index.ink)。
+
+## 让 Agent 建模
+
+安装 [Chuzhao3D Skill](skills/aiui-chuzhao3d/SKILL.md)，让助手按名称调整部件、检查约束和动作，保留可回滚的版本。
 
 ```sh
-npm run author -- example wheel.json
-npm run author -- checkpoint wheel.json before.json
-npm run author -- check wheel.json --strict
-npm run author -- build wheel.json wheel.js
-npm run assembly -- wheel.json dist/wheel
+npx skills add 1977744311/aiui-chuzhao3d --skill aiui-chuzhao3d
 ```
 
-Node.js 22 可直接执行。生成多角度 PNG 另需 `npm ci`。示例轮组有 5 个部件、2 个变换组。按每秒 24 次采样并纳入端点，25 个时刻的 100 项约束检查通过。若删去支架的动作，检查器会定位到 0.5 秒时轮胎与车轴错开 6 个单位。未声明的重叠先作为待确认项。离散检查可能漏掉采样时刻之间的问题。
+可以从[轮组示例](skills/aiui-chuzhao3d/assets/wheel.json)开始，试着说「把轮胎半径改成 41，保持轮盖和车轴同轴，检查整个动作，再给我看六个角度的对照图。」
 
-[按名修改和回滚](skills/aiui-chuzhao3d/references/authoring.md) · [六个机位 × 三档遮挡](docs/wheel.png) · [几何报告](docs/data/wheel-check.json) · [画面对照数据](docs/data/wheel.json) · [故障示例](docs/data/wheel-fault.json)
+[编辑、检查与回滚](skills/aiui-chuzhao3d/references/authoring.md) · [六机位预览](docs/wheel.png) · [约束报告](docs/data/wheel-check.json)
 
-## 画出第一帧
+## 辅助工具
 
-复制 [chuzhao3d.js](chuzhao3d.js)、[LICENSE](LICENSE) 和 [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt) 到项目。浏览器 TypeScript 项目可一并复制[类型声明](chuzhao3d.d.ts)。
+已有 Blender 模型时，可用 [GLB 工坊](https://1977744311.github.io/aiui-chuzhao3d/convert.html) 在本机近似转换为椭球，保留部分曲面颜色和关节动作。[同步对照](https://1977744311.github.io/aiui-chuzhao3d/compare.html) · [转换指南](tools/glb/README.md) · [实测与资产许可](docs/v0.5.md)
 
-```js
-import { createModel, createScene } from './chuzhao3d.js'
+## 开发与许可
 
-const scene = createScene({ width: 480, height: 352 })
-const toy = createModel()
-toy.ellipsoid({ radii: [76, 56, 48], color: '#26bcce' })
-toy.segment({ from: [0, 38, 0], to: [42, 105, 0], radius: 12, color: '#ffb231' })
-
-export function draw(ctx, dt, seconds) {
-  toy.setPose({ lean: 9 * Math.sin(seconds * 2) })
-  scene.draw(ctx, { yaw: seconds * 45, pitch: 12 }, [toy])
-}
-```
-
-在浏览器里用 `canvas.getContext('2d')` 获取 `ctx`，在 AIUI 的 `onReady` 里用 `wx.createCanvasContext('stage')`。调用 `draw(ctx, 0, 0)` 即可画出第一帧。AIUI 直绘时再调用 `ctx.flush()`。
-
-连续动画可以接入 [AIUI Canvas Boost](https://github.com/1977744311/aiui-canvas-boost)。把 `draw` 传给 `loop.start(draw)`，由 Boost 负责清屏、调度和提交。每帧使用回调传入的上下文。[完整页面](examples/aiui/pages/index/index.ink)包含输入响应、隐藏暂停和卸载清理。复用同一画布的渲染器和场景。卸载时先销毁渲染循环，再调用 `scene.dispose()`。独占 SDK 的页面还可调用 `clearSceneCache()` 清空闲置工作区。
-
-## 一帧怎么画出来
-
-![模型、相机和动作进入 Chuzhao3D，经 Wasm 或 JS 计算，在 Canvas 2D 上绘制，最后由应用或 Canvas Boost 提交](docs/architecture.svg)
-
-- **模型与动作**。中心和三根半轴描述一个椭球。多个部件共用局部变换，耳朵、桨叶等可以单独调整。关键帧和弹簧以秒为单位。
-- **镜头与曲面**。透视相机支持环绕、俯仰、翻滚和插值。贴花随着曲面转向，背向镜头时隐藏。
-- **计算路径**。保留《出招吧！》的 [Wasm 投影与排序内核](wasm/surface.ts)。常规场景默认 144 件，`capacity:1024` 可启用扩展队列。超出 8 个非空组或所选部件容量时整帧转到 JS。也可以指定 `backend: 'js'`。
-- **可见性**。开源版支持[逐像素深度测试与轮廓采样](src/depth.js)，用于处理环绕镜头下的穿插。常规场景使用 Canvas 2D 绘制描边和贴花。颗粒播放器在 [Wasm 光栅器](wasm/toon.ts) 或 JS 中计算像素，再写入画布。
-
-## 为什么要看背面
-
-只按中心排序时，一片机翼只能整片排在机身前面或后面。实际画面中，翼根可能被机身挡住，翼尖却在前景。下图每一列固定同一份模型和镜头，上排用中心排序，下排用逐像素深度测试。注意中间一列的机翼和最右一列的桨毂。
-
-![同一模型在三个机位的遮挡对照，第一行按中心排序，第二行使用逐像素深度](docs/occlusion.png)
-
-| `createScene` 选项 | 建议场景 | 代价和限制 |
-| --- | --- | --- |
-| `visibility: 'depth'`，默认 | 环绕镜头、部件相交、背面细节 | 额外扫描可见区域。480 × 352 的 Wasm 深度工作区 1.375 MiB，JS 数组约 1.94 MiB，画布等开销另计 |
-| [`visibility: 'contour'`](https://1977744311.github.io/aiui-chuzhao3d/?model=plane&visibility=contour) | 目标设备算力或内存有限，能容忍细小误差 | 每 5 × 3 像素采样一次，在遮挡交界处二分细化。480 × 352 的 Wasm 工作区 0.625 MiB，可能漏掉小部件或细缝 |
-| `visibility: 'painter'` | 机位固定、部件很少穿插的场景 | 按中心排序，支持紧凑平涂。侧面和背面可能遮错 |
-
-四个模型各在三个俯仰角下转一周，共 4,320 个视角。用独立射线求交核对 739,857 个内部采样点，中心排序有 116,799 个颜色与最近部件不符，轮廓采样有 150 个，逐像素模式为 0。另有 168,003 个边缘采样点单列。这些数字只覆盖测试中的固定姿态。[测试方法与逐组数据](docs/validation.md#四个模型的环绕验证)
-
-### 眼镜上能跑多快
-
-[v0.3.0 实测](docs/v0.3.md)使用同一架云端邮差，57 个部件、480 × 352、单绿高光、双缓冲。每副眼镜三档交替跑九段，按总帧间隔计算系统合成 FPS。
-
-| 模式 | 一代 RG | 二代 RG | 目标 FPS |
-| --- | ---: | ---: | ---: |
-| 极速 `painter` | 55.51 | 59.16 | 45～60 |
-| 均衡 `contour` | 20.53 | 20.80 | 30～45 |
-| 精确 `depth` | 11.41 | 11.99 | 25～30 |
-
-极速达到首轮目标。均衡、精确还有差距。v0.2.0 的精确档为一代 5.68、二代 5.88 FPS。测试结果只适用于对应版本、模型、宿主和测试时段。复杂遮挡仍推荐默认的精确模式。用 `npm run demo -- flight dist/flight-contour contour` 生成均衡档示例。
-
-[逐段数据与内存复测](docs/v0.3.md) · [真机复测命令](benchmarks) · [历史基线与画面差异](docs/validation.md)
-
-上表只适用于 57 件的原生装配。外部模型转换后的帧率另见 [v0.5.0 设备测量](docs/v0.5.md#眼镜显示帧率)。相交的半透明部件仍按中心排序。镜头穿进模型、极细轮廓和大面积贴花都可能出现误差。实测结果仅覆盖指定模型和视角。
-
-## 运行和开发
-
-| 目标 | 操作 |
-| --- | --- |
-| 在浏览器试用 | 访问[项目主页](https://1977744311.github.io/aiui-chuzhao3d/)或打开 `examples/playground.html`，或用 Node.js 22 及以上执行 `npm start` |
-| 在眼镜上接入 | 导入 `examples/aiui/`，轻点拆解或组装，滑动转向 |
-| 用编程助手接入 | 用 `npx skills add 1977744311/aiui-chuzhao3d --skill aiui-chuzhao3d` 安装 [Skill](skills/aiui-chuzhao3d/SKILL.md) |
-| 快速验证 | `npm ci` 后执行 `npm test` 和 `npm run check` |
-| 重编译与像素测试 | `npm ci` 后执行 `npm run build`、`npm run typecheck`、`npm run pixels`、`npm run occlusion` |
-| GLB 构建与测试 | 安装根目录依赖后运行 `npm --prefix tools/glb ci`、`npm run build:glb`、`npm run test:glb` |
-
-修改 [src](src) 或 [wasm](wasm) 后重新构建。构建会同步根目录、眼镜示例和 Skill 中的 SDK，并生成相同的离线 HTML 和 GitHub Pages 首页。[验证说明](docs/validation.md)列出了复测命令和证据范围。
-
-## 来源与许可
-
-《出招吧！》贡献了原始相机、椭球投影、光照、曲面采样、帧队列和动作计算。独立版重新设计了场景与模型接口，新增逐像素遮挡、轮廓采样和原创演示模型。仓库只包含通用引擎和示例，游戏的角色、招式、剧情和服务端均保留在原项目。
-
-原创代码和示例按 [MIT](LICENSE) 开源。对照页的外部模型和改编成果沿用[各自的来源与许可](docs/v0.5.md#模型来源与许可)。内嵌 Wasm 的标准库声明见 [第三方声明](THIRD_PARTY_NOTICES.txt)。眼镜示例附带 [Canvas Boost v0.1.0](https://github.com/1977744311/aiui-canvas-boost/tree/v0.1.0) 及其 [MIT 许可](examples/aiui/canvas-boost.LICENSE)。
+- [下载离线展台](https://github.com/1977744311/aiui-chuzhao3d/raw/main/examples/playground.html)后可用浏览器直接打开。在仓库根目录使用 Node.js 22 或以上版本执行 `npm start` 可启动本地预览。
+- 开发前执行 `npm ci`。用 `npm test` 和 `npm run check` 验证。修改 [src](src)、[wasm](wasm) 或[介绍页源码](examples/web)后运行 `npm run build` 同步 SDK、在线首页和离线展台。TypeScript 项目可使用[类型声明](chuzhao3d.d.ts)。更多命令见[验证文档](docs/validation.md)。
+- 引擎与原创示例按 [MIT](LICENSE) 开源，Wasm 标准库见[第三方声明](THIRD_PARTY_NOTICES.txt)。眼镜示例附带 [Canvas Boost v0.1.0](https://github.com/1977744311/aiui-canvas-boost/tree/v0.1.0) 和 [MIT 许可](examples/aiui/canvas-boost.LICENSE)。对照页的外部模型及改编成果沿用[各自的许可](docs/v0.5.md#模型来源与许可)。

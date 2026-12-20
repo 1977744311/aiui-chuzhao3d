@@ -1,6 +1,10 @@
-# Chuzhao3D 接口
+# AIUI Chuzhao3D 接口
 
-从 `chuzhao3d.js` 导入所需函数。引擎不读取 `wx`，不申请权限，不负责清屏或提交。所有距离都使用同一种世界单位，所有角度用度，所有时间用秒。
+[AIUI 示例工程](https://github.com/1977744311/aiui-chuzhao3d/tree/main/examples/aiui) · [第一帧示例](https://github.com/1977744311/aiui-chuzhao3d#快速接入)
+
+在 AIUI 页面的 `onReady` 中用 `wx.createCanvasContext` 获取画布上下文。为画布设置布局宽高，并让 `createScene` 与画布像素尺寸一致。直绘后调用 `ctx.flush()`。使用 Canvas Boost 时，由它调度和提交画面。
+
+从 `chuzhao3d.js` 导入所需函数。引擎不读取 `wx`，不申请权限。所有距离都使用同一种世界单位，所有角度用度，所有时间用秒。
 
 ## 先画一个带表情的头部
 
