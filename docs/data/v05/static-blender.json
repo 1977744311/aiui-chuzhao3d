@@ -1,0 +1,47 @@
+{
+  "blender": "5.2.3 LTS",
+  "rows": [
+    {
+      "name": "dive",
+      "objects": 77,
+      "triangles": 73920,
+      "maxCenterDelta": 8.529922399520072e-06,
+      "maxShapeMatrixDelta": 0.00146484375
+    },
+    {
+      "name": "hub",
+      "objects": 56,
+      "triangles": 53760,
+      "maxCenterDelta": 8.529922399520072e-06,
+      "maxShapeMatrixDelta": 0.001953125
+    },
+    {
+      "name": "Avocado",
+      "objects": 80,
+      "triangles": 76800,
+      "maxCenterDelta": 1.5377536293599222e-05,
+      "maxShapeMatrixDelta": 0.001220703125
+    },
+    {
+      "name": "WaterBottle",
+      "objects": 80,
+      "triangles": 76800,
+      "maxCenterDelta": 8.530130647036602e-06,
+      "maxShapeMatrixDelta": 0.00244140625
+    },
+    {
+      "name": "ToyCar",
+      "objects": 80,
+      "triangles": 76800,
+      "maxCenterDelta": 8.529922399520072e-06,
+      "maxShapeMatrixDelta": 0.0006103515625
+    },
+    {
+      "name": "Lantern",
+      "objects": 80,
+      "triangles": 76800,
+      "maxCenterDelta": 1.7060261294073203e-05,
+      "maxShapeMatrixDelta": 0.00146484375
+    }
+  ]
+}

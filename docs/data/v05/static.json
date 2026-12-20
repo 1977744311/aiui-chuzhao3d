@@ -1,0 +1,1568 @@
+{
+  "node": "v22.22.1",
+  "platform": "darwin",
+  "arch": "arm64",
+  "revision": "6927e3f720516e33929f0361d564a2c075f4b3d2",
+  "rows": [
+    {
+      "name": "dive",
+      "file": "dive.glb",
+      "url": null,
+      "sha256": "c9ad2cc651ede2e54f90b13c5794460c2a0efc8d6f92a6ff8a530ff8de5ea0aa",
+      "triangles": 10388,
+      "components": 33,
+      "texturedPrimitives": 0,
+      "partLimit": 96,
+      "parts": 77,
+      "groups": 8,
+      "assetModuleBytes": 19560,
+      "chosen": "profile+refined+color",
+      "status": "review",
+      "reviewReasons": [
+        "PROJECTED_HOLES_CHANGED"
+      ],
+      "warnings": [
+        "GROUPS_MERGED"
+      ],
+      "independent": {
+        "iou": 0.97558,
+        "worst": 0.97339,
+        "colorError": 3.78373,
+        "changedHoles": 1,
+        "behind": 0.0095,
+        "ahead": 0.00285,
+        "rows": [
+          {
+            "name": "TEST A",
+            "yaw": 17,
+            "pitch": 15,
+            "iou": 0.97753,
+            "missed": 122,
+            "excess": 84,
+            "match": 8960,
+            "meanColorError": 3.43464,
+            "sourceHoles": 1,
+            "outputHoles": 2,
+            "behind": 0.0041267,
+            "ahead": 0.0007807
+          },
+          {
+            "name": "TEST B",
+            "yaw": 125,
+            "pitch": 60,
+            "iou": 0.97661,
+            "missed": 150,
+            "excess": 45,
+            "match": 8141,
+            "meanColorError": 3.94788,
+            "sourceHoles": 0,
+            "outputHoles": 0,
+            "behind": 0.0092058,
+            "ahead": 0.0028231
+          },
+          {
+            "name": "TEST C",
+            "yaw": -25,
+            "pitch": -42,
+            "iou": 0.97412,
+            "missed": 146,
+            "excess": 91,
+            "match": 8921,
+            "meanColorError": 3.7013,
+            "sourceHoles": 1,
+            "outputHoles": 1,
+            "behind": 0.0119915,
+            "ahead": 0.0038104
+          },
+          {
+            "name": "TEST D",
+            "yaw": -110,
+            "pitch": 14,
+            "iou": 0.97339,
+            "missed": 133,
+            "excess": 24,
+            "match": 5742,
+            "meanColorError": 4.05109,
+            "sourceHoles": 0,
+            "outputHoles": 0,
+            "behind": 0.0126912,
+            "ahead": 0.0039986
+          }
+        ],
+        "width": 256,
+        "height": 256
+      },
+      "training": {
+        "iou": 0.98264,
+        "worst": 0.97906,
+        "colorError": 4.04898,
+        "changedHoles": 0,
+        "behind": 0.00815,
+        "ahead": 0.00577,
+        "rows": [
+          {
+            "name": "FRONT",
+            "yaw": 0,
+            "pitch": 0,
+            "iou": 0.98335,
+            "missed": 46,
+            "excess": 41,
+            "match": 5139,
+            "meanColorError": 3.71246,
+            "sourceHoles": 0,
+            "outputHoles": 0,
+            "behind": 0.007761,
+            "ahead": 0.0005821
+          },
+          {
+            "name": "RIGHT",
+            "yaw": -90,
+            "pitch": 0,
+            "iou": 0.9861,
+            "missed": 15,
+            "excess": 21,
+            "match": 2553,
+            "meanColorError": 5.9684,
+            "sourceHoles": 0,
+            "outputHoles": 0,
+            "behind": 0.0152463,
+            "ahead": 0.0191556
+          },
+          {
+            "name": "ABOVE",
+            "yaw": 0,
+            "pitch": 90,
+            "iou": 0.98071,
+            "missed": 76,
+            "excess": 18,
+            "match": 4778,
+            "meanColorError": 3.17176,
+            "sourceHoles": 0,
+            "outputHoles": 0,
+            "behind": 0.0081488,
+            "ahead": 0.010865
+          },
+          {
+            "name": "REAR",
+            "yaw": 180,
+            "pitch": 0,
+            "iou": 0.98261,
+            "missed": 45,
+            "excess": 46,
+            "match": 5141,
+            "meanColorError": 4.13811,
+            "sourceHoles": 0,
+            "outputHoles": 0,
+            "behind": 0.0056234,
+            "ahead": 0.0011635
+          },
+          {
+            "name": "LEFT",
+            "yaw": 90,
+            "pitch": 0,
+            "iou": 0.98755,
+            "missed": 20,
+            "excess": 20,
+            "match": 3172,
+            "meanColorError": 1.68453,
+            "sourceHoles": 0,
+            "outputHoles": 0,
+            "behind": 0.0025157,
+            "ahead": 0.0006289
+          },
+          {
+            "name": "BELOW",
+            "yaw": 0,
+            "pitch": -90,
+            "iou": 0.98019,
+            "missed": 72,
+            "excess": 34,
+            "match": 5246,
+            "meanColorError": 4.75658,
+            "sourceHoles": 0,
+            "outputHoles": 0,
+            "behind": 0.011619,
+            "ahead": 0.0059048
+          },
+          {
+            "name": "ORBIT A",
+            "yaw": -37,
+            "pitch": 19,
+            "iou": 0.98506,
+            "missed": 48,
+            "excess": 20,
+            "match": 4484,
+            "meanColorError": 4.02171,
+            "sourceHoles": 1,
+            "outputHoles": 1,
+            "behind": 0.008467,
+            "ahead": 0.0020053
+          },
+          {
+            "name": "ORBIT B",
+            "yaw": 138,
+            "pitch": -27,
+            "iou": 0.97906,
+            "missed": 69,
+            "excess": 30,
+            "match": 4629,
+            "meanColorError": 4.93829,
+            "sourceHoles": 1,
+            "outputHoles": 1,
+            "behind": 0.005819,
+            "ahead": 0.005819
+          }
+        ],
+        "width": 192,
+        "height": 192
+      },
+      "replay": [
+        {
+          "visibility": "painter",
+          "backend": "wasm",
+          "views": 4,
+          "submitted": 77,
+          "drawn": [
+            77,
+            77,
+            77,
+            77
+          ]
+        },
+        {
+          "visibility": "contour",
+          "backend": "wasm",
+          "views": 4,
+          "submitted": 77,
+          "drawn": [
+            71,
+            71,
+            71,
+            69
+          ]
+        },
+        {
+          "visibility": "depth",
+          "backend": "wasm",
+          "views": 4,
+          "submitted": 77,
+          "drawn": [
+            73,
+            73,
+            72,
+            70
+          ]
+        }
+      ],
+      "exported": {
+        "bytes": 33296,
+        "triangles": 73920,
+        "sha256": "cec900c7d24ff683d7e6c5abb1312046f067bbbf2ca34a3d3f70b9c829045281",
+        "validatorVersion": "2.0.0-dev.3.10",
+        "errors": 0,
+        "warnings": 0
+      }
+    },
+    {
+      "name": "hub",
+      "file": "hub.glb",
+      "url": null,
+      "sha256": "dcdf4cdc33758547d0dad8466fce559ef4551128d0dc2e913813a61a0acc2c6c",
+      "triangles": 788,
+      "components": 2,
+      "texturedPrimitives": 0,
+      "partLimit": 80,
+      "parts": 56,
+      "groups": 2,
+      "assetModuleBytes": 15029,
+      "chosen": "compact+refined",
+      "status": "review",
+      "reviewReasons": [
+        "PROJECTED_HOLES_CHANGED",
+        "DEEP_SURFACE_GAPS"
+      ],
+      "warnings": [],
+      "independent": {
+        "iou": 0.93263,
+        "worst": 0.92438,
+        "colorError": 1.40733,
+        "changedHoles": 1,
+        "behind": 0.10718,
+        "ahead": 0.03086,
+        "rows": [
+          {
+            "name": "TEST A",
+            "yaw": 17,
+            "pitch": 15,
+            "iou": 0.93307,
+            "missed": 566,
+            "excess": 113,
+            "match": 9466,
+            "meanColorError": 0.90091,
+            "sourceHoles": 0,
+            "outputHoles": 0,
+            "behind": 0.1343961,
+            "ahead": 0.0547931
+          },
+          {
+            "name": "TEST B",
+            "yaw": 125,
+            "pitch": 60,
+            "iou": 0.92438,
+            "missed": 1355,
+            "excess": 69,
+            "match": 17408,
+            "meanColorError": 1.4389,
+            "sourceHoles": 4,
+            "outputHoles": 6,
+            "behind": 0.0755854,
+            "ahead": 0.0065427
+          },
+          {
+            "name": "TEST C",
+            "yaw": -25,
+            "pitch": -42,
+            "iou": 0.94352,
+            "missed": 873,
+            "excess": 63,
+            "match": 15635,
+            "meanColorError": 2.28865,
+            "sourceHoles": 0,
+            "outputHoles": 0,
+            "behind": 0.1026509,
+            "ahead": 0.0066432
+          },
+          {
+            "name": "TEST D",
+            "yaw": -110,
+            "pitch": 14,
+            "iou": 0.92961,
+            "missed": 650,
+            "excess": 40,
+            "match": 9112,
+            "meanColorError": 1.00084,
+            "sourceHoles": 0,
+            "outputHoles": 0,
+            "behind": 0.116093,
+            "ahead": 0.0554703
+          }
+        ],
+        "width": 256,
+        "height": 256
+      },
+      "training": {
+        "iou": 0.96127,
+        "worst": 0.94742,
+        "colorError": 1.4526,
+        "changedHoles": 0,
+        "behind": 0.11116,
+        "ahead": 0.01808,
+        "rows": [
+          {
+            "name": "FRONT",
+            "yaw": 0,
+            "pitch": 0,
+            "iou": 0.94902,
+            "missed": 87,
+            "excess": 106,
+            "match": 3593,
+            "meanColorError": 1.37109,
+            "sourceHoles": 0,
+            "outputHoles": 0,
+            "behind": 0.0994721,
+            "ahead": 0.0291748
+          },
+          {
+            "name": "RIGHT",
+            "yaw": -90,
+            "pitch": 0,
+            "iou": 0.95009,
+            "missed": 82,
+            "excess": 107,
+            "match": 3598,
+            "meanColorError": 1.25533,
+            "sourceHoles": 0,
+            "outputHoles": 0,
+            "behind": 0.0969175,
+            "ahead": 0.0116634
+          },
+          {
+            "name": "ABOVE",
+            "yaw": 0,
+            "pitch": 90,
+            "iou": 0.97548,
+            "missed": 136,
+            "excess": 113,
+            "match": 9908,
+            "meanColorError": 0.5868,
+            "sourceHoles": 6,
+            "outputHoles": 6,
+            "behind": 0.0734509,
+            "ahead": 0.0095718
+          },
+          {
+            "name": "REAR",
+            "yaw": 180,
+            "pitch": 0,
+            "iou": 0.94742,
+            "missed": 94,
+            "excess": 105,
+            "match": 3586,
+            "meanColorError": 1.56497,
+            "sourceHoles": 0,
+            "outputHoles": 0,
+            "behind": 0.1386414,
+            "ahead": 0.0194878
+          },
+          {
+            "name": "LEFT",
+            "yaw": 90,
+            "pitch": 0,
+            "iou": 0.9565,
+            "missed": 74,
+            "excess": 90,
+            "match": 3606,
+            "meanColorError": 1.96275,
+            "sourceHoles": 0,
+            "outputHoles": 0,
+            "behind": 0.1586685,
+            "ahead": 0.0163662
+          },
+          {
+            "name": "BELOW",
+            "yaw": 0,
+            "pitch": -90,
+            "iou": 0.9726,
+            "missed": 141,
+            "excess": 138,
+            "match": 9903,
+            "meanColorError": 0.61904,
+            "sourceHoles": 6,
+            "outputHoles": 6,
+            "behind": 0.0763882,
+            "ahead": 0.009876
+          },
+          {
+            "name": "ORBIT A",
+            "yaw": -37,
+            "pitch": 19,
+            "iou": 0.95423,
+            "missed": 262,
+            "excess": 25,
+            "match": 5983,
+            "meanColorError": 1.57441,
+            "sourceHoles": 0,
+            "outputHoles": 0,
+            "behind": 0.1254373,
+            "ahead": 0.0378144
+          },
+          {
+            "name": "ORBIT B",
+            "yaw": 138,
+            "pitch": -27,
+            "iou": 0.95372,
+            "missed": 333,
+            "excess": 12,
+            "match": 7110,
+            "meanColorError": 2.6864,
+            "sourceHoles": 0,
+            "outputHoles": 0,
+            "behind": 0.1203314,
+            "ahead": 0.0106712
+          }
+        ],
+        "width": 192,
+        "height": 192
+      },
+      "replay": [
+        {
+          "visibility": "painter",
+          "backend": "wasm",
+          "views": 4,
+          "submitted": 56,
+          "drawn": [
+            56,
+            56,
+            56,
+            56
+          ]
+        },
+        {
+          "visibility": "contour",
+          "backend": "wasm",
+          "views": 4,
+          "submitted": 56,
+          "drawn": [
+            56,
+            56,
+            56,
+            56
+          ]
+        },
+        {
+          "visibility": "depth",
+          "backend": "wasm",
+          "views": 4,
+          "submitted": 56,
+          "drawn": [
+            56,
+            56,
+            56,
+            56
+          ]
+        }
+      ],
+      "exported": {
+        "bytes": 26332,
+        "triangles": 53760,
+        "sha256": "f1f6f16b2c13d6eb6923e061404f72dd1301013843767b1918b6430f66471a0f",
+        "validatorVersion": "2.0.0-dev.3.10",
+        "errors": 0,
+        "warnings": 0
+      }
+    },
+    {
+      "name": "Avocado",
+      "file": "Avocado.glb",
+      "url": "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/6927e3f720516e33929f0361d564a2c075f4b3d2/Models/Avocado/glTF-Binary/Avocado.glb",
+      "sha256": "ccc9c3ce56423720b09399c2351537207cd5a65f859f9e6e2f30922762f3abd4",
+      "triangles": 682,
+      "components": 2,
+      "texturedPrimitives": 1,
+      "partLimit": 80,
+      "parts": 80,
+      "groups": 1,
+      "assetModuleBytes": 22435,
+      "chosen": "solid+refined+color",
+      "status": "pass",
+      "reviewReasons": [],
+      "warnings": [
+        "OPEN_OR_THIN_SURFACE",
+        "TEXTURE_TO_PART_COLORS"
+      ],
+      "independent": {
+        "iou": 0.96527,
+        "worst": 0.95592,
+        "colorError": 25.14869,
+        "changedHoles": 0,
+        "behind": 0.01574,
+        "ahead": 0.00465,
+        "rows": [
+          {
+            "name": "TEST A",
+            "yaw": 17,
+            "pitch": 15,
+            "iou": 0.96983,
+            "missed": 235,
+            "excess": 104,
+            "match": 10897,
+            "meanColorError": 35.65709,
+            "sourceHoles": 0,
+            "outputHoles": 0,
+            "behind": 0.0024752,
+            "ahead": 0.0020169
+          },
+          {
+            "name": "TEST B",
+            "yaw": 125,
+            "pitch": 60,
+            "iou": 0.95812,
+            "missed": 195,
+            "excess": 80,
+            "match": 6291,
+            "meanColorError": 14.20702,
+            "sourceHoles": 0,
+            "outputHoles": 0,
+            "behind": 0.0317763,
+            "ahead": 0.0036543
+          },
+          {
+            "name": "TEST C",
+            "yaw": -25,
+            "pitch": -42,
+            "iou": 0.97247,
+            "missed": 185,
+            "excess": 77,
+            "match": 9254,
+            "meanColorError": 34.04942,
+            "sourceHoles": 0,
+            "outputHoles": 0,
+            "behind": 0.0172786,
+            "ahead": 0.011987
+          },
+          {
+            "name": "TEST D",
+            "yaw": -110,
+            "pitch": 14,
+            "iou": 0.95592,
+            "missed": 274,
+            "excess": 69,
+            "match": 7439,
+            "meanColorError": 16.68123,
+            "sourceHoles": 0,
+            "outputHoles": 0,
+            "behind": 0.0114155,
+            "ahead": 0.0009401
+          }
+        ],
+        "width": 256,
+        "height": 256
+      },
+      "training": {
+        "iou": 0.98379,
+        "worst": 0.97828,
+        "colorError": 20.94507,
+        "changedHoles": 0,
+        "behind": 0.03227,
+        "ahead": 0.00846,
+        "rows": [
+          {
+            "name": "FRONT",
+            "yaw": 0,
+            "pitch": 0,
+            "iou": 0.98536,
+            "missed": 46,
+            "excess": 54,
+            "match": 6729,
+            "meanColorError": 35.07178,
+            "sourceHoles": 0,
+            "outputHoles": 0,
+            "behind": 0.003119,
+            "ahead": 0.0004456
+          },
+          {
+            "name": "RIGHT",
+            "yaw": -90,
+            "pitch": 0,
+            "iou": 0.98488,
+            "missed": 30,
+            "excess": 27,
+            "match": 3714,
+            "meanColorError": 21.33549,
+            "sourceHoles": 0,
+            "outputHoles": 0,
+            "behind": 0.0309556,
+            "ahead": 0.0086137
+          },
+          {
+            "name": "ABOVE",
+            "yaw": 0,
+            "pitch": 90,
+            "iou": 0.98047,
+            "missed": 28,
+            "excess": 24,
+            "match": 2611,
+            "meanColorError": 17.38223,
+            "sourceHoles": 0,
+            "outputHoles": 0,
+            "behind": 0.1047,
+            "ahead": 0.0160489
+          },
+          {
+            "name": "REAR",
+            "yaw": 180,
+            "pitch": 0,
+            "iou": 0.98856,
+            "missed": 22,
+            "excess": 49,
+            "match": 6133,
+            "meanColorError": 9.75901,
+            "sourceHoles": 0,
+            "outputHoles": 0,
+            "behind": 0.0221715,
+            "ahead": 0.0003261
+          },
+          {
+            "name": "LEFT",
+            "yaw": 90,
+            "pitch": 0,
+            "iou": 0.98743,
+            "missed": 21,
+            "excess": 25,
+            "match": 3614,
+            "meanColorError": 20.23852,
+            "sourceHoles": 0,
+            "outputHoles": 0,
+            "behind": 0.0423471,
+            "ahead": 0.0130086
+          },
+          {
+            "name": "BELOW",
+            "yaw": 0,
+            "pitch": -90,
+            "iou": 0.98125,
+            "missed": 38,
+            "excess": 19,
+            "match": 2983,
+            "meanColorError": 16.92904,
+            "sourceHoles": 0,
+            "outputHoles": 0,
+            "behind": 0.0217173,
+            "ahead": 0.0183762
+          },
+          {
+            "name": "ORBIT A",
+            "yaw": -37,
+            "pitch": 19,
+            "iou": 0.97828,
+            "missed": 102,
+            "excess": 20,
+            "match": 5494,
+            "meanColorError": 33.45025,
+            "sourceHoles": 0,
+            "outputHoles": 0,
+            "behind": 0.0210794,
+            "ahead": 0.009086
+          },
+          {
+            "name": "ORBIT B",
+            "yaw": 138,
+            "pitch": -27,
+            "iou": 0.98181,
+            "missed": 79,
+            "excess": 16,
+            "match": 5129,
+            "meanColorError": 13.39423,
+            "sourceHoles": 0,
+            "outputHoles": 0,
+            "behind": 0.0120646,
+            "ahead": 0.0017513
+          }
+        ],
+        "width": 192,
+        "height": 192
+      },
+      "replay": [
+        {
+          "visibility": "painter",
+          "backend": "wasm",
+          "views": 4,
+          "submitted": 80,
+          "drawn": [
+            80,
+            80,
+            80,
+            80
+          ]
+        },
+        {
+          "visibility": "contour",
+          "backend": "wasm",
+          "views": 4,
+          "submitted": 80,
+          "drawn": [
+            80,
+            78,
+            77,
+            77
+          ]
+        },
+        {
+          "visibility": "depth",
+          "backend": "wasm",
+          "views": 4,
+          "submitted": 80,
+          "drawn": [
+            80,
+            80,
+            80,
+            79
+          ]
+        }
+      ],
+      "exported": {
+        "bytes": 57052,
+        "triangles": 76800,
+        "sha256": "db8913a841ac5c473d6587424b404d5859088f0c24296f08fac48b69509606ef",
+        "validatorVersion": "2.0.0-dev.3.10",
+        "errors": 0,
+        "warnings": 0
+      }
+    },
+    {
+      "name": "WaterBottle",
+      "file": "WaterBottle.glb",
+      "url": "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/6927e3f720516e33929f0361d564a2c075f4b3d2/Models/WaterBottle/glTF-Binary/WaterBottle.glb",
+      "sha256": "b337e526fd6a162013c2984aeec163f5fbb4f717252724dfc3f3458bd51df94b",
+      "triangles": 4510,
+      "components": 3,
+      "texturedPrimitives": 1,
+      "partLimit": 80,
+      "parts": 80,
+      "groups": 1,
+      "assetModuleBytes": 21928,
+      "chosen": "hybrid+refined+color",
+      "status": "review",
+      "reviewReasons": [
+        "DEEP_SURFACE_GAPS"
+      ],
+      "warnings": [
+        "OPEN_OR_THIN_SURFACE",
+        "TEXTURE_TO_PART_COLORS"
+      ],
+      "independent": {
+        "iou": 0.95584,
+        "worst": 0.95055,
+        "colorError": 14.60956,
+        "changedHoles": 0,
+        "behind": 0.07709,
+        "ahead": 0.00919,
+        "rows": [
+          {
+            "name": "TEST A",
+            "yaw": 17,
+            "pitch": 15,
+            "iou": 0.95055,
+            "missed": 278,
+            "excess": 165,
+            "match": 8516,
+            "meanColorError": 13.102,
+            "sourceHoles": 0,
+            "outputHoles": 0,
+            "behind": 0.0494609,
+            "ahead": 0.0021097
+          },
+          {
+            "name": "TEST B",
+            "yaw": 125,
+            "pitch": 60,
+            "iou": 0.95495,
+            "missed": 233,
+            "excess": 41,
+            "match": 5808,
+            "meanColorError": 13.91684,
+            "sourceHoles": 0,
+            "outputHoles": 0,
+            "behind": 0.1464629,
+            "ahead": 0.0039492
+          },
+          {
+            "name": "TEST C",
+            "yaw": -25,
+            "pitch": -42,
+            "iou": 0.95815,
+            "missed": 306,
+            "excess": 33,
+            "match": 7761,
+            "meanColorError": 16.84409,
+            "sourceHoles": 0,
+            "outputHoles": 0,
+            "behind": 0.0681497,
+            "ahead": 0.0279028
+          },
+          {
+            "name": "TEST D",
+            "yaw": -110,
+            "pitch": 14,
+            "iou": 0.95963,
+            "missed": 185,
+            "excess": 178,
+            "match": 8628,
+            "meanColorError": 14.5753,
+            "sourceHoles": 0,
+            "outputHoles": 0,
+            "behind": 0.0442693,
+            "ahead": 0.0027813
+          }
+        ],
+        "width": 256,
+        "height": 256
+      },
+      "training": {
+        "iou": 0.98178,
+        "worst": 0.97358,
+        "colorError": 14.87198,
+        "changedHoles": 0,
+        "behind": 0.0578,
+        "ahead": 0.00829,
+        "rows": [
+          {
+            "name": "FRONT",
+            "yaw": 0,
+            "pitch": 0,
+            "iou": 0.98425,
+            "missed": 50,
+            "excess": 26,
+            "match": 4750,
+            "meanColorError": 14.18218,
+            "sourceHoles": 0,
+            "outputHoles": 0,
+            "behind": 0.0513252,
+            "ahead": 0.0012621
+          },
+          {
+            "name": "RIGHT",
+            "yaw": -90,
+            "pitch": 0,
+            "iou": 0.9832,
+            "missed": 60,
+            "excess": 21,
+            "match": 4740,
+            "meanColorError": 16.23094,
+            "sourceHoles": 0,
+            "outputHoles": 0,
+            "behind": 0.0288664,
+            "ahead": 0.0010535
+          },
+          {
+            "name": "ABOVE",
+            "yaw": 0,
+            "pitch": 90,
+            "iou": 0.98244,
+            "missed": 14,
+            "excess": 17,
+            "match": 1734,
+            "meanColorError": 13.0098,
+            "sourceHoles": 0,
+            "outputHoles": 0,
+            "behind": 0.2203682,
+            "ahead": 0.0333717
+          },
+          {
+            "name": "REAR",
+            "yaw": 180,
+            "pitch": 0,
+            "iou": 0.98465,
+            "missed": 52,
+            "excess": 22,
+            "match": 4748,
+            "meanColorError": 14.77619,
+            "sourceHoles": 0,
+            "outputHoles": 0,
+            "behind": 0.0302967,
+            "ahead": 0.0018935
+          },
+          {
+            "name": "LEFT",
+            "yaw": 90,
+            "pitch": 0,
+            "iou": 0.98297,
+            "missed": 66,
+            "excess": 16,
+            "match": 4734,
+            "meanColorError": 21.79975,
+            "sourceHoles": 0,
+            "outputHoles": 0,
+            "behind": 0.0434507,
+            "ahead": 0.0012656
+          },
+          {
+            "name": "BELOW",
+            "yaw": 0,
+            "pitch": -90,
+            "iou": 0.98507,
+            "missed": 17,
+            "excess": 19,
+            "match": 2375,
+            "meanColorError": 2.59551,
+            "sourceHoles": 0,
+            "outputHoles": 0,
+            "behind": 0.0025231,
+            "ahead": 0
+          },
+          {
+            "name": "ORBIT A",
+            "yaw": -37,
+            "pitch": 19,
+            "iou": 0.98025,
+            "missed": 88,
+            "excess": 9,
+            "match": 4815,
+            "meanColorError": 16.05718,
+            "sourceHoles": 0,
+            "outputHoles": 0,
+            "behind": 0.0524135,
+            "ahead": 0.0020717
+          },
+          {
+            "name": "ORBIT B",
+            "yaw": 138,
+            "pitch": -27,
+            "iou": 0.97358,
+            "missed": 106,
+            "excess": 23,
+            "match": 4753,
+            "meanColorError": 20.32429,
+            "sourceHoles": 0,
+            "outputHoles": 0,
+            "behind": 0.0331584,
+            "ahead": 0.0253935
+          }
+        ],
+        "width": 192,
+        "height": 192
+      },
+      "replay": [
+        {
+          "visibility": "painter",
+          "backend": "wasm",
+          "views": 4,
+          "submitted": 80,
+          "drawn": [
+            80,
+            80,
+            80,
+            80
+          ]
+        },
+        {
+          "visibility": "contour",
+          "backend": "wasm",
+          "views": 4,
+          "submitted": 80,
+          "drawn": [
+            79,
+            79,
+            77,
+            78
+          ]
+        },
+        {
+          "visibility": "depth",
+          "backend": "wasm",
+          "views": 4,
+          "submitted": 80,
+          "drawn": [
+            80,
+            79,
+            77,
+            79
+          ]
+        }
+      ],
+      "exported": {
+        "bytes": 38664,
+        "triangles": 76800,
+        "sha256": "82108ff7eb917bd18d458896e01edfe32a77152a3a78b9b15c367a73fc447fcc",
+        "validatorVersion": "2.0.0-dev.3.10",
+        "errors": 0,
+        "warnings": 0
+      }
+    },
+    {
+      "name": "ToyCar",
+      "file": "ToyCar.glb",
+      "url": "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/6927e3f720516e33929f0361d564a2c075f4b3d2/Models/ToyCar/glTF-Binary/ToyCar.glb",
+      "sha256": "01a60862de55cd4b9f3acfab0b0def86451800f9c42467fcd61052c16cb9838c",
+      "triangles": 108936,
+      "components": 50,
+      "texturedPrimitives": 2,
+      "partLimit": 80,
+      "parts": 80,
+      "groups": 3,
+      "assetModuleBytes": 23470,
+      "chosen": "thin+refined+color",
+      "status": "review",
+      "reviewReasons": [
+        "PROJECTED_HOLES_CHANGED",
+        "MATERIAL_APPROXIMATION:KHR_materials_clearcoat",
+        "MATERIAL_APPROXIMATION:KHR_materials_transmission",
+        "MATERIAL_APPROXIMATION:KHR_materials_sheen"
+      ],
+      "warnings": [
+        "MATERIAL_APPROXIMATION:KHR_materials_clearcoat",
+        "MATERIAL_APPROXIMATION:KHR_materials_transmission",
+        "MATERIAL_APPROXIMATION:KHR_materials_sheen",
+        "OPEN_OR_THIN_SURFACE",
+        "TEXTURE_TO_PART_COLORS"
+      ],
+      "independent": {
+        "iou": 0.9268,
+        "worst": 0.91439,
+        "colorError": 10.90049,
+        "changedHoles": 3,
+        "behind": 0.03653,
+        "ahead": 0.35329,
+        "rows": [
+          {
+            "name": "TEST A",
+            "yaw": 17,
+            "pitch": 15,
+            "iou": 0.91541,
+            "missed": 338,
+            "excess": 356,
+            "match": 7510,
+            "meanColorError": 12.23844,
+            "sourceHoles": 0,
+            "outputHoles": 0,
+            "behind": 0.0434725,
+            "ahead": 0.3880617
+          },
+          {
+            "name": "TEST B",
+            "yaw": 125,
+            "pitch": 60,
+            "iou": 0.94027,
+            "missed": 574,
+            "excess": 272,
+            "match": 13317,
+            "meanColorError": 15.14363,
+            "sourceHoles": 0,
+            "outputHoles": 1,
+            "behind": 0.0384558,
+            "ahead": 0.2256372
+          },
+          {
+            "name": "TEST C",
+            "yaw": -25,
+            "pitch": -42,
+            "iou": 0.92811,
+            "missed": 600,
+            "excess": 318,
+            "match": 11852,
+            "meanColorError": 4.10077,
+            "sourceHoles": 0,
+            "outputHoles": 2,
+            "behind": 0.0125463,
+            "ahead": 0.4303638
+          },
+          {
+            "name": "TEST D",
+            "yaw": -110,
+            "pitch": 14,
+            "iou": 0.91439,
+            "missed": 414,
+            "excess": 372,
+            "match": 8395,
+            "meanColorError": 12.11912,
+            "sourceHoles": 0,
+            "outputHoles": 1,
+            "behind": 0.0516421,
+            "ahead": 0.3691099
+          }
+        ],
+        "width": 256,
+        "height": 256
+      },
+      "training": {
+        "iou": 0.9234,
+        "worst": 0.86061,
+        "colorError": 9.81945,
+        "changedHoles": 7,
+        "behind": 0.03955,
+        "ahead": 0.38125,
+        "rows": [
+          {
+            "name": "FRONT",
+            "yaw": 0,
+            "pitch": 0,
+            "iou": 0.89249,
+            "missed": 71,
+            "excess": 244,
+            "match": 2615,
+            "meanColorError": 11.44207,
+            "sourceHoles": 1,
+            "outputHoles": 0,
+            "behind": 0.0442748,
+            "ahead": 0.4519084
+          },
+          {
+            "name": "RIGHT",
+            "yaw": -90,
+            "pitch": 0,
+            "iou": 0.88542,
+            "missed": 84,
+            "excess": 338,
+            "match": 3261,
+            "meanColorError": 9.63784,
+            "sourceHoles": 2,
+            "outputHoles": 0,
+            "behind": 0.0827987,
+            "ahead": 0.3987168
+          },
+          {
+            "name": "ABOVE",
+            "yaw": 0,
+            "pitch": 90,
+            "iou": 0.94715,
+            "missed": 342,
+            "excess": 126,
+            "match": 8387,
+            "meanColorError": 14.10381,
+            "sourceHoles": 0,
+            "outputHoles": 0,
+            "behind": 0.0339748,
+            "ahead": 0.2731053
+          },
+          {
+            "name": "REAR",
+            "yaw": 180,
+            "pitch": 0,
+            "iou": 0.90486,
+            "missed": 46,
+            "excess": 230,
+            "match": 2625,
+            "meanColorError": 11.71365,
+            "sourceHoles": 1,
+            "outputHoles": 0,
+            "behind": 0.0350076,
+            "ahead": 0.4025875
+          },
+          {
+            "name": "LEFT",
+            "yaw": 90,
+            "pitch": 0,
+            "iou": 0.86061,
+            "missed": 69,
+            "excess": 477,
+            "match": 3371,
+            "meanColorError": 9.45001,
+            "sourceHoles": 2,
+            "outputHoles": 0,
+            "behind": 0.0446086,
+            "ahead": 0.3084195
+          },
+          {
+            "name": "BELOW",
+            "yaw": 0,
+            "pitch": -90,
+            "iou": 0.94248,
+            "missed": 485,
+            "excess": 133,
+            "match": 10126,
+            "meanColorError": 3.02946,
+            "sourceHoles": 0,
+            "outputHoles": 1,
+            "behind": 0.0030509,
+            "ahead": 0.3603976
+          },
+          {
+            "name": "ORBIT A",
+            "yaw": -37,
+            "pitch": 19,
+            "iou": 0.93481,
+            "missed": 242,
+            "excess": 113,
+            "match": 5091,
+            "meanColorError": 13.02992,
+            "sourceHoles": 0,
+            "outputHoles": 1,
+            "behind": 0.0418541,
+            "ahead": 0.3858791
+          },
+          {
+            "name": "ORBIT B",
+            "yaw": 138,
+            "pitch": -27,
+            "iou": 0.93282,
+            "missed": 275,
+            "excess": 102,
+            "match": 5235,
+            "meanColorError": 6.14887,
+            "sourceHoles": 0,
+            "outputHoles": 1,
+            "behind": 0.0308219,
+            "ahead": 0.4689878
+          }
+        ],
+        "width": 192,
+        "height": 192
+      },
+      "replay": [
+        {
+          "visibility": "painter",
+          "backend": "wasm",
+          "views": 4,
+          "submitted": 80,
+          "drawn": [
+            80,
+            80,
+            80,
+            80
+          ]
+        },
+        {
+          "visibility": "contour",
+          "backend": "wasm",
+          "views": 4,
+          "submitted": 80,
+          "drawn": [
+            73,
+            67,
+            70,
+            70
+          ]
+        },
+        {
+          "visibility": "depth",
+          "backend": "wasm",
+          "views": 4,
+          "submitted": 80,
+          "drawn": [
+            73,
+            74,
+            69,
+            71
+          ]
+        }
+      ],
+      "exported": {
+        "bytes": 38440,
+        "triangles": 76800,
+        "sha256": "990e00fc70311fc608b34874abb876ee40d1a28084d523a80da8b457ec7aa93e",
+        "validatorVersion": "2.0.0-dev.3.10",
+        "errors": 0,
+        "warnings": 0
+      }
+    },
+    {
+      "name": "Lantern",
+      "file": "Lantern.glb",
+      "url": "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/6927e3f720516e33929f0361d564a2c075f4b3d2/Models/Lantern/glTF-Binary/Lantern.glb",
+      "sha256": "a79458c4b02d695187a952f23a63b8bf278e7bc3d316a3c2a314f2d6974181f1",
+      "triangles": 5394,
+      "components": 17,
+      "texturedPrimitives": 3,
+      "partLimit": 80,
+      "parts": 80,
+      "groups": 1,
+      "assetModuleBytes": 22374,
+      "chosen": "hybrid+refined+color",
+      "status": "review",
+      "reviewReasons": [
+        "LOW_HELD_OUT_IOU"
+      ],
+      "warnings": [
+        "TEXTURE_TO_PART_COLORS"
+      ],
+      "independent": {
+        "iou": 0.89045,
+        "worst": 0.87634,
+        "colorError": 11.99214,
+        "changedHoles": 0,
+        "behind": 0.01703,
+        "ahead": 0.00353,
+        "rows": [
+          {
+            "name": "TEST A",
+            "yaw": 17,
+            "pitch": 15,
+            "iou": 0.88601,
+            "missed": 341,
+            "excess": 73,
+            "match": 3218,
+            "meanColorError": 11.96053,
+            "sourceHoles": 1,
+            "outputHoles": 1,
+            "behind": 0.0055918,
+            "ahead": 0
+          },
+          {
+            "name": "TEST B",
+            "yaw": 125,
+            "pitch": 60,
+            "iou": 0.90569,
+            "missed": 193,
+            "excess": 59,
+            "match": 2420,
+            "meanColorError": 12.40441,
+            "sourceHoles": 0,
+            "outputHoles": 0,
+            "behind": 0.0298384,
+            "ahead": 0.0066308
+          },
+          {
+            "name": "TEST C",
+            "yaw": -25,
+            "pitch": -42,
+            "iou": 0.89558,
+            "missed": 289,
+            "excess": 65,
+            "match": 3036,
+            "meanColorError": 12.08278,
+            "sourceHoles": 0,
+            "outputHoles": 0,
+            "behind": 0.0118694,
+            "ahead": 0.0059347
+          },
+          {
+            "name": "TEST D",
+            "yaw": -110,
+            "pitch": 14,
+            "iou": 0.87634,
+            "missed": 321,
+            "excess": 47,
+            "match": 2608,
+            "meanColorError": 11.52083,
+            "sourceHoles": 0,
+            "outputHoles": 0,
+            "behind": 0.0208253,
+            "ahead": 0.0015426
+          }
+        ],
+        "width": 256,
+        "height": 256
+      },
+      "training": {
+        "iou": 0.92183,
+        "worst": 0.90232,
+        "colorError": 11.83437,
+        "changedHoles": 0,
+        "behind": 0.02052,
+        "ahead": 0.01796,
+        "rows": [
+          {
+            "name": "FRONT",
+            "yaw": 0,
+            "pitch": 0,
+            "iou": 0.91344,
+            "missed": 24,
+            "excess": 139,
+            "match": 1720,
+            "meanColorError": 11.56647,
+            "sourceHoles": 1,
+            "outputHoles": 1,
+            "behind": 0.0133643,
+            "ahead": 0.0052295
+          },
+          {
+            "name": "RIGHT",
+            "yaw": -90,
+            "pitch": 0,
+            "iou": 0.91373,
+            "missed": 4,
+            "excess": 94,
+            "match": 1038,
+            "meanColorError": 11.53051,
+            "sourceHoles": 0,
+            "outputHoles": 0,
+            "behind": 0.0289017,
+            "ahead": 0.0279383
+          },
+          {
+            "name": "ABOVE",
+            "yaw": 0,
+            "pitch": 90,
+            "iou": 0.91979,
+            "missed": 21,
+            "excess": 41,
+            "match": 711,
+            "meanColorError": 11.797,
+            "sourceHoles": 0,
+            "outputHoles": 0,
+            "behind": 0.0438472,
+            "ahead": 0.0693069
+          },
+          {
+            "name": "REAR",
+            "yaw": 180,
+            "pitch": 0,
+            "iou": 0.94769,
+            "missed": 25,
+            "excess": 70,
+            "match": 1721,
+            "meanColorError": 10.96979,
+            "sourceHoles": 1,
+            "outputHoles": 1,
+            "behind": 0.024971,
+            "ahead": 0.0081301
+          },
+          {
+            "name": "LEFT",
+            "yaw": 90,
+            "pitch": 0,
+            "iou": 0.93879,
+            "missed": 9,
+            "excess": 71,
+            "match": 1227,
+            "meanColorError": 13.35099,
+            "sourceHoles": 0,
+            "outputHoles": 0,
+            "behind": 0.017101,
+            "ahead": 0.0105863
+          },
+          {
+            "name": "BELOW",
+            "yaw": 0,
+            "pitch": -90,
+            "iou": 0.90232,
+            "missed": 33,
+            "excess": 47,
+            "match": 739,
+            "meanColorError": 11.75327,
+            "sourceHoles": 0,
+            "outputHoles": 0,
+            "behind": 0.0134228,
+            "ahead": 0.0214765
+          },
+          {
+            "name": "ORBIT A",
+            "yaw": -37,
+            "pitch": 19,
+            "iou": 0.92021,
+            "missed": 129,
+            "excess": 36,
+            "match": 1903,
+            "meanColorError": 11.59555,
+            "sourceHoles": 1,
+            "outputHoles": 1,
+            "behind": 0.001051,
+            "ahead": 0
+          },
+          {
+            "name": "ORBIT B",
+            "yaw": 138,
+            "pitch": -27,
+            "iou": 0.91071,
+            "missed": 173,
+            "excess": 13,
+            "match": 1897,
+            "meanColorError": 12.1114,
+            "sourceHoles": 0,
+            "outputHoles": 0,
+            "behind": 0.021511,
+            "ahead": 0.0010493
+          }
+        ],
+        "width": 192,
+        "height": 192
+      },
+      "replay": [
+        {
+          "visibility": "painter",
+          "backend": "wasm",
+          "views": 4,
+          "submitted": 80,
+          "drawn": [
+            80,
+            80,
+            80,
+            80
+          ]
+        },
+        {
+          "visibility": "contour",
+          "backend": "wasm",
+          "views": 4,
+          "submitted": 80,
+          "drawn": [
+            77,
+            76,
+            80,
+            79
+          ]
+        },
+        {
+          "visibility": "depth",
+          "backend": "wasm",
+          "views": 4,
+          "submitted": 80,
+          "drawn": [
+            79,
+            78,
+            80,
+            78
+          ]
+        }
+      ],
+      "exported": {
+        "bytes": 52504,
+        "triangles": 76800,
+        "sha256": "daee6039e1619c65af593858ae7a447fe92d2525a71949d77127159c7fd8189b",
+        "validatorVersion": "2.0.0-dev.3.10",
+        "errors": 0,
+        "warnings": 0
+      }
+    }
+  ]
+}

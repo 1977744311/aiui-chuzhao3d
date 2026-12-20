@@ -1,6 +1,8 @@
 # AIUI Chuzhao3D
 
-**《出招吧！》自研 3D 引擎的独立开源版。** 用椭球和关节拼模型，用代码驱动表情、姿态和镜头，最后画到 Canvas 2D。适用于 Rokid AIUI 和浏览器，运行时只需一个 JS 文件，无需 WebGL、服务端或外部模型资源。
+**《出招吧！》自研 3D 引擎的独立开源版。** 可直接用代码装配椭球，也能把 Blender 或其他工具导出的 GLB 转为有颗粒感的 Q 版模型。适用于 Rokid AIUI 和浏览器。引擎只需一个 JS 模块，模型数据单独加载，通过 Canvas 2D 绘制，无需 WebGL 或服务端。
+
+**[GLB 模型工坊](https://1977744311.github.io/aiui-chuzhao3d/convert.html)** · **[25 个模型同步对照](https://1977744311.github.io/aiui-chuzhao3d/compare.html)** · [实测报告](docs/v0.5.md)
 
 **[打开在线模型展台](https://1977744311.github.io/aiui-chuzhao3d/)** · [下载离线交互示例](https://github.com/1977744311/aiui-chuzhao3d/raw/main/examples/playground.html) · [眼镜端工程](examples/aiui) · [接口文档](skills/aiui-chuzhao3d/references/api.md) · [AI Skill](skills/aiui-chuzhao3d) · [验证数据](docs/validation.md) · [版本规划](ROADMAP.md)
 
@@ -14,6 +16,18 @@
 | [松林小狐](https://1977744311.github.io/aiui-chuzhao3d/?model=fox) | 40 / 5 | 关键帧眨眼、头部动作和尾巴摇摆 | [fox.js](examples/models/fox.js) |
 | [月面巡游车](https://1977744311.github.io/aiui-chuzhao3d/?model=rover) | 70 / 7 | 轮组起伏、连杆和转动的传感器 | [rover.js](examples/models/rover.js) |
 | [星环观测站](https://1977744311.github.io/aiui-chuzhao3d/?model=planet) | 108 / 6 | 曲面条纹、轨道运动与前后遮挡 | [planet.js](examples/models/planet.js) |
+
+## 普通 GLB 转颗粒椭球
+
+在 [GLB 模型工坊](https://1977744311.github.io/aiui-chuzhao3d/convert.html) 拖入一个内嵌资源的 GLB，选「原版颗粒 · 曲面颜色与动作」。无需按特定骨架命名或先把网格拆成球。转换在本机完成。可下载离线互动 HTML、运行时数据或带动作的标准 GLB。
+
+[![同一套转换参数生成的 25 个模型，数字为实际椭球数](docs/grains.webp)](https://1977744311.github.io/aiui-chuzhao3d/compare.html)
+
+[轮廓、动作、改名复测及模型署名](docs/v0.5.md) · [命令行指南](tools/glb/README.md) · [可复现样本](tools/glb/study)
+
+- 25 个外部模型使用同一套设置，实际输出 25 至 1,024 个椭球。初始轮廓重合度平均 **96.99%**。改掉文件名及节点、骨骼、材质和动作名称后，1,390 帧逐像素相同。
+- 216 段输入动作导出 215 段。纯形变目标不播放。14 个带输出动作的模型抽取 1,290 帧，按模型平均重合度 **94.51%**。每个椭球跟随一个主要关节，急弯、细杆和贴图接缝仍有损失。一个输入文件的 12 个顶点需要估算权重。
+- 颗粒模型用最近表面判断遮挡，再读取烘焙颜色。也能单独导出可编辑的静态部件。`chuzhao-mesh.js` 是可选的网格对照播放器，颗粒播放不依赖它。
 
 ## 让 Agent 修改模型
 
@@ -59,8 +73,8 @@ export function draw(ctx, dt, seconds) {
 
 - **模型与动作**。中心和三根半轴描述一个椭球。多个部件共用局部变换，耳朵、桨叶等可以单独调整。关键帧和弹簧以秒为单位。
 - **镜头与曲面**。透视相机支持环绕、俯仰、翻滚和插值。贴花随着曲面转向，背向镜头时隐藏。
-- **计算路径**。保留《出招吧！》的 [Wasm 投影与排序内核](wasm/surface.ts)。超出 8 个非空模型或 144 个部件时，整帧转到 JS 保持统一排序。也可以指定 `backend: 'js'`。
-- **可见性**。开源版支持[逐像素深度测试与轮廓采样](src/depth.js)，用于处理环绕镜头下的穿插。着色、描边和贴花仍由 Canvas 2D 绘制。
+- **计算路径**。保留《出招吧！》的 [Wasm 投影与排序内核](wasm/surface.ts)。常规场景默认 144 件，`capacity:1024` 可启用扩展队列。超出 8 个非空组或所选部件容量时整帧转到 JS。也可以指定 `backend: 'js'`。
+- **可见性**。开源版支持[逐像素深度测试与轮廓采样](src/depth.js)，用于处理环绕镜头下的穿插。常规场景使用 Canvas 2D 绘制描边和贴花。颗粒播放器在 [Wasm 光栅器](wasm/toon.ts) 或 JS 中计算像素，再写入画布。
 
 ## 为什么要看背面
 
@@ -90,7 +104,7 @@ export function draw(ctx, dt, seconds) {
 
 [逐段数据与内存复测](docs/v0.3.md) · [真机复测命令](benchmarks) · [历史基线与画面差异](docs/validation.md)
 
-模型由椭球组成，不提供 glTF 导入或通用三角网格渲染。相交的半透明部件仍按中心排序。镜头穿进模型、极细轮廓和大面积贴花都可能出现误差。实测结果仅覆盖指定模型和视角。
+上表只适用于 57 件的原生装配。外部模型转换后的帧率另见 [v0.5.0 设备测量](docs/v0.5.md#眼镜显示帧率)。相交的半透明部件仍按中心排序。镜头穿进模型、极细轮廓和大面积贴花都可能出现误差。实测结果仅覆盖指定模型和视角。
 
 ## 运行和开发
 
@@ -99,8 +113,9 @@ export function draw(ctx, dt, seconds) {
 | 在浏览器试用 | 访问[项目主页](https://1977744311.github.io/aiui-chuzhao3d/)或打开 `examples/playground.html`，或用 Node.js 22 及以上执行 `npm start` |
 | 在眼镜上接入 | 导入 `examples/aiui/`，轻点拆解或组装，滑动转向 |
 | 用编程助手接入 | 用 `npx skills add 1977744311/aiui-chuzhao3d --skill aiui-chuzhao3d` 安装 [Skill](skills/aiui-chuzhao3d/SKILL.md) |
-| 快速验证 | `npm test` 和 `npm run check`，无需下载依赖 |
+| 快速验证 | `npm ci` 后执行 `npm test` 和 `npm run check` |
 | 重编译与像素测试 | `npm ci` 后执行 `npm run build`、`npm run typecheck`、`npm run pixels`、`npm run occlusion` |
+| GLB 构建与测试 | 安装根目录依赖后运行 `npm --prefix tools/glb ci`、`npm run build:glb`、`npm run test:glb` |
 
 修改 [src](src) 或 [wasm](wasm) 后重新构建。构建会同步根目录、眼镜示例和 Skill 中的 SDK，并生成相同的离线 HTML 和 GitHub Pages 首页。[验证说明](docs/validation.md)列出了复测命令和证据范围。
 
@@ -108,4 +123,4 @@ export function draw(ctx, dt, seconds) {
 
 《出招吧！》贡献了原始相机、椭球投影、光照、曲面采样、帧队列和动作计算。独立版重新设计了场景与模型接口，新增逐像素遮挡、轮廓采样和原创演示模型。仓库只包含通用引擎和示例，游戏的角色、招式、剧情和服务端均保留在原项目。
 
-原创代码和示例按 [MIT](LICENSE) 开源。内嵌 Wasm 的标准库声明见 [第三方声明](THIRD_PARTY_NOTICES.txt)。眼镜示例附带 [Canvas Boost v0.1.0](https://github.com/1977744311/aiui-canvas-boost/tree/v0.1.0) 及其 [MIT 许可](examples/aiui/canvas-boost.LICENSE)。
+原创代码和示例按 [MIT](LICENSE) 开源。对照页的外部模型和改编成果沿用[各自的来源与许可](docs/v0.5.md#模型来源与许可)。内嵌 Wasm 的标准库声明见 [第三方声明](THIRD_PARTY_NOTICES.txt)。眼镜示例附带 [Canvas Boost v0.1.0](https://github.com/1977744311/aiui-canvas-boost/tree/v0.1.0) 及其 [MIT 许可](examples/aiui/canvas-boost.LICENSE)。

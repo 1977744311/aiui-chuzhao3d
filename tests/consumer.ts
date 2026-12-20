@@ -53,3 +53,17 @@ export function viewer(ctx:CanvasRenderingContext2D,asset:unknown) {
 createScene({capacity:1024})
 // @ts-expect-error only the two Wasm layouts can be selected
 createScene({capacity:256})
+
+import {createToonPlayer} from 'aiui-chuzhao3d'
+import type {ToonAsset} from 'aiui-chuzhao3d'
+export function sampleToon(ctx: CanvasRenderingContext2D, data: ToonAsset): FrameStats {
+  const player=createToonPlayer(data,{width:480,height:352})
+  const clips=player.clips
+  const result=player.draw(ctx,{clear:true,detail:'grain',clip:clips.length?0:-1,time:0,loop:false})
+  const bytes:number=player.workspaceBytes
+  if(bytes>0)player.draw(ctx,{detail:'plain',mono:true})
+  // @ts-expect-error unsupported style must not be accepted
+  player.draw(ctx,{detail:'custom'})
+  player.dispose()
+  return result
+}

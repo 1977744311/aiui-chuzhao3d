@@ -1,11 +1,13 @@
 ---
 name: aiui-chuzhao3d
-description: Build or debug a 3D character, articulated model, orbit camera or surface drawing on Rokid AIUI and browser Canvas 2D with Chuzhao3D. 适合出招吧自研引擎、AIUI 椭球建模、曲面贴花、单绿眼镜和 Wasm 或 JS 画面核对。支持参数化装配、按部件名修改、关键帧、碰撞与同轴检查、回滚和多视角预览。
+description: Build or debug a 3D character, articulated model, orbit camera or surface drawing on Rokid AIUI and browser Canvas 2D with Chuzhao3D. 适合出招吧自研引擎、AIUI 椭球建模、曲面贴花、单绿眼镜和 Wasm 或 JS 画面核对。支持参数化装配、按部件名修改、关键帧、碰撞与同轴检查、回滚、多视角预览、Blender GLB 转颗粒椭球、曲面颜色和骨骼动作导出。
 ---
 
 # AIUI Chuzhao3D
 
-Use the bundled ES module for stylized, part-based 3D scenes. It handles projection, stable depth ordering, shading and Canvas 2D commands. Use it for ellipsoids and articulated parts. It has no glTF importer or frame scheduler.
+Use the bundled ES module for stylized, part-based 3D scenes. It handles projection, stable depth ordering, shading and Canvas 2D commands. Use it for ellipsoids and articulated parts. Schedule frames in the host application.
+
+For existing glTF 2.0 binary files, use [the GLB workflow](references/glb.md). Convert on the desktop, then load the generated ellipsoid data with `createToonPlayer`. Check the declared input and output motion counts, source repairs and independent views. Keep private model data, screenshots and exported viewers local unless the user authorizes publication.
 
 For model creation or asset changes, use [the authoring guide](references/authoring.md) and the bundled `scripts/author.mjs`. Start from [a named animated wheel](assets/wheel.json) or an existing project. Checkpoint before a batch edit, validate constraints and review warnings, then compare the six views. Record the revision. Never report an unreviewed overlap as a definite modelling error. For ordinary API integration use the steps below.
 

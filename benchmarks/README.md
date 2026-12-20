@@ -95,3 +95,25 @@ node benchmarks/profile.mjs dist/profile.json
 前 30 帧使用 Wasm，后 30 帧使用 JS。每组 10 帧，依次为逐像素、轮廓采样、中心排序。相邻机位相差 36°，动画时间从 0 到 1.8 秒。汇总丢弃每组首帧，其他 9 帧取算术平均。
 
 原始数组依次保存序号、`draw`、`flush`、`clear`、`setup`、`project`、`scan`、`clip`、`paint`、`masks`、`pathOps` 和两个保留零值。耗时单位为毫秒。`draw` 覆盖模型更新与绘制，不含 `flush`。`setup` 是场景准备和投影队列，已包含清空深度数组的 `clear`。`project` 单列精确椭圆的额外准备，`scan` 包含深度测试及轮廓追踪，`clip` 是创建遮挡裁剪路径的时间，`paint` 包括着色与贴花。各项并非互斥或穷尽。`masks` 是发生部分裁剪的部件数，`pathOps` 是逐像素裁剪矩形数或轮廓顶点数。
+
+## 颗粒椭球动画
+
+[v0.5.0 实测](../docs/v0.5.md#眼镜显示帧率)使用公开的 Fox 和 RobotExpressive，分别为 454 与 1,024 件。先按[样本复测步骤](../tools/glb/study/README.md)生成 `dist/study`，再生成单绿示例。SDK、椭球数和轨道来自同一个转换版本。
+
+```sh
+npm run toon-demo -- dist/study/Fox/toon.json dist/fox
+npm run toon-demo -- dist/study/RobotExpressive/toon.json dist/robot
+npm run toon-demo -- dist/study/RobotExpressive/toon.json dist/robot-small grain depth --half
+inklab-e2e "$PWD/dist/fox" --scenario toon --runtime latest --no-video --report-dir "$PWD/dist/fox-report"
+```
+
+每次只打开一份示例，确认前台是对应的测试应用。保持第一段动作，等待画面稳定。在获得使用授权且空闲的目标设备上运行下列命令，记录期间不操作镜头或切换动作。
+
+```sh
+python3 -B benchmarks/mesh.py --serial "$DEVICE" --kind toon --out dist/fox-fps.json
+python3 -B benchmarks/mesh.py --report docs/data/v05/rg1-fox.json
+python3 -B benchmarks/mesh.py --report docs/data/v05/rg1-robot.json
+python3 -B benchmarks/mesh.py --report docs/data/v05/rg1-robot-half.json
+```
+
+记录器核对前台、进程、动作与相机，再按系统合成时间计算 FPS。`--half` 使两个画布尺寸各减半。桌面渲染耗时、InkLab 测试步数和真机 FPS 分别报告。条目中的截图在计时结束后采集。

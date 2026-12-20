@@ -1,0 +1,257 @@
+{
+  "chrome": "159.0.8154.108",
+  "httpRequests": 0,
+  "rows": [
+    {
+      "id": "Fox",
+      "repaired": 0,
+      "parts": 454,
+      "clips": 3,
+      "iou": 0.95803,
+      "bytes": 905040,
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "id": "RobotExpressive",
+      "repaired": 0,
+      "parts": 1024,
+      "clips": 14,
+      "iou": 0.97127,
+      "bytes": 478984,
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "id": "Knight",
+      "repaired": 0,
+      "parts": 1024,
+      "clips": 76,
+      "iou": 0.96592,
+      "bytes": 5314656,
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "id": "Alpaca",
+      "repaired": 0,
+      "parts": 1024,
+      "clips": 13,
+      "iou": 0.96386,
+      "bytes": 800264,
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "id": "Shark",
+      "repaired": 0,
+      "parts": 1024,
+      "clips": 6,
+      "iou": 0.98091,
+      "bytes": 345332,
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "id": "WaterBottle",
+      "repaired": 0,
+      "parts": 659,
+      "clips": 0,
+      "iou": 0.9829,
+      "bytes": 1817820,
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "id": "Avocado",
+      "repaired": 0,
+      "parts": 649,
+      "clips": 0,
+      "iou": 0.98583,
+      "bytes": 2606200,
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "id": "Lantern",
+      "repaired": 0,
+      "parts": 1024,
+      "clips": 0,
+      "iou": 0.93135,
+      "bytes": 3969096,
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "id": "SheenChair",
+      "repaired": 0,
+      "parts": 1024,
+      "clips": 0,
+      "iou": 0.9762,
+      "bytes": 4201320,
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "id": "ToyCar",
+      "repaired": 0,
+      "parts": 1024,
+      "clips": 0,
+      "iou": 0.97736,
+      "bytes": 3296904,
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "id": "RiggedFigure",
+      "repaired": 0,
+      "parts": 518,
+      "clips": 1,
+      "iou": 0.95622,
+      "bytes": 164872,
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "id": "BoxAnimated",
+      "repaired": 0,
+      "parts": 289,
+      "clips": 1,
+      "iou": 0.98716,
+      "bytes": 68316,
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "id": "AnimatedMorphCube",
+      "repaired": 0,
+      "parts": 136,
+      "clips": 0,
+      "iou": 0.97556,
+      "bytes": 47760,
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "id": "Mage",
+      "repaired": 0,
+      "parts": 717,
+      "clips": 76,
+      "iou": 0.96835,
+      "bytes": 4436448,
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "id": "Husky",
+      "repaired": 0,
+      "parts": 1024,
+      "clips": 12,
+      "iou": 0.96648,
+      "bytes": 729228,
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "id": "BoatWSail",
+      "repaired": 0,
+      "parts": 1024,
+      "clips": 0,
+      "iou": 0.97348,
+      "bytes": 306992,
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "id": "AntiqueCamera",
+      "repaired": 0,
+      "parts": 1024,
+      "clips": 0,
+      "iou": 0.95085,
+      "bytes": 3026276,
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "id": "CesiumMilkTruck",
+      "repaired": 0,
+      "parts": 1024,
+      "clips": 1,
+      "iou": 0.98222,
+      "bytes": 2484668,
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "id": "CesiumMan",
+      "repaired": 0,
+      "parts": 512,
+      "clips": 1,
+      "iou": 0.94875,
+      "bytes": 952856,
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "id": "RiggedSimple",
+      "repaired": 0,
+      "parts": 25,
+      "clips": 1,
+      "iou": 0.97849,
+      "bytes": 19312,
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "id": "Stegosaurus",
+      "repaired": 0,
+      "parts": 1024,
+      "clips": 6,
+      "iou": 0.9563,
+      "bytes": 505796,
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "id": "BirchTree_1",
+      "repaired": 0,
+      "parts": 1024,
+      "clips": 0,
+      "iou": 0.97771,
+      "bytes": 307928,
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "id": "Building3_Big",
+      "repaired": 0,
+      "parts": 1024,
+      "clips": 0,
+      "iou": 0.98559,
+      "bytes": 309840,
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "id": "Bee",
+      "repaired": 12,
+      "parts": 1024,
+      "clips": 4,
+      "iou": 0.97671,
+      "bytes": 322768,
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "id": "Backpack",
+      "repaired": 0,
+      "parts": 1024,
+      "clips": 0,
+      "iou": 0.96897,
+      "bytes": 295284,
+      "errors": 0,
+      "warnings": 0
+    }
+  ],
+  "validatorVersion": "2.0.0-dev.3.10"
+}

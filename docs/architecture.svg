@@ -30,7 +30,7 @@
   <text x="420" y="149" class="title">AIUI Chuzhao3D</text>
   <rect x="46" y="166" width="364" height="78" rx="8" fill="#0a2b3a" stroke="#377795"/>
   <text class="tag" x="228" y="196">Wasm 帧队列</text>
-  <text class="label" x="228" y="225">最多 8 组 · 144 个部件</text>
+  <text class="label" x="228" y="225">8 组 · 默认 144 件 · 可选 1,024 件</text>
   <rect x="430" y="166" width="364" height="78" rx="8" fill="#10182b" stroke="#4e6780"/>
   <text class="tag" x="612" y="196">JavaScript</text>
   <text class="label" x="612" y="225">手动选择或整帧回退</text>
@@ -42,7 +42,7 @@
   <path class="flow" d="M590 276h32"/>
   <text x="712" y="284">着色与贴花</text>
   <path d="M420 313v15m-202 40v-8h404v8" stroke="#82c3df" stroke-width="2" fill="none"/>
-  <text x="420" y="349" class="tag">Canvas 2D 绘制指令</text>
+  <text x="420" y="349" class="tag">Canvas 2D 指令或像素输出</text>
   <path class="flow" d="M218 364v15"/>
   <path class="flow" d="M622 364v15"/>
   <rect x="24" y="381" width="388" height="69" rx="8" fill="#132137" stroke="#4c6481"/>

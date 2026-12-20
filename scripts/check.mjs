@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import {gunzipSync} from 'node:zlib'
 import { createHash } from 'node:crypto'
 import { readFileSync, readdirSync, existsSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
@@ -32,7 +33,7 @@ for (const name of ['depth','contour','painter']) assert.ok(viewer.includes('opt
 assert.ok(viewer.includes('id="licenses"') && !/<script [^>]*src=|<link rel="stylesheet"/.test(viewer))
 assert.ok(!/^import\s/m.test(text('chuzhao3d.js')))
 assert.ok(!/\b(?:fetch|eval|require|WebSocket)\s*\(/.test(text('chuzhao3d.js')))
-for (const doc of ['README.md','ROADMAP.md','docs/v0.3.md','docs/validation.md','benchmarks/README.md','skills/aiui-chuzhao3d/SKILL.md','skills/aiui-chuzhao3d/references/authoring.md','skills/aiui-chuzhao3d/references/api.md']) {
+for (const doc of ['README.md','ROADMAP.md','docs/v0.3.md','docs/v0.5.md','tools/glb/README.md','tools/glb/study/README.md','skills/aiui-chuzhao3d/references/glb.md','docs/validation.md','benchmarks/README.md','skills/aiui-chuzhao3d/SKILL.md','skills/aiui-chuzhao3d/references/authoring.md','skills/aiui-chuzhao3d/references/api.md']) {
   for (const [,dest] of text(doc).matchAll(/\]\(([^)\s]+)\)/g)) {
     if (dest.startsWith('https://') || dest.startsWith('#')) continue
     const file = resolve(dirname(doc),dest.split('#')[0])
@@ -118,3 +119,54 @@ for (const file of readdirSync('docs/data',{recursive:true})) {
   if (file.endsWith('.json')) assert.doesNotMatch(text('docs/data/'+file),/\/Users\/|\/home\/|[A-Za-z]:\\|\bserial\b|\bagentId\b/i)
 }
 console.log('OK · module copies, kernel sources, licenses, local links, AIUI imports, and reports')
+
+const fixtures=json('tools/glb/study/fixtures.json')
+const conversions=json('docs/data/grains.json')
+const web=json('docs/data/v05/browser.json')
+const report=text('docs/v0.5.md')
+const samplePage=text('docs/compare.html')
+assert.equal(web.httpRequests,0)
+assert.equal(conversions.length,fixtures.length)
+assert.equal(conversions.length,web.rows.length)
+assert.equal(readdirSync('docs/data/grains').length,fixtures.length)
+assert.ok(text('docs/convert.html').includes(text('chuzhao3d.js')))
+assert.ok(text('docs/convert.html').includes("connect-src 'none'"))
+assert.ok(viewer.includes('./compare.html')&&viewer.includes('./convert.html'))
+assert.ok(samplePage.includes('Chuzhao3D')&&samplePage.includes('Third-party notices'))
+for(const entry of conversions){
+  const {id,parts,clips,renamed,exported,blender,pair,independent,motion}=entry
+  const sample=fixtures.find(f=>f.id===id)
+  assert.equal(entry.sha256,sample.sha256)
+  assert.ok(report.includes(sample.source)&&report.includes('compare.html#'+id))
+  assert.deepEqual(entry.settings,conversions[0].settings)
+  assert.ok(parts>0&&parts<=1024&&entry.settings.parts===1024)
+  assert.equal(independent.rows.length,4)
+  assert.equal(renamed.frames,4+clips*6)
+  assert.ok(renamed.sameGeometry&&renamed.sameFrameCount&&renamed.frames===renamed.equal)
+  if(clips)assert.equal(motion.frames,6*clips)
+  const browser=web.rows.find(v=>v.id===id)
+  assert.deepEqual([browser.parts,browser.clips,browser.iou,browser.repaired],[parts,clips,independent.iou,entry.repairedSkinVertices])
+  assert.equal(exported.errors+exported.warnings+browser.errors+browser.warnings,0)
+  assert.deepEqual([blender.actions,blender.objects,blender.textured],[clips,parts,exported.painted])
+  assert.equal(pair.path,'./data/grains/'+id+'-'+pair.sha256.slice(0,12)+'.bin')
+  assert.ok(samplePage.includes(pair.path))
+  const file=join('docs',pair.path)
+  assert.equal(digest(file),pair.sha256)
+  const packed=JSON.parse(gunzipSync(bytes(file)))
+  assert.equal(packed.mesh.name,id)
+  assert.equal(packed.toon.name,id)
+  assert.equal(packed.toon.slots.length,parts)
+  assert.equal(packed.toon.clips.length,clips)
+  assert.equal(packed.toon.format,'chuzhao3d/toon-1')
+  assert.ok(!packed.toon.surfaces&&!packed.toon.design)
+}
+for(const sample of ['fox','robot','robot-half']){
+  const name='docs/data/v05/rg1-'+sample
+  const record=json(name+'.json')
+  assert.equal(record.sdkSha256,digest('chuzhao3d.js'))
+  const gaps=record.displayGapsNs.flat()
+  assert.equal(record.aggregate.displayFps,+(1e9*gaps.length/gaps.reduce((a,b)=>a+b,0)).toFixed(2))
+  assert.equal(digest(name+'.png'),record.shots[record.captureIndex].sha256)
+  assert.equal(conversions.find(x=>x.id===record.model).parts,record.parts)
+}
+console.log('OK · GLB sources, browser downloads, Blender imports, rename checks and published display evidence')

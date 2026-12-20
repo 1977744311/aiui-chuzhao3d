@@ -64,11 +64,11 @@ function draw(ctx, dt, seconds) {
 | 结果字段 | 说明 |
 | --- | --- |
 | `backend`、`visibility`、`quality` | 计算路径、遮挡方式和材质模式 |
-| `fallback` | `null` 正常，`'unavailable'` 初始化失败，`'groups'` 超过 8 个非空模型，`'parts'` 超过 144 个部件 |
+| `fallback` | `null` 正常，`'unavailable'` 初始化失败，`'groups'` 超过 8 个非空模型，`'parts'` 超过当前容量，默认 144，可选 1,024 |
 | `submitted`、`drawn`、`culled` | 送入、实际绘制和剔除的部件数，不代表 Canvas 命令数或帧率 |
 | `packed` | 中心排序模式用紧凑平涂数据绘制的部件数。空间不足时仍在 Wasm 路径上逐件提交 |
 
-超过 Wasm 容量时整帧走 JS，即使在初始化时选择了 `'wasm'`。这保留了不同模型之间的遮挡顺序。不要在同一个场景的绘制回调中递归调用 `draw`。
+`createScene({capacity:1024})` 选择扩展队列。默认 144 件的投影内存为 1 页，扩展队列为 7 页，每页 64 KiB。深度工作区和画布另计。超过 Wasm 容量时整帧走 JS，即使在初始化时选择了 `'wasm'`。这保留了不同模型之间的遮挡顺序。不要在同一个场景的绘制回调中递归调用 `draw`。
 
 ## 相机与坐标
 
@@ -132,3 +132,25 @@ function draw(ctx, dt, seconds) {
 `rig.draw(ctx,scene,camera,seconds,quality)` 先更新动作再绘制，返回普通帧统计。画面有多个装配时，先分别调用 `sample`，再将各个 `models` 数组合并，一次调用 `scene.draw`，让它们共享同一份深度数据。
 
 `model.ellipsoid({center,axes})` 和 `part.axes(axes)` 接受三根非零、相互垂直的局部半轴。轴向量包含尺寸。创建时与 `radii`、`tilt` 和 `splay` 互斥。
+
+## GLB 颗粒模型
+
+[桌面转换工具](glb.md)将普通 GLB 变成 `toon.js`。播放器读取转换后的数据。模型包含椭球、颜色场、关节绑定和平移旋转等轨道。
+
+```js
+import { createToonPlayer } from './chuzhao3d.js'
+import data from './toon.js'
+
+const p = createToonPlayer(data, {width:480, height:352})
+const clip = p.clips.length ? 0 : -1
+export function draw(ctx, time) {
+  return p.draw(ctx, {clip, time, clear:true, detail:'grain',
+    camera:{yaw:-20, pitch:8, distance:840, zoom:1.25}})
+}
+export function unload() { p.dispose() }
+```
+
+- `createToonPlayer(data, options)` 接受 `width`、`height`、`cx`、`cy`、`backend`、`visibility`。上限 1,024 个椭球和 4,194,304 个画布像素。曲面颜色使用 `depth`。不透明的转换模型用独立的 Wasm 光栅器或 JS 后备路径，按像素选择最近的椭球，输出图像到 Canvas。透明与表面标记会走常规场景路径。
+- `clips` 列出名称和秒数。`clip` 可用整数索引或名称，`-1` 为初始姿态。`time` 以秒计，默认循环，`loop:false` 截止到动作终点。`detail` 支持 `'plain'` 底色与 `'grain'` 曲面颜色。状态按每次传入的时间直接求值。
+- `clear:true` 输出完整画面，使用 `createImageData` 和 `putImageData`。默认保留现有背景，需要 `getImageData` 和 `putImageData`。默认不会替调用方擦除上一帧。`mono:true` 在不透明像素路径中将输出转成单绿。
+- `workspaceBytes` 为 Wasm 颗粒工作区大小，其余路径为 0，不能用作进程内存。`dispose()` 释放播放器引用。`scene.projectEllipsoids(camera, models, out)` 可向长度至少为 `16 + 22 × 部件数` 的 `Float64Array` 写入相机和可见投影，返回投影条数。缓冲布局见 [实现](https://github.com/1977744311/aiui-chuzhao3d/blob/main/src/index.js)。
