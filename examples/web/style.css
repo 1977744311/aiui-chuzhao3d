@@ -25,8 +25,9 @@ nav{display:flex;gap:clamp(16px,3vw,38px);align-items:center;font-size:14px}
 .lead,.tools{display:flex;align-items:center;gap:24px}
 .lead{padding:22px 0 24px;justify-content:space-between}
 .lead h1{font-size:clamp(26px,2.6vw,38px);font-weight:700;line-height:1.27;letter-spacing:-.03em}
+.lead h1 span{display:inline-block}
 .lead p,.tools p{color:#425971;line-height:1.75}
-.lead p{margin-top:6px}
+.lead p{margin-top:6px;text-wrap:balance}
 .lead .primary{flex:none}
 .lead .primary span{margin-left:6px}
 

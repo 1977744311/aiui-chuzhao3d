@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Chuzhao3D · 面向 Rokid AIUI 的轻量级 3D 引擎</title>
-  <meta name="description" content="Chuzhao3D 是源自《出招吧！》的开源 3D 引擎。用代码在 Rokid AIUI 的 Canvas 2D 上实现椭球建模、关节动画和逐像素遮挡。体验四个模型，查看两代眼镜实测和 AIUI 示例工程。">
+  <title>Chuzhao3D · 面向 Rokid AIUI 的轻量级、风格化 3D 渲染引擎</title>
+  <meta name="description" content="Chuzhao3D 是面向 Rokid AIUI 的轻量级、风格化 3D 渲染引擎。以参数化椭球为核心几何单元，支持三维相机、曲面光照、逐像素遮挡和关节动画。通过 JavaScript 与 WebAssembly 在 Canvas 2D 上离线运行，无需 WebGL。">
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="./style.css">
 </head>
@@ -27,8 +27,8 @@
   </header>
   <section class="lead" aria-labelledby="headline">
     <div>
-      <h1 id="headline">面向 Rokid AIUI 的轻量级 3D 引擎</h1>
-      <p>源自眼镜游戏《出招吧！》，用代码组合椭球、驱动关节动画，在 Canvas 2D 上实时处理光照和遮挡。</p>
+      <h1 id="headline">面向 Rokid AIUI 的<span>轻量级、风格化 3D 渲染引擎</span></h1>
+      <p>源自眼镜游戏《出招吧！》，以参数化椭球为核心几何单元，支持三维相机、曲面光照、逐像素遮挡和关节动画。</p>
     </div>
     <a class="primary" href="https://github.com/1977744311/aiui-chuzhao3d/tree/main/examples/aiui" target="_blank" rel="noopener noreferrer">查看 AIUI 示例工程 <span aria-hidden="true">↗</span></a>
   </section>
@@ -66,8 +66,8 @@
     <article>
       <small class="eyebrow">01 &nbsp; / &nbsp; THE ENGINE</small>
       <h2 id="intro">一架飞机，57 个椭球</h2>
-      <p>机身、螺旋桨和飞行员分属不同的部件组。转动桨叶时，机翼保持原位。飞行员的眼睛是画在头部曲面上的贴花，用关键帧改变高度就能眨眼。</p>
-      <p>试着从机翼下方看飞机。只按部件中心排序时，机翼上面的圆标会露出来。逐像素模式沿视线找到最近的表面，挡住背面细节。轮廓采样则在交界处加密计算，细小零件偶尔会漏掉。</p>
+      <p>飞机和 Q 版飞行员都用椭球搭成。调整三根半轴的长度，就能把椭球拉长做机身、压扁做机翼。螺旋桨单独成组，绕桨毂转动。飞行员的眼睛是头部曲面上的贴花，用关键帧改变高度就能眨眼。</p>
+      <p>把三维相机转到机翼下方，观察机翼上表面的红色圆标。按部件中心排序时，圆标会从背面露出来。逐像素模式比较曲面深度，让离相机更近的机翼挡住圆标。</p>
       <a class="textlink" href="https://github.com/1977744311/aiui-chuzhao3d/blob/main/docs/validation.md" target="_blank" rel="noopener noreferrer">看遮挡验证 ↗</a>
       <a class="textlink" href="https://github.com/1977744311/aiui-chuzhao3d/blob/main/docs/architecture.svg" target="_blank" rel="noopener noreferrer">引擎架构图 ↗</a>
     </article>
@@ -110,7 +110,7 @@
       <h2 id="use">在 AIUI 画出第一帧</h2>
       <p>直接打开 <a class="inline-link" href="https://github.com/1977744311/aiui-chuzhao3d/tree/main/examples/aiui" target="_blank" rel="noopener noreferrer">AIUI 示例工程</a>，就能运行上面的飞机。已有工程可以只把 <code>chuzhao3d.js</code> 和随附许可放在根目录。</p>
       <p>用示例代码新建 <code>pages/index/index.ink</code>。画布需要同时设置像素尺寸和布局尺寸。运行后会看到一颗带高光的绿色椭球。</p>
-      <p>连续动画可以交给 <a class="inline-link" href="https://github.com/1977744311/aiui-canvas-boost" target="_blank" rel="noopener noreferrer">AIUI Canvas Boost</a> 调度与提交。引擎优先使用 Wasm，也支持 JavaScript，无需 WebGL。</p>
+      <p>引擎在 Canvas 2D 上离线运行，无需 WebGL。默认优先使用 WebAssembly，不支持时自动切换到 JavaScript。连续动画可交给 <a class="inline-link" href="https://github.com/1977744311/aiui-canvas-boost" target="_blank" rel="noopener noreferrer">AIUI Canvas Boost</a> 调度与提交。</p>
       <div class="links">
         <a class="primary" href="https://github.com/1977744311/aiui-chuzhao3d/releases/download/v0.5.0/chuzhao3d-v0.5.0.zip">下载 SDK 和示例 ↓</a>
         <a href="https://github.com/1977744311/aiui-chuzhao3d/blob/main/skills/aiui-chuzhao3d/references/api.md" target="_blank" rel="noopener noreferrer">API 文档 ↗</a>

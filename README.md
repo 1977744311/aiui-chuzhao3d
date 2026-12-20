@@ -1,8 +1,10 @@
 # AIUI Chuzhao3D
 
-**面向 Rokid AIUI 的轻量级 3D 引擎，源自眼镜游戏《出招吧！》。**
+**面向 Rokid AIUI 的轻量级、风格化 3D 渲染引擎。**
 
-用代码把椭球拼成 Q 版角色和机械模型，给部件设置转轴和动作。引擎在眼镜的 Canvas 2D 上实时处理光照、贴花和遮挡。只需一个 JS 模块，支持离线运行，无需 WebGL。
+Chuzhao3D 源自眼镜游戏《出招吧！》，以**参数化椭球**为核心几何单元，支持三维相机、曲面光照、逐像素遮挡和关节动画。
+
+引擎采用 JavaScript 和 WebAssembly 实现，打包为单个 JS 模块，可在 Canvas 2D 上离线运行，无需 WebGL。
 
 **[在线体验](https://1977744311.github.io/aiui-chuzhao3d/)** · **[AIUI 示例工程](examples/aiui)** · [快速接入](#快速接入) · [真机性能](#真机性能) · [API 文档](skills/aiui-chuzhao3d/references/api.md) · [Agent Skill](#让-agent-建模)
 
@@ -15,7 +17,7 @@
 
 ## 核心能力
 
-- **可编程椭球建模**。用中心和三根半轴描述一个部件。把机身、机翼、螺旋桨分组，就能独立旋转和拆装。
+- **参数化椭球建模**。用中心和三根半轴定义一个椭球。调整半轴长度和朝向，就能组合出圆润的 Q 版角色和机械模型。
 - **动作与相机**。用关键帧驱动眨眼，用弹簧平滑转向。相机支持环绕、俯仰、翻滚和缩放。
 - **曲面与遮挡**。眼睛、徽标和条纹跟随曲面转动。默认逐像素判断前后关系，也可以根据帧预算选择轮廓采样或中心排序。
 - **轻量运行时**。v0.5.0 的 [chuzhao3d.js](chuzhao3d.js) 为 108,112 字节，模型另计。优先用 Wasm 计算，不支持时可走 JavaScript。
@@ -31,7 +33,7 @@
 
 ![模型与动作经过 Wasm 或 JS 计算，生成 Canvas 2D 绘制指令或像素，由 AIUI 页面直接提交或交给 Canvas Boost 调度](docs/architecture.svg)
 
-椭球投影、光照和动作计算源自《出招吧！》的自研引擎。开源版提供独立的场景和模型接口，增加了逐像素遮挡与轮廓采样。游戏角色、招式与剧情保留在原项目中。
+引擎根据[三维相机](src/camera.js)的位置和朝向计算椭球的透视投影。默认模式下，两个不透明部件相交时，引擎会逐像素比较[曲面深度](src/depth.js)，再用 Canvas 2D 绘制可见部分。
 
 AIUI 页面可以直接提交画面，连续动画也可交给 [AIUI Canvas Boost](https://github.com/1977744311/aiui-canvas-boost) 调度和双缓冲。两个模块可独立使用。
 
@@ -110,6 +112,8 @@ npx skills add 1977744311/aiui-chuzhao3d --skill aiui-chuzhao3d
 已有 Blender 模型时，可用 [GLB 工坊](https://1977744311.github.io/aiui-chuzhao3d/convert.html) 在本机近似转换为椭球，保留部分曲面颜色和关节动作。[同步对照](https://1977744311.github.io/aiui-chuzhao3d/compare.html) · [转换指南](tools/glb/README.md) · [实测与资产许可](docs/v0.5.md)
 
 ## 开发与许可
+
+椭球投影、光照和动作计算源自《出招吧！》的自研引擎。开源版提供独立的场景和模型接口，增加了逐像素遮挡与轮廓采样。游戏角色、招式与剧情保留在原项目中。
 
 - [下载离线展台](https://github.com/1977744311/aiui-chuzhao3d/raw/main/examples/playground.html)后可用浏览器直接打开。在仓库根目录使用 Node.js 22 或以上版本执行 `npm start` 可启动本地预览。
 - 开发前执行 `npm ci`。用 `npm test` 和 `npm run check` 验证。修改 [src](src)、[wasm](wasm) 或[介绍页源码](examples/web)后运行 `npm run build` 同步 SDK、在线首页和离线展台。TypeScript 项目可使用[类型声明](chuzhao3d.d.ts)。更多命令见[验证文档](docs/validation.md)。
