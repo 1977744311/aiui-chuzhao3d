@@ -17,6 +17,8 @@ from frame_timeline import record, window
 
 HOST = 'com.rokid.os.sprite.assistserver'
 ORDER = 'ABBABAAB'
+TRIPLE = 'ABCBCACAB'
+MODES = ('painter', 'contour', 'depth')
 EVENT = re.compile(r'^\s*(\d+)\.(\d+)\s+.*?\bCZ3D_PERF (BEGIN|START|END|TIMES|DONE|ABORT) (.*)$')
 
 
@@ -28,14 +30,15 @@ def parse(line):
 
 
 def measurements(events, trace, pair=('painter', 'depth')):
-    if pair not in (('painter', 'depth'), ('depth', 'contour')):
+    if pair not in (('painter', 'depth'), ('depth', 'contour'), MODES):
         raise ValueError('Unsupported visibility pair')
-    if not events or events[0][1:] != ('BEGIN', ORDER) or events[-1][1:] != ('DONE', ORDER):
+    order = TRIPLE if pair == MODES else ORDER
+    if not events or events[0][1:] != ('BEGIN', order) or events[-1][1:] != ('DONE', order):
         raise ValueError('Run incomplete')
     result = []
     pos = 1
-    for i, letter in enumerate(ORDER):
-        mode = pair[0] if letter == 'A' else pair[1]
+    for i, letter in enumerate(order):
+        mode = pair['ABC'.index(letter)]
         if pos+1 >= len(events)-1:
             raise ValueError(f'Missing stage {i}')
         start, tag, label = events[pos]
@@ -85,6 +88,7 @@ def capture(serial, pair):
         return int(subprocess.check_output(adb+['shell','pidof',HOST],timeout=8))
 
     target = pid()
+    order = TRIPLE if pair == MODES else ORDER
     log = adb+['logcat','-v','monotonic']
     stream = subprocess.Popen(log+['-T','1','-s','Ink:I'], stdout=subprocess.PIPE,
                               text=True, errors='replace')
@@ -96,10 +100,10 @@ def capture(serial, pair):
             q.get_nowait()
         print('Ready. Tap once in the orbit page within 90 s.',flush=True)
         first = q.get(timeout=90)
-        if not first or first[1:] != ('BEGIN', ORDER):
+        if not first or first[1:] != ('BEGIN', order):
             raise ValueError('Expected BEGIN on an idle page')
         events = [first]
-        trace = record(adb,target,78)
+        trace = record(adb,target,87 if pair == MODES else 78)
         while events[-1][1] != 'DONE':
             msg = q.get(timeout=6)
             if not msg or msg[1] in ('ABORT','BEGIN'):
@@ -122,13 +126,15 @@ if __name__=='__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--serial',required=True)
     parser.add_argument('--out',required=True,type=Path)
-    parser.add_argument('--contour', action='store_true', help='Expect depth vs contour instead of painter vs depth')
+    variants = parser.add_mutually_exclusive_group()
+    variants.add_argument('--all', action='store_true', help='Three modes in nine stages')
+    variants.add_argument('--contour', action='store_true', help='Expect depth vs contour instead of painter vs depth')
     args = parser.parse_args()
     if args.out.exists():
         parser.error('Use a new file')
-    pair = ('depth', 'contour') if args.contour else ('painter', 'depth')
+    pair = MODES if args.all else (('depth', 'contour') if args.contour else ('painter', 'depth'))
     data = capture(args.serial, pair)
     with args.out.open('x',encoding='utf-8') as out:
         json.dump(data,out,separators=(',',':'))
         out.write('\n')
-    print('Validated eight stages')
+    print('Validated',len(data),'stages')

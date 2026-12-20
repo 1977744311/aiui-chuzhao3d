@@ -1,0 +1,138 @@
+{
+  "candidate": "64fc801",
+  "visibility": "contour",
+  "screen": [
+    480,
+    640
+  ],
+  "rows": [
+    {
+      "pose": 0,
+      "changed": 2053,
+      "gt1": 1335,
+      "gt12": 124,
+      "max": 24,
+      "total": 8673,
+      "uniqueHashes": 1,
+      "sha256": [
+        "0488462efbda16ac172ed203945db33c93298589da013af3854eebfc17d7fa2b",
+        "0488462efbda16ac172ed203945db33c93298589da013af3854eebfc17d7fa2b",
+        "0488462efbda16ac172ed203945db33c93298589da013af3854eebfc17d7fa2b",
+        "0488462efbda16ac172ed203945db33c93298589da013af3854eebfc17d7fa2b"
+      ],
+      "file": "pose-0.png"
+    },
+    {
+      "pose": 1,
+      "changed": 1757,
+      "gt1": 818,
+      "gt12": 18,
+      "max": 19,
+      "total": 4308,
+      "uniqueHashes": 1,
+      "sha256": [
+        "922ad554a96ddad3e9a0000d28feebd3c2972416e956238bfd9bd022263da404",
+        "922ad554a96ddad3e9a0000d28feebd3c2972416e956238bfd9bd022263da404",
+        "922ad554a96ddad3e9a0000d28feebd3c2972416e956238bfd9bd022263da404",
+        "922ad554a96ddad3e9a0000d28feebd3c2972416e956238bfd9bd022263da404"
+      ],
+      "file": "pose-1.png"
+    },
+    {
+      "pose": 2,
+      "changed": 0,
+      "gt1": 0,
+      "gt12": 0,
+      "max": 0,
+      "total": 0,
+      "uniqueHashes": 1,
+      "sha256": [
+        "108c424be880aef931f2e2caac228e3b39c1fb3b5f442aed27efc8d47538dae7",
+        "108c424be880aef931f2e2caac228e3b39c1fb3b5f442aed27efc8d47538dae7",
+        "108c424be880aef931f2e2caac228e3b39c1fb3b5f442aed27efc8d47538dae7",
+        "108c424be880aef931f2e2caac228e3b39c1fb3b5f442aed27efc8d47538dae7"
+      ],
+      "file": "pose-2.png"
+    },
+    {
+      "pose": 3,
+      "changed": 0,
+      "gt1": 0,
+      "gt12": 0,
+      "max": 0,
+      "total": 0,
+      "uniqueHashes": 1,
+      "sha256": [
+        "392697953223790bb90682ee9219dcbd89fc21924f55269943cff673ff649e52",
+        "392697953223790bb90682ee9219dcbd89fc21924f55269943cff673ff649e52",
+        "392697953223790bb90682ee9219dcbd89fc21924f55269943cff673ff649e52",
+        "392697953223790bb90682ee9219dcbd89fc21924f55269943cff673ff649e52"
+      ],
+      "file": "pose-3.png"
+    },
+    {
+      "pose": 4,
+      "changed": 1465,
+      "gt1": 724,
+      "gt12": 36,
+      "max": 28,
+      "total": 4226,
+      "uniqueHashes": 1,
+      "sha256": [
+        "ed89c1c11039dfd885c6957d90ba3f843d7aa123b7ce52680e4bab019f4dd96e",
+        "ed89c1c11039dfd885c6957d90ba3f843d7aa123b7ce52680e4bab019f4dd96e",
+        "ed89c1c11039dfd885c6957d90ba3f843d7aa123b7ce52680e4bab019f4dd96e",
+        "ed89c1c11039dfd885c6957d90ba3f843d7aa123b7ce52680e4bab019f4dd96e"
+      ],
+      "file": "pose-4.png"
+    },
+    {
+      "pose": 5,
+      "changed": 2372,
+      "gt1": 1567,
+      "gt12": 182,
+      "max": 33,
+      "total": 11172,
+      "uniqueHashes": 1,
+      "sha256": [
+        "80161a66968419e36bf3ff4cfcb2a3aa0c69914ffc431c20628aadf41d2e328f",
+        "80161a66968419e36bf3ff4cfcb2a3aa0c69914ffc431c20628aadf41d2e328f",
+        "80161a66968419e36bf3ff4cfcb2a3aa0c69914ffc431c20628aadf41d2e328f",
+        "80161a66968419e36bf3ff4cfcb2a3aa0c69914ffc431c20628aadf41d2e328f"
+      ],
+      "file": "pose-5.png"
+    },
+    {
+      "pose": 6,
+      "changed": 0,
+      "gt1": 0,
+      "gt12": 0,
+      "max": 0,
+      "total": 0,
+      "uniqueHashes": 1,
+      "sha256": [
+        "ccd11e4025f15851994d471173dfdac28899641a8a740e80079370ae37582484",
+        "ccd11e4025f15851994d471173dfdac28899641a8a740e80079370ae37582484",
+        "ccd11e4025f15851994d471173dfdac28899641a8a740e80079370ae37582484",
+        "ccd11e4025f15851994d471173dfdac28899641a8a740e80079370ae37582484"
+      ],
+      "file": "pose-6.png"
+    },
+    {
+      "pose": 7,
+      "changed": 0,
+      "gt1": 0,
+      "gt12": 0,
+      "max": 0,
+      "total": 0,
+      "uniqueHashes": 1,
+      "sha256": [
+        "fd11392de75d76c4a268b6aa220ae540963b0a1cb2cf04c85d790330b16330b5",
+        "fd11392de75d76c4a268b6aa220ae540963b0a1cb2cf04c85d790330b16330b5",
+        "fd11392de75d76c4a268b6aa220ae540963b0a1cb2cf04c85d790330b16330b5",
+        "fd11392de75d76c4a268b6aa220ae540963b0a1cb2cf04c85d790330b16330b5"
+      ],
+      "file": "pose-7.png"
+    }
+  ]
+}

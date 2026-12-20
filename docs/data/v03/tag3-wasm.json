@@ -1,0 +1,128 @@
+{
+  "width": 480,
+  "height": 352,
+  "step": 1,
+  "backend": "wasm",
+  "rows": [
+    {
+      "visibility": "painter",
+      "model": "plane",
+      "frames": 1116,
+      "changedFrames": 0,
+      "changedPixels": 0,
+      "peakChannelDelta": 0,
+      "baselineSHA256": "5662d475e02cc20e207053f1ca90acc639734170a3db44eaa267e73b9cf36488",
+      "candidateSHA256": "5662d475e02cc20e207053f1ca90acc639734170a3db44eaa267e73b9cf36488"
+    },
+    {
+      "visibility": "painter",
+      "model": "fox",
+      "frames": 1116,
+      "changedFrames": 0,
+      "changedPixels": 0,
+      "peakChannelDelta": 0,
+      "baselineSHA256": "7da94ea6db3be68b61eea14c82f7d0f9d5a1353ec7b0d77a0e410efdabb3b715",
+      "candidateSHA256": "7da94ea6db3be68b61eea14c82f7d0f9d5a1353ec7b0d77a0e410efdabb3b715"
+    },
+    {
+      "visibility": "painter",
+      "model": "rover",
+      "frames": 1116,
+      "changedFrames": 0,
+      "changedPixels": 0,
+      "peakChannelDelta": 0,
+      "baselineSHA256": "41d9c32f3baec3c34941a75900709a50b6d697e03115dcf7878a304a66cdd8e3",
+      "candidateSHA256": "41d9c32f3baec3c34941a75900709a50b6d697e03115dcf7878a304a66cdd8e3"
+    },
+    {
+      "visibility": "painter",
+      "model": "planet",
+      "frames": 1116,
+      "changedFrames": 0,
+      "changedPixels": 0,
+      "peakChannelDelta": 0,
+      "baselineSHA256": "a8fc34276f8bbc6fdb18ec1efe160fa12e53ae6ea5d3e73e5573a1afe5d37a6c",
+      "candidateSHA256": "a8fc34276f8bbc6fdb18ec1efe160fa12e53ae6ea5d3e73e5573a1afe5d37a6c"
+    },
+    {
+      "visibility": "contour",
+      "model": "plane",
+      "frames": 1116,
+      "changedFrames": 0,
+      "changedPixels": 0,
+      "peakChannelDelta": 0,
+      "baselineSHA256": "b6ea1a2cb31e85e4cc2a80837039072f3d87d1dbb5f92e80b2d73347081e6124",
+      "candidateSHA256": "b6ea1a2cb31e85e4cc2a80837039072f3d87d1dbb5f92e80b2d73347081e6124"
+    },
+    {
+      "visibility": "contour",
+      "model": "fox",
+      "frames": 1116,
+      "changedFrames": 0,
+      "changedPixels": 0,
+      "peakChannelDelta": 0,
+      "baselineSHA256": "46feb262395cc8fa6c2bc404ef9b958dfe46f470655c4ef321a0f0e52ebcce4e",
+      "candidateSHA256": "46feb262395cc8fa6c2bc404ef9b958dfe46f470655c4ef321a0f0e52ebcce4e"
+    },
+    {
+      "visibility": "contour",
+      "model": "rover",
+      "frames": 1116,
+      "changedFrames": 0,
+      "changedPixels": 0,
+      "peakChannelDelta": 0,
+      "baselineSHA256": "556507cb95cc1acb9f466fb3371e84b8bea8fa5d806607eadec22092f7286221",
+      "candidateSHA256": "556507cb95cc1acb9f466fb3371e84b8bea8fa5d806607eadec22092f7286221"
+    },
+    {
+      "visibility": "contour",
+      "model": "planet",
+      "frames": 1116,
+      "changedFrames": 0,
+      "changedPixels": 0,
+      "peakChannelDelta": 0,
+      "baselineSHA256": "d3705de3189e0a97f2cfe3279cacfb5b14aa79a677e3b92753bb5d90a7a4f7d1",
+      "candidateSHA256": "d3705de3189e0a97f2cfe3279cacfb5b14aa79a677e3b92753bb5d90a7a4f7d1"
+    },
+    {
+      "visibility": "depth",
+      "model": "plane",
+      "frames": 1116,
+      "changedFrames": 0,
+      "changedPixels": 0,
+      "peakChannelDelta": 0,
+      "baselineSHA256": "a4782f3330078a8979772f5db4d841c937873b9ac6def5fb2fd3211d54ba363b",
+      "candidateSHA256": "a4782f3330078a8979772f5db4d841c937873b9ac6def5fb2fd3211d54ba363b"
+    },
+    {
+      "visibility": "depth",
+      "model": "fox",
+      "frames": 1116,
+      "changedFrames": 0,
+      "changedPixels": 0,
+      "peakChannelDelta": 0,
+      "baselineSHA256": "4221ba99a59bfbe73905b10df5d755249979156f14076cedd8967e62a46aab01",
+      "candidateSHA256": "4221ba99a59bfbe73905b10df5d755249979156f14076cedd8967e62a46aab01"
+    },
+    {
+      "visibility": "depth",
+      "model": "rover",
+      "frames": 1116,
+      "changedFrames": 0,
+      "changedPixels": 0,
+      "peakChannelDelta": 0,
+      "baselineSHA256": "86e85a59b7bbffcce41b69dc99da10023dfe90133944b515a74deae6a7f39334",
+      "candidateSHA256": "86e85a59b7bbffcce41b69dc99da10023dfe90133944b515a74deae6a7f39334"
+    },
+    {
+      "visibility": "depth",
+      "model": "planet",
+      "frames": 1116,
+      "changedFrames": 0,
+      "changedPixels": 0,
+      "peakChannelDelta": 0,
+      "baselineSHA256": "f1eae2289dc881df6af8b1a21c729900018b5c6a67e871b5cc56dbe1fdc5e99c",
+      "candidateSHA256": "f1eae2289dc881df6af8b1a21c729900018b5c6a67e871b5cc56dbe1fdc5e99c"
+    }
+  ]
+}
