@@ -1,11 +1,14 @@
 // Prepare a new standalone project. Never merge into an existing application.
+import {demoArguments,localizeDemo} from './demo-language.mjs'
 import { mkdirSync, copyFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { resolve, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 const root = fileURLToPath(new URL('..',import.meta.url))
-const [scenario='flight',dir,variant] = process.argv.slice(2)
+const {args,language}=demoArguments()
+const [scenario='flight',dir,variant] = args
 if (!['flight','poses','orbit','soak','hold'].includes(scenario)) throw new Error('Use flight, poses, orbit, soak or hold')
 const variants = {flight:['contour','auto'], poses:['contour'], orbit:['contour','all'], soak:['reuse','fresh','cycle','palette'],hold:[]}
+if (language==='en' && scenario!=='flight') throw new Error('Use --lang=en with flight. Measurement pages keep their original labels.')
 if (variant && !variants[scenario].includes(variant)) throw new Error('Invalid variant for this example')
 const target = resolve(dir || join(root,'dist',scenario))
 if (existsSync(target)) throw new Error('Use a fresh output directory: '+target)
@@ -81,4 +84,5 @@ if (variant && variant!=='reuse') {
     change(page,",quality:'gloss'",'')
   } else change(page,'createScene({',"createScene({ visibility:'contour',")
 }
+localizeDemo(target,scenario,language)
 console.log(target)

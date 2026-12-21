@@ -5,6 +5,8 @@ description: Build and debug lightweight 3D scenes for Rokid AIUI with Chuzhao3D
 
 # AIUI Chuzhao3D
 
+中文参考 · [接口](references/api.zh-CN.md) · [建模与回滚](references/authoring.zh-CN.md) · [GLB 转换](references/glb.zh-CN.md)
+
 Use the bundled ES module to build interactive 3D scenes on Rokid AIUI. Compose ellipsoids, animate named groups and control occlusion on a Canvas 2D surface. The host schedules frames. Start with [the AIUI project](https://github.com/1977744311/aiui-chuzhao3d/tree/main/examples/aiui) or inspect the [interactive preview](https://1977744311.github.io/aiui-chuzhao3d/).
 
 For model creation or asset changes, use [the authoring guide](references/authoring.md) and the bundled `scripts/author.mjs`. Start from [a named animated wheel](assets/wheel.json) or an existing project. Checkpoint before a batch edit, validate constraints and review warnings, then compare the six views. Record the revision. Never report an unreviewed overlap as a definite modelling error. For ordinary API integration use the steps below.

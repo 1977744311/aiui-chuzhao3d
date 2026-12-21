@@ -118,7 +118,7 @@ footer{justify-content:space-between;padding:23px 0 34px;color:var(--grey)}
   .intro{margin:23px 0 18px}.intro p{font-size:13px}.cta{padding:10px 13px;font-size:14px}
 }
 @media(max-width:600px){
-  .top,main,footer{width:93%}nav a:last-child{display:none}nav{gap:12px;font-size:12px}
+  .top,main,footer{width:93%}nav a:last-of-type{display:none}nav{gap:12px;font-size:12px}
   .brand{font-size:19px}.brand svg{width:27px}
   .intro{display:block;position:relative;margin:18px 0 13px}
   h1{font-size:26px}.intro p{font-size:12px;max-width:100%;margin-top:7px}
@@ -149,3 +149,25 @@ footer{justify-content:space-between;padding:23px 0 34px;color:var(--grey)}
 @media(min-width:821px){aside{contain:size}}
 @media(max-width:365px){nav{gap:8px}.intro h1{font-size:23px}.cta{font-size:11px}.brand{font-size:17px}}
 .legal{margin-top:18px;border-bottom:0}.legal summary{font-size:14px}.legal pre{font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere}
+
+#language{border:1px solid #abc4bd;border-radius:20px;padding:6px 11px;font-weight:600;font-size:13px;color:var(--sea)}
+#language:hover{background:#e1f1eb}
+html[lang=en] .sample b,html[lang=en] #title{overflow-wrap:anywhere}
+html[lang=en] .pick{padding-inline:12px;gap:5px}
+html[lang=en] .sample small{line-height:1.3}
+@media(min-width:821px){html[lang=en] .sample{gap:9px}}
+@media(max-width:820px){
+  html[lang=en] .pick{padding-left:0}
+  html[lang=en] .sample{width:94px}
+  html[lang=en] .sample b{white-space:normal;line-height:1.14;width:90px;text-wrap:balance}
+}
+@media(max-width:670px){
+  nav a.current{display:none}
+  #language{font-size:12px;padding:6px 8px}
+  .intro .cta{padding:8px 12px}
+}
+@media(max-width:480px){
+  html[lang=en] .intro{display:flex;flex-direction:column;align-items:flex-start;gap:9px}
+  html[lang=en] .intro .cta{position:static}
+}
+@media(max-width:400px){nav{gap:8px}nav a[href*="convert.html"]{display:none}}

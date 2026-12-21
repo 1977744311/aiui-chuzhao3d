@@ -35,5 +35,5 @@ for(const [i,r] of rows.entries()){
   ctx.fillText(String(r.parts),x+w-15,y+side+22)
 }
 ctx.textAlign='left';ctx.font='14px sans-serif';ctx.fillStyle='#516877'
-ctx.fillText('Converted models   /   Attribution and source licenses   ·   github.com/1977744311/aiui-chuzhao3d/blob/main/docs/v0.5.md',pad+7,height-27)
+ctx.fillText('Converted models   /   Attribution and source licenses   ·   github.com/1977744311/aiui-chuzhao3d/blob/main/docs/credits.md',pad+7,height-27)
 writeFileSync(file,board.toBuffer('image/webp',93))

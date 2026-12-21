@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline' 'wasm-unsafe-eval'">
-<title>从网格到椭球 · Chuzhao3D</title>
-<meta name="description" content="用同一套参数转换公开 GLB 模型。同步旋转原网格和椭球，逐帧观察动作、颜色和遮挡。">
+<title data-en="From mesh to ellipsoids · Chuzhao3D">从网格到椭球 · Chuzhao3D</title>
+<meta name="description" content="用同一套参数转换公开 GLB 模型。同步旋转原网格和椭球，逐帧观察动作、颜色和遮挡。" data-en-content="Compare public GLB models converted with the same settings. Rotate both views together and inspect motion, color and visibility frame by frame.">
 <link rel="icon" href="data:,">
 <style>/* STYLE */</style>
 </head>
@@ -19,80 +19,80 @@
   <symbol id="less" viewBox="0 0 24 24"><path d="M4 12h16"/></symbol>
 </svg>
 <header class="top">
-  <a class="brand" href="./index.html">
+  <a class="brand" data-site href="./index.html">
     <svg width="38" height="38" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
       <circle cx="20" cy="20" r="17"/><ellipse cx="20" cy="20" rx="8" ry="17" transform="rotate(32 20 20)"/><ellipse cx="20" cy="20" rx="17" ry="7" transform="rotate(32 20 20)"/><circle cx="36" cy="12" r="4" fill="#ff5a2d" stroke="none"/>
     </svg><span>Chuzhao<i>3D</i></span>
   </a>
-  <nav><a href="./index.html">模型展台</a><a href="./convert.html">GLB 工坊</a><a class="current" href="#top" aria-current="page">转换实测</a><a href="https://github.com/1977744311/aiui-chuzhao3d" rel="noreferrer">GitHub ↗</a></nav>
+  <nav><a data-site href="./index.html" data-en="Demo">模型展台</a><a data-site="local" href="./convert.html" data-en="Converter">GLB 工坊</a><a class="current" href="#top" aria-current="page" data-en="Compare">转换实测</a><a href="https://github.com/1977744311/aiui-chuzhao3d" rel="noreferrer">GitHub ↗</a><button type="button" id="language" lang="en" title="Switch to English">English</button></nav>
 </header>
 <main id="top">
   <div class="intro">
-    <div><h1>从网格到椭球</h1><p id="summary"></p></div>
-    <a class="cta" href="./convert.html">转换自己的 GLB <svg class="icon"><use href="#forward"/></svg></a>
+    <div><h1 data-en="From mesh to ellipsoids">从网格到椭球</h1><p id="summary"></p></div>
+    <a class="cta" data-site="local" href="./convert.html" data-en="Convert a GLB ">转换自己的 GLB <svg class="icon"><use href="#forward"/></svg></a>
   </div>
-  <section class="workspace" aria-label="模型同步对照">
+  <section class="workspace" aria-label="模型同步对照" data-en-aria-label="Synchronized model comparison">
     <aside>
-      <div class="pick"><span>样本库 <b id="total"></b></span><select id="filter" aria-label="筛选样本"><option value="">全部</option></select></div>
-      <div id="catalog" role="group" aria-label="选择样本"></div>
+      <div class="pick"><span data-en="Models ">样本库 <b id="total"></b></span><select id="filter" aria-label="筛选样本" data-en-aria-label="Filter models"><option value="" data-en="All">全部</option></select></div>
+      <div id="catalog" role="group" aria-label="选择样本" data-en-aria-label="Select a model"></div>
     </aside>
     <div class="viewer">
       <div id="stage">
         <div class="split">
           <div class="panel">
-            <div class="tag"><strong>原始网格</strong><span id="triangles"></span></div>
-            <canvas tabindex="0" id="mesh" aria-label="原始网格，拖动或按方向键旋转"></canvas>
+            <div class="tag"><strong data-en="Input mesh">原始网格</strong><span id="triangles"></span></div>
+            <canvas tabindex="0" id="mesh" aria-label="原始网格，拖动或按方向键旋转" data-en-aria-label="Input mesh. Drag or use the arrow keys to rotate."></canvas>
           </div>
           <div class="panel">
-            <div class="tag"><strong>颗粒椭球</strong><span id="parts"></span></div>
-            <canvas tabindex="0" id="grain" aria-label="转换后的椭球，拖动或按方向键旋转"></canvas>
+            <div class="tag"><strong data-en="Ellipsoids">颗粒椭球</strong><span id="parts"></span></div>
+            <canvas tabindex="0" id="grain" aria-label="转换后的椭球，拖动或按方向键旋转" data-en-aria-label="Converted ellipsoids. Drag or use the arrow keys to rotate."></canvas>
           </div>
-          <span class="linked" title="机位同步"><svg class="icon"><use href="#link"/></svg></span>
-          <div class="overlay" id="overlay" role="status"><span id="loading">正在读取模型</span><button id="retry" hidden>重试</button></div>
+          <span class="linked" title="机位同步" data-en-title="Linked cameras"><svg class="icon"><use href="#link"/></svg></span>
+          <div class="overlay" id="overlay" role="status"><span id="loading" data-en="Loading model">正在读取模型</span><button id="retry" hidden data-en="Retry">重试</button></div>
         </div>
         <div class="tools">
-          <span class="hints">拖动旋转 · 滚轮缩放</span>
+          <span class="hints" data-en="Drag to orbit · Scroll to zoom">拖动旋转 · 滚轮缩放</span>
           <span class="coords" id="angle"></span>
-          <button id="orbit" aria-pressed="false"><svg class="icon"><use href="#turn"/></svg>环绕</button>
-          <button id="minus" aria-label="缩小"><svg class="icon"><use href="#less"/></svg></button>
-          <button id="plus" aria-label="放大"><svg class="icon"><use href="#more"/></svg></button>
-          <button id="reset" aria-label="复位机位"><svg class="icon"><use href="#home"/></svg></button>
+          <button id="orbit" aria-pressed="false" data-en="Orbit"><svg class="icon"><use href="#turn"/></svg>环绕</button>
+          <button id="minus" aria-label="缩小" data-en-aria-label="Zoom out"><svg class="icon"><use href="#less"/></svg></button>
+          <button id="plus" aria-label="放大" data-en-aria-label="Zoom in"><svg class="icon"><use href="#more"/></svg></button>
+          <button id="reset" aria-label="复位机位" data-en-aria-label="Reset camera"><svg class="icon"><use href="#home"/></svg></button>
         </div>
       </div>
       <div class="controls">
         <div id="actions">
-          <button id="play">播放</button>
-          <select id="clip" aria-label="选择动作"></select>
-          <input id="seek" type="range" aria-label="动作时间" min="0" max="1" step=".001" value="0">
+          <button id="play" data-en="Play">播放</button>
+          <select id="clip" aria-label="选择动作" data-en-aria-label="Select a clip"></select>
+          <input id="seek" type="range" aria-label="动作时间" min="0" max="1" step=".001" value="0" data-en-aria-label="Clip time">
           <output id="clock"></output>
         </div>
         <span id="static" hidden></span>
-        <label class="texture"><input type="checkbox" id="surface" checked>曲面颜色</label>
+        <label class="texture" data-en="Surface color"><input type="checkbox" id="surface" checked>曲面颜色</label>
       </div>
       <div class="metrics">
-        <div>初始轮廓重合度<b id="iou"></b></div>
-        <div>动作抽帧重合度<b id="motion"></b></div>
-        <div>动作段数 · 输出 / 输入<b id="clips"></b></div>
-        <div>改名后相同帧<b id="same"></b></div>
+        <div data-en="Initial IoU">初始轮廓重合度<b id="iou"></b></div>
+        <div data-en="Motion IoU">动作抽帧重合度<b id="motion"></b></div>
+        <div data-en="Clips out / in">动作段数 · 输出 / 输入<b id="clips"></b></div>
+        <div data-en="Identical frames">改名后相同帧<b id="same"></b></div>
       </div>
     </div>
   </section>
   <section class="note">
     <div><h2 id="title"></h2><span id="phase"></span></div>
     <p id="limits"></p>
-    <p class="origin"><a id="source" rel="noopener noreferrer" target="_blank">查看原始出处 ↗</a> <span id="credit"></span> <a id="cc0" href="https://creativecommons.org/publicdomain/zero/1.0/" rel="noreferrer">CC0</a> <a id="by" href="https://creativecommons.org/licenses/by/4.0/" rel="noreferrer">CC BY 4.0</a></p>
+    <p class="origin"><a id="source" rel="noopener noreferrer" target="_blank"><span data-en="Original source ↗">查看原始出处 ↗</span></a> <span id="credit"></span> <a id="cc0" href="https://creativecommons.org/publicdomain/zero/1.0/" rel="noreferrer">CC0</a> <a id="by" href="https://creativecommons.org/licenses/by/4.0/" rel="noreferrer">CC BY 4.0</a></p>
   </section>
   <details id="data">
-    <summary>实测方法与完整数据</summary>
-    <p>同一转换器、同一部件上限，不按文件名、骨骼名称或模型类别设置规则。8 个角度用于拟合，另取 4 个角度检查初始轮廓。13 个模型用于开发。7 个首轮留样在第一版算法固定后才首次转换。统一浏览器与命令行的打分方法后，再加入 5 个新留样。</p>
-    <p>轮廓重合度是两个投影的交集面积除以并集面积。动作按每段的 12.5%、50%、87.5% 和两个机位取样，两边使用同一镜头。该分数不评价颜色、动作流畅性或局部穿插。改名测试比较重新转换前后的像素，时间和镜头不变。</p>
-    <p>左侧绘制原始三角形、基础颜色和前四个骨骼权重。两边都不模拟形变目标、完整 PBR 和透明折射。右侧只绘制椭球和烘焙颜色，关节急转可能露缝。此处的模型以及缩略图均根据对应来源转换。标识归原权利人所有。</p>
-    <div class="scroll"><table><thead><tr><th>样本</th><th>源面数</th><th>椭球数</th><th>初始</th><th>动作</th><th>改名复测</th><th>模型 JS</th></tr></thead><tbody id="rows"></tbody></table></div>
-    <div class="refs"><a href="https://github.com/1977744311/aiui-chuzhao3d/blob/main/docs/v0.5.md">实测报告 ↗</a><a href="https://github.com/1977744311/aiui-chuzhao3d/tree/main/tools/glb/study">样本清单与复现脚本 ↗</a></div>
-    <details class="legal"><summary>引擎与运行时许可</summary><pre>/* NOTICES */</pre></details>
+    <summary data-en="Method and full results">实测方法与完整数据</summary>
+    <p data-en="All models use the same converter and part limit. File names, bone names and categories do not affect fitting. Eight views guide fitting and four more check the initial silhouette. We developed the method on 13 models, then tested 7 held-out models. We added 5 more after aligning browser and CLI scoring.">同一转换器、同一部件上限，不按文件名、骨骼名称或模型类别设置规则。8 个角度用于拟合，另取 4 个角度检查初始轮廓。13 个模型用于开发。7 个首轮留样在第一版算法固定后才首次转换。统一浏览器与命令行的打分方法后，再加入 5 个新留样。</p>
+    <p data-en="Silhouette IoU is the projected intersection area divided by the union. For motion we sample each clip at 12.5%, 50% and 87.5% from two cameras, using the same view on both sides. This score misses color, motion smoothness and local intersections. Renaming tests compare pixels at identical times and poses.">轮廓重合度是两个投影的交集面积除以并集面积。动作按每段的 12.5%、50%、87.5% 和两个机位取样，两边使用同一镜头。该分数不评价颜色、动作流畅性或局部穿插。改名测试比较重新转换前后的像素，时间和镜头不变。</p>
+    <p data-en="The left view uses source triangles, base color and four skin weights. Both views omit morph targets, full PBR and refraction. The right view draws only ellipsoids and baked colors. Sharp bends can leave gaps. Models and thumbnails are derived from the credited sources. Marks belong to their owners.">左侧绘制原始三角形、基础颜色和前四个骨骼权重。两边都不模拟形变目标、完整 PBR 和透明折射。右侧只绘制椭球和烘焙颜色，关节急转可能露缝。此处的模型以及缩略图均根据对应来源转换。标识归原权利人所有。</p>
+    <div class="scroll"><table><thead><tr><th data-en="Model">样本</th><th data-en="Triangles">源面数</th><th data-en="Parts">椭球数</th><th data-en="Initial">初始</th><th data-en="Motion">动作</th><th data-en="Renamed">改名复测</th><th data-en="Model JS">模型 JS</th></tr></thead><tbody id="rows"></tbody></table></div>
+    <div class="refs"><a href="https://github.com/1977744311/aiui-chuzhao3d/blob/main/docs/credits.md" data-en="Credits and licenses ↗">模型来源与许可 ↗</a><a data-en-href="https://github.com/1977744311/aiui-chuzhao3d/tree/main/tools/glb/study" href="https://github.com/1977744311/aiui-chuzhao3d/blob/main/tools/glb/README.zh-CN.md/study" data-en="Inputs and scripts ↗">样本清单与复现脚本 ↗</a></div>
+    <details class="legal"><summary data-en="Engine and runtime licenses">引擎与运行时许可</summary><pre>/* NOTICES */</pre></details>
   </details>
 </main>
-<footer><span>Chuzhao3D · 0.7.0</span><a href="./convert.html">打开 GLB 工坊 ↗</a></footer>
+<footer><span>Chuzhao3D · 0.7.0</span><a data-site="local" href="./convert.html" data-en="Open converter ↗">打开 GLB 工坊 ↗</a></footer>
 <script type="application/json" id="manifest">/* RECORDS */</script>
 <!-- PACKAGES -->
 <script>/* SCRIPT */</script>

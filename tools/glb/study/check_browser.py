@@ -62,7 +62,7 @@ with sync_playwright() as p:
                 tick()
                 assert page.locator('#clock').inner_text()[:4]!='0.00'
                 page.locator('#play').click()
-                expect(page.locator('#play')).to_have_text('暂停')
+                expect(page.locator('#play')).to_have_attribute('aria-pressed', 'true')
                 page.locator('#play').click()
             if page.locator('#surface').is_visible():
                 base = pixels()

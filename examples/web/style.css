@@ -239,3 +239,40 @@ footer a:first-of-type{margin-left:auto}
   .about h2{font-size:24px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none}}
+
+#language{padding:0 12px;height:36px;min-width:66px;font-size:13px;color:#105f60;border-color:#abc4bd}
+html[lang=en] .model strong{letter-spacing:0}
+html[lang=en] .lead .primary{white-space:nowrap}
+html[lang=en] .caption h2{letter-spacing:-.04em}
+html[lang=en] .settings{gap:18px}
+@media(max-width:1160px){
+  html[lang=en] .settings{gap:6px}
+  html[lang=en] .model{gap:5px}
+  html[lang=en] .model strong{font-size:15px}
+}
+@media(max-width:850px){
+  html[lang=en] .model{gap:0}
+  nav{gap:15px}
+}
+@media(max-width:720px){nav a[href="#engine"]{display:none}}
+@media(max-width:650px){
+  html[lang=en] #help::after{content:"Drag to orbit"}
+  html[lang=en] .model strong{font-size:clamp(10px,2.75vw,14px);line-height:1.12;white-space:normal;text-wrap:balance}
+  #language{height:32px;min-width:52px;padding:0 7px;font-size:12px}
+  nav{gap:10px}
+  html[lang=en] .settings{gap:8px 16px}
+  html[lang=en] .settings label{white-space:normal}
+  html[lang=en] .settings select{max-width:100%}
+}
+@media(max-width:535px){nav a[href="#device"]{display:none}}
+@media(max-width:455px){
+  html[lang=en] .settings label{align-items:start;flex-direction:column}
+  html[lang=en] .settings select{width:100%;padding:4px 0 6px;font-size:14px}
+  html[lang=en] .model canvas{width:min(70px,15vw)}
+}
+@media(max-width:385px){nav a[href="#start"]{display:none}}
+@media(max-width:370px){
+  html[lang=en] .reset svg{display:none}
+  html[lang=en] .orbit{right:73px}
+  html[lang=en] .caption h2{font-size:17px}
+}

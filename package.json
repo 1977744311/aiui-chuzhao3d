@@ -12,6 +12,7 @@
   },
   "scripts": {
     "build": "node scripts/build.mjs",
+    "build:site": "npm run build && npm run build:glb && npm run gallery:glb -- --published docs",
     "check": "node scripts/check.mjs",
     "demo": "node scripts/demo.mjs",
     "start": "node scripts/serve.mjs",

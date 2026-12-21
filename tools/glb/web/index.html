@@ -4,125 +4,125 @@
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; worker-src blob:; img-src blob: data:; connect-src 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>GLB 模型工坊 · AIUI Chuzhao3D</title>
+  <title data-en="GLB converter · AIUI Chuzhao3D">GLB 模型工坊 · AIUI Chuzhao3D</title>
   <link rel="icon" href="data:,">
   <style>/* STYLE */</style>
 </head>
 <body>
 <header>
-  <a class="brand" href="https://1977744311.github.io/aiui-chuzhao3d/" aria-label="返回 Chuzhao3D 展台">
+  <a class="brand" data-site href="./index.html" aria-label="返回 Chuzhao3D 展台" data-en-aria-label="Back to the Chuzhao3D demo">
     <svg width="38" height="38" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
       <circle cx="20" cy="20" r="17"/><ellipse cx="20" cy="20" rx="8" ry="17" transform="rotate(32 20 20)"/><ellipse cx="20" cy="20" rx="17" ry="7" transform="rotate(32 20 20)"/>
       <circle cx="36" cy="12" r="4" fill="#ff592b" stroke="none"/>
     </svg><strong>Chuzhao<em>3D</em></strong>
   </a>
   <span class="edition">MODEL LAB &nbsp; / &nbsp; 0.7</span>
-  <nav><a href="https://1977744311.github.io/aiui-chuzhao3d/">模型展台</a><a href="https://1977744311.github.io/aiui-chuzhao3d/compare.html" id="gallery">转换实测</a><a href="https://github.com/1977744311/aiui-chuzhao3d/tree/main/tools/glb" target="_blank" rel="noopener">转换指南 ↗</a></nav>
+  <nav><a data-site href="./index.html" data-en="Demo">模型展台</a><a data-site href="./compare.html" id="gallery" data-en="Compare">转换实测</a><a data-en-href="https://github.com/1977744311/aiui-chuzhao3d/tree/main/tools/glb" href="https://github.com/1977744311/aiui-chuzhao3d/blob/main/tools/glb/README.zh-CN.md" target="_blank" rel="noopener" data-en="Guide ↗">转换指南 ↗</a><button type="button" id="language" lang="en" title="Switch to English">English</button></nav>
 </header>
 <main>
   <div class="intro">
-    <div><h1>GLB 模型工坊</h1>
-      <p>把 GLB 变成可编辑的 Q 版椭球模型。拖动查看遮挡，切换颗粒外观和动作。</p></div>
-    <span class="privacy"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 018 0v3M12 14v3"/></svg>仅在本机处理</span>
+    <div><h1 data-en="GLB converter">GLB 模型工坊</h1>
+      <p data-en="Turn a GLB into stylized ellipsoids. Orbit the model, compare surface colors and play its animations.">把 GLB 变成可编辑的 Q 版椭球模型。拖动查看遮挡，切换颗粒外观和动作。</p></div>
+    <span class="privacy" data-en="Processed locally"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 018 0v3M12 14v3"/></svg>仅在本机处理</span>
   </div>
-  <section class="bench" aria-label="适配工作区">
+  <section class="bench" aria-label="适配工作区" data-en-aria-label="Conversion workspace">
     <div class="desk">
       <div class="stage" id="stage">
-        <canvas id="view" width="960" height="650" tabindex="0" aria-label="转换后的立体模型。拖动或使用方向键旋转，空格切换自动旋转。"></canvas>
-        <div class="tag"><div class="fine" id="stage-id">01 &nbsp; / &nbsp; EXAMPLE</div><strong id="model-name">深潜号</strong></div>
+        <canvas id="view" width="960" height="650" tabindex="0" aria-label="转换后的立体模型。拖动或使用方向键旋转，空格切换自动旋转。" data-en-aria-label="Converted 3D model. Drag or use the arrow keys to rotate. Press Space to toggle orbit."></canvas>
+        <div class="tag"><div class="fine" id="stage-id">01 &nbsp; / &nbsp; EXAMPLE</div><strong id="model-name" data-en="Submersible">深潜号</strong></div>
         <div class="actions">
-          <button id="orbit" aria-pressed="false">环绕</button>
-          <button id="reset" aria-label="复位镜头" title="复位镜头"><svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" fill="none" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg></button>
+          <button id="orbit" aria-pressed="false" data-en="Orbit">环绕</button>
+          <button id="reset" aria-label="复位镜头" title="复位镜头" data-en-aria-label="Reset camera" data-en-title="Reset camera"><svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" fill="none" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg></button>
         </div>
         <div class="angles">
           <span class="fine" id="angle"></span>
-          <label>缩放<input aria-label="缩放模型" id="zoom" type="range" min="65" max="165" value="100"></label>
+          <label data-en="Zoom">缩放<input aria-label="缩放模型" id="zoom" type="range" min="65" max="165" value="100" data-en-aria-label="Model zoom"></label>
         </div>
-        <div class="loader" id="loader" aria-live="polite"><span></span><strong id="operation">正在载入示例</strong><button id="cancel">取消</button></div>
+        <div class="loader" id="loader" aria-live="polite"><span></span><strong id="operation" data-en="Loading example">正在载入示例</strong><button id="cancel" data-en="Cancel">取消</button></div>
       </div>
-      <div id="looks" aria-label="椭球造型" hidden></div>
+      <div id="looks" aria-label="椭球造型" hidden data-en-aria-label="Ellipsoid appearance"></div>
       <div id="controls" hidden>
         <div class="transport">
-          <button id="play" aria-pressed="false">播放</button>
-          <select id="clip" aria-label="选择动画"></select>
-          <input type="range" id="seek" aria-label="动画时间" step=".001" min="0" max="1" value="0">
+          <button id="play" aria-pressed="false" data-en="Play">播放</button>
+          <select id="clip" aria-label="选择动画" data-en-aria-label="Choose a clip"></select>
+          <input type="range" id="seek" aria-label="动画时间" step=".001" min="0" max="1" value="0" data-en-aria-label="Animation time">
           <output id="time"></output>
         </div>
       </div>
       <div class="numbers">
-        <div><span>原始三角形</span><b id="tris">—</b></div>
-        <div><span id="unit">适配部件</span><b id="parts">—</b></div>
-        <div><span id="score-label">四视角轮廓 IoU</span><b id="iou">—</b></div>
-        <div><span id="size-title">模型 JS</span><b id="size">—</b></div>
+        <div><span data-en="Input triangles">原始三角形</span><b id="tris">—</b></div>
+        <div><span id="unit" data-en="Parts">适配部件</span><b id="parts">—</b></div>
+        <div><span id="score-label" data-en="4-view IoU">四视角轮廓 IoU</span><b id="iou">—</b></div>
+        <div><span id="size-title" data-en="Model JS">模型 JS</span><b id="size">—</b></div>
       </div>
     </div>
     <aside>
-      <div class="section-title"><h2>适配参数</h2><div class="samples" aria-label="示例模型"><button id="demo" class="link">潜航器</button><button id="fish" class="link">游鱼动画</button></div></div>
+      <div class="section-title"><h2 data-en="Settings">适配参数</h2><div class="samples" aria-label="示例模型" data-en-aria-label="Examples"><button id="demo" class="link" data-en="Submersible">潜航器</button><button id="fish" class="link" data-en="Fish">游鱼动画</button></div></div>
       <input id="file" type="file" accept=".glb,model/gltf-binary" hidden>
       <button id="choose">
         <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M4 14v5a2 2 0 002 2h12a2 2 0 002-2v-5"/></svg>
-        <span><strong>选择或拖入 GLB</strong><small id="filename">dive.glb · 示例文件</small></span>
+        <span><strong data-en="Choose or drop a GLB">选择或拖入 GLB</strong><small id="filename" data-en="dive.glb · Example">dive.glb · 示例文件</small></span>
       </button>
-      <div class="hint">支持内嵌贴图的单个 GLB，最大 48 MiB。</div>
-      <label for="route" class="key">适配方式</label>
-      <select id="route"><option value="auto">Q 版椭球 · 自动适配</option><option value="toon">原版颗粒 · 曲面颜色与动作</option><option value="parts">椭球 · 只保留静态部件</option><option value="mesh">可选对照 · 三角网格</option></select>
-      <p id="route-tip" class="hint">自动识别贴图和骨骼，优先生成椭球。</p>
+      <div class="hint" data-en="One GLB with embedded textures, up to 48 MiB.">支持内嵌贴图的单个 GLB，最大 48 MiB。</div>
+      <label for="route" class="key" data-en="Conversion">适配方式</label>
+      <select id="route"><option value="auto" data-en="Stylized ellipsoids · Auto">Q 版椭球 · 自动适配</option><option value="toon" data-en="Grains · Color and motion">原版颗粒 · 曲面颜色与动作</option><option value="parts" data-en="Ellipsoids · Static parts">椭球 · 只保留静态部件</option><option value="mesh" data-en="Reference · Triangle mesh">可选对照 · 三角网格</option></select>
+      <p id="route-tip" class="hint" data-en="Detect textures and joints, then fit ellipsoids.">自动识别贴图和骨骼，优先生成椭球。</p>
       <div id="mesh-options" hidden>
         <div class="limits">
-          <div><label for="triangles" class="key">目标三角形</label>
+          <div><label for="triangles" class="key" data-en="Triangle target">目标三角形</label>
             <select id="triangles">
               <option value="2000">2,000</option><option value="6000">6,000</option><option selected value="12000">12,000</option><option value="24000">24,000</option><option value="48000">48,000</option><option value="120000">120,000</option><option value="200000">200,000</option>
             </select></div>
-          <div><label for="tex" class="key">贴图长边</label>
+          <div><label for="tex" class="key" data-en="Texture size">贴图长边</label>
             <select id="tex"><option value="128">128 px</option><option value="256">256 px</option><option value="512">512 px</option><option selected value="1024">1,024 px</option><option value="2048">2,048 px</option></select>
           </div>
         </div>
-        <label class="mono"><input id="mono" type="checkbox"> 单绿预览</label>
+        <label class="mono" data-en=" Green preview"><input id="mono" type="checkbox"> 单绿预览</label>
       </div>
       <div id="part-options">
-      <div id="static-controls"><label for="mode" class="key">预览遮挡方式</label>
-      <select id="mode"><option value="painter">极速 · 中心排序</option><option value="contour">均衡 · 轮廓采样</option><option selected value="depth">精确 · 逐像素遮挡</option></select></div>
-      <div class="section-title"><label for="budget" class="key">部件上限</label><input type="number" min="1" max="1024" step="1" value="96" id="budget-value" aria-label="部件上限数值"></div>
+      <div id="static-controls"><label for="mode" class="key" data-en="Preview visibility">预览遮挡方式</label>
+      <select id="mode"><option value="painter" data-en="Fast · Center sort">极速 · 中心排序</option><option value="contour" data-en="Balanced · Contour">均衡 · 轮廓采样</option><option selected value="depth" data-en="Precise · Per pixel">精确 · 逐像素遮挡</option></select></div>
+      <div class="section-title"><label for="budget" class="key" data-en="Part limit">部件上限</label><input type="number" min="1" max="1024" step="1" value="96" id="budget-value" aria-label="部件上限数值" data-en-aria-label="Maximum number of parts"></div>
       <input id="budget" type="range" min="1" max="1024" value="96">
-      <div id="quick" class="ends fine"><button data-budget="96">96</button><button data-budget="144">144 · 常规</button><button data-budget="384">384</button><button data-budget="1024">1024</button></div>
-      <div id="capacity" class="hint" hidden>扩展档适合电脑预览，眼镜上优先试 144 件以内。</div>
+      <div id="quick" class="ends fine"><button data-budget="96">96</button><button data-budget="144" data-en="144 · Default">144 · 常规</button><button data-budget="384">384</button><button data-budget="1024">1024</button></div>
+      <div id="capacity" class="hint" hidden data-en="Larger budgets suit desktop previews. Try 144 parts or fewer on glasses.">扩展档适合电脑预览，眼镜上优先试 144 件以内。</div>
       </div>
-      <button id="run" class="primary">开始适配 <span aria-hidden="true">→</span></button>
-      <p id="state" role="status" aria-live="polite">准备示例</p>
+      <button id="run" class="primary" data-en="Convert ">开始适配 <span aria-hidden="true">→</span></button>
+      <p id="state" role="status" aria-live="polite" data-en="Preparing example">准备示例</p>
       <div id="downloads">
-        <label for="format" class="key">导出到本机</label>
+        <label for="format" class="key" data-en="Save locally">导出到本机</label>
         <div class="download">
           <select id="format">
-            <option value="model">眼镜模型 JS</option><option value="sdk">引擎 SDK · 含许可</option><option value="source">可编辑 JSON</option>
-            <option value="glb">静态 GLB</option><option value="report">转换报告 JSON</option>
-            <option value="training">八视角对照 PNG</option><option value="check">独立复核 PNG</option>
+            <option value="model" data-en="Model JS for glasses">眼镜模型 JS</option><option value="sdk" data-en="Engine SDK + licenses">引擎 SDK · 含许可</option><option value="source" data-en="Editable JSON">可编辑 JSON</option>
+            <option value="glb" data-en="Static GLB">静态 GLB</option><option value="report" data-en="Conversion report JSON">转换报告 JSON</option>
+            <option value="training" data-en="8-view comparison PNG">八视角对照 PNG</option><option value="check" data-en="Independent check PNG">独立复核 PNG</option>
           </select>
-          <button disabled id="save">下载</button>
+          <button disabled id="save" data-en="Save">下载</button>
         </div>
       </div>
     </aside>
   </section>
   <section class="review" id="review" hidden>
-    <div class="section-title"><h2>逐角度核对</h2><strong id="result"></strong></div>
-    <p id="scope">四个复核机位不参与拟合。轮廓分数衡量前景的交集与并集之比，无法反映全部颜色、遮挡和孔洞。</p>
+    <div class="section-title"><h2 data-en="Check each angle">逐角度核对</h2><strong id="result"></strong></div>
+    <p id="scope" data-en="Four views are reserved for validation. Silhouette IoU divides the area of intersection by the union. It cannot fully assess color, occlusion or holes.">四个复核机位不参与拟合。轮廓分数衡量前景的交集与并集之比，无法反映全部颜色、遮挡和孔洞。</p>
     <div id="warnings"></div>
     <div id="views">
-    <div class="tabs" role="group" aria-label="选择复核角度"></div>
+    <div class="tabs" role="group" aria-label="选择复核角度" data-en-aria-label="Select a validation view"></div>
     <div class="compare" id="compare">
-      <figure><canvas width="256" height="256"></canvas><figcaption>原始网格</figcaption></figure>
-      <figure><canvas width="256" height="256"></canvas><figcaption>适配模型</figcaption></figure>
-      <figure><canvas width="256" height="256"></canvas><figcaption><i></i> 缺失 &nbsp; <i class="extra"></i> 多出</figcaption></figure>
+      <figure><canvas width="256" height="256"></canvas><figcaption data-en="Input mesh">原始网格</figcaption></figure>
+      <figure><canvas width="256" height="256"></canvas><figcaption data-en="Converted model">适配模型</figcaption></figure>
+      <figure><canvas width="256" height="256"></canvas><figcaption><i></i> <span data-en="Missing">缺失</span> &nbsp; <i class="extra"></i> <span data-en="Extra">多出</span></figcaption></figure>
     </div>
-    <div class="review-note"><span id="test-info"></span><span id="shade">底色对照 · 不含高光和描边</span></div>
+    <div class="review-note"><span id="test-info"></span><span id="shade" data-en="Base colors · No highlights or outlines">底色对照 · 不含高光和描边</span></div>
     </div>
   </section>
   <section class="notes">
-    <h2>接入眼镜</h2>
+    <h2 data-en="Use on glasses">接入眼镜</h2>
     <div>
-      <p id="help">下载模型 JS 和 <a href="https://github.com/1977744311/aiui-chuzhao3d/blob/main/chuzhao3d.js">Chuzhao3D SDK</a>，放在同一个目录。模型文件另计，转换器留在电脑端。</p>
+      <p id="help"><span data-en="Save the model JS and the ">下载模型 JS 和 </span><a href="https://github.com/1977744311/aiui-chuzhao3d/blob/main/chuzhao3d.js">Chuzhao3D SDK</a><span data-en=" in the same directory. The model is separate. The converter stays on your computer.">，放在同一个目录。模型文件另计，转换器留在电脑端。</span></p>
       <pre id="snippet" tabindex="0"></pre>
-      <p id="limits">要修改零件或生成 AIUI 工程，请下载可编辑 JSON。当前导出静态姿态。骨骼、动画、透射和程序化贴花不会随模型完整保留。实际帧率请在目标设备上测量。</p>
-      <div class="samples"><button class="link" id="sample">潜航器 · dive.glb ↓</button><button class="link" id="sample-fish">游鱼 · reef.glb ↓</button></div>
+      <p id="limits" data-en="Download editable JSON to change parts or generate an AIUI project. The static export cannot fully preserve rigs, animations, transmission or procedural decals. Measure performance on the target device.">要修改零件或生成 AIUI 工程，请下载可编辑 JSON。当前导出静态姿态。骨骼、动画、透射和程序化贴花不会随模型完整保留。实际帧率请在目标设备上测量。</p>
+      <div class="samples"><button class="link" id="sample" data-en="Submersible · dive.glb ↓">潜航器 · dive.glb ↓</button><button class="link" id="sample-fish" data-en="Fish · reef.glb ↓">游鱼 · reef.glb ↓</button></div>
     </div>
   </section>
 </main>

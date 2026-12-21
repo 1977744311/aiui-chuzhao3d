@@ -1,15 +1,16 @@
 // Make a local AIUI demo from a data-only toon project. Keep material
 // translation off the device and perform colour conversion once.
+import {demoArguments,localizeDemo} from './demo-language.mjs'
 import {readFileSync,copyFileSync,writeFileSync,mkdirSync} from 'node:fs'
 import {resolve,dirname,join} from 'node:path'
 import {createToonPlayer} from '../chuzhao3d.js'
 
 const root=resolve(import.meta.dirname,'..')
-const args=process.argv.slice(2)
+const {args,language}=demoArguments()
 const half=args.includes('--half')
 const [file,dir,style,visibility='depth',...extra]=args.filter(s=>s!=='--half')
 if(!file||!dir||extra.length||!['depth','contour','painter'].includes(visibility))
-  throw new Error('node scripts/toon-demo.mjs <toon.json> <fresh-directory> [style] [depth|contour|painter] [--half]')
+  throw new Error('node scripts/toon-demo.mjs <toon.json> <fresh-directory> [style] [depth|contour|painter] [--half] [--lang=en]')
 const source=JSON.parse(readFileSync(file,'utf8'))
 const original=style||source.look||'grain'
 const data=source
@@ -72,4 +73,5 @@ put('pages/index/index.ink',page)
 put('e2e/scenarios/toon.mjs',readFileSync(join(root,'tests/inklab/mesh.mjs'),'utf8')
   .replace('__CLIPS__',String(clips)).replace('__COUNT__',String(count))
   .replaceAll('CZ3D_MESH','CZ3D_TOON').replace("id:'mesh'","id:'toon'").replace('Textured mesh','Ellipsoid animation'))
+localizeDemo(target,'toon',language)
 console.log(JSON.stringify({clips,parts:count,style:original,visibility,half}))

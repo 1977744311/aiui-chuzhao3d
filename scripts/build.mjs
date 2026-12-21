@@ -96,3 +96,10 @@ const viewer = read('examples/web/index.html')
     read('LICENSE')+'\n\n'+read('THIRD_PARTY_NOTICES.txt')+'\n</script>')
 writeFileSync('examples/playground.html',viewer+'\n')
 copyFileSync('examples/playground.html','docs/index.html')
+
+// The report keeps its measured data in a separate file for offline audits.
+const report = await build({ entryPoints: ['examples/web/performance.js'], bundle: true,
+  write: false, platform: 'browser', target: 'es2022', charset: 'utf8', format: 'iife' })
+writeFileSync('docs/performance.html', read('examples/web/performance.html')
+  .replace('<script type="module" src="./performance.js"></script>',
+    () => '<script>\n'+report.outputFiles[0].text+'</script>')+'\n')

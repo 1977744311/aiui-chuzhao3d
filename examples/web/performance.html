@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self' 'unsafe-inline'; img-src data:">
+<link rel="icon" href="data:,">
+<title data-en="First-generation RG measurements · Chuzhao3D v0.7.0">一代 RG 真机实测 · Chuzhao3D v0.7.0</title>
+<style>
+:root{font:16px/1.7 "Avenir Next","PingFang SC","Microsoft YaHei",sans-serif;color:#163556;background:#faf8f1;--line:#d5d8ce;--teal:#006c68;--orange:#c74322}
+*{box-sizing:border-box}
+body{max-width:1110px;margin:auto;padding:0 clamp(15px,4vw,44px) 52px}
+header,footer,nav,.row,#switches,#legend{display:flex;align-items:center;flex-wrap:wrap;gap:10px 18px}
+header,footer,.row{justify-content:space-between}
+header{border-bottom:1px solid var(--line);padding:17px 0}
+a{color:var(--teal);font-weight:600;text-underline-offset:4px}
+header a{text-decoration:none}
+.brand{font-size:25px;color:#163556;font-weight:800;letter-spacing:-1.2px}
+.brand span{color:var(--orange)}
+small{font:600 13px/1.5 ui-monospace,monospace;letter-spacing:.04em;color:var(--teal)}
+main{padding:33px 0}
+h1,h2{margin:4px 0 10px;line-height:1.32;letter-spacing:-.03em}
+h1{font-size:clamp(29px,4.8vw,46px)}
+h2{font-size:clamp(20px,3vw,27px)}
+p{margin:6px 0;color:#446079}
+nav{margin:24px 0;border-bottom:1px solid var(--line);gap:clamp(12px,3.5vw,37px)}
+button{appearance:none;cursor:pointer;color:inherit;padding:7px 13px;font-family:inherit;font-size:14px;line-height:1.6;font-weight:600;border:1px solid #b8c8c6;background:transparent;border-radius:9px}
+button:hover{background:#e9efea}
+button[aria-pressed=true]{color:white;background:var(--teal);border-color:var(--teal)}
+nav button,nav button[aria-pressed=true]{line-height:1.6;letter-spacing:0;padding:7px 0 10px;background:none;font-size:16px;border-radius:0;border-width:0 0 3px}
+nav button{border-color:transparent;color:#52667a}
+nav button[aria-pressed=true]{color:var(--teal)}
+:focus-visible{outline:3px solid #e47137;outline-offset:3px}
+.row{margin-bottom:12px}
+#switches{gap:6px}
+figure{margin:0;border-radius:19px;padding:17px 23px 15px;color:#f7fbfe;background:#102d44}
+#legend{font-size:14px;color:#e3eef3;gap:4px 18px}
+#legend span::before{content:"";display:inline-block;width:10px;height:10px;margin-right:7px;background:var(--key);border-radius:3px}
+#plot{width:100%;display:block;height:265px;cursor:crosshair;touch-action:pan-y;margin:6px 0}
+#plot:focus-visible{outline:2px solid #91cdd7;outline-offset:1px;border-radius:5px}
+#plot text{font:12px ui-monospace,monospace;fill:#c7ddeb}
+#readout{display:block;min-height:30px;font-size:14px;border-top:1px solid #365369;padding-top:10px;font-variant-numeric:tabular-nums}
+table{border-collapse:collapse;width:100%;margin:17px 0 12px;text-align:right;font-variant-numeric:tabular-nums}
+td,th{border-bottom:1px solid var(--line);padding:10px 5px}
+th{font-weight:600}
+thead{color:#436178;font-size:14px}
+th:first-child{text-align:left}
+td{font:600 16px/1.5 ui-monospace,monospace}
+#method,footer,details{font-size:14px}
+details{margin:22px 0 0}
+summary{cursor:pointer;font-weight:600;color:var(--teal)}
+footer{border-top:1px solid var(--line);padding-top:18px;color:#587284}
+@media(max-width:600px){
+  body{font-size:15px}main{padding:20px 0}header{font-size:14px;padding:12px 0}
+  h2{margin-bottom:0}nav{gap:12px;margin:16px 0}nav button{font-size:14px}
+  .brand{font-size:22px}figure{padding:14px 11px;border-radius:13px}#legend{font-size:12px;gap:3px 10px}
+  #plot{height:212px}#plot text{font-size:10px}#readout{font-size:12px;min-height:53px}
+  th,td{padding:8px 1px;font-size:13px}thead th{font-size:12px}
+  #method{font-size:13px}.row{gap:12px}
+}
+@media(max-width:355px){nav{gap:9px}nav button{font-size:13px}td,th{font-size:12px}}
+header .brand{margin-right:auto}
+#language{font-size:13px;min-width:66px;padding:5px 10px;border-radius:20px}
+@media(max-width:480px){
+  header{gap:8px}
+  header .brand{font-size:18px}
+  header a{font-size:12px}
+  #language{font-size:12px;min-width:48px;padding:5px}
+  html[lang=en] nav{gap:14px}
+  html[lang=en] nav button{font-size:13px}
+}
+@media(max-width:360px){header a:not(.brand){display:none}}
+</style>
+</head>
+<body>
+<header><a class="brand" data-site href="./index.html">Chuzhao<span>3D</span></a><a href="https://github.com/1977744311/aiui-chuzhao3d/blob/v0.7.0/docs/v0.7.md" data-en="Full report (ZH) ↗">完整报告 ↗</a><button type="button" id="language" lang="en" title="Switch to English">English</button></header>
+<main>
+<small>AIUI · V0.7.0 &nbsp; / &nbsp; 2026.12.21</small>
+<h1 data-en="Frame rate and memory on first-generation RG">一代 RG 上的帧率和内存</h1>
+<p data-en="One pair of glasses, a 480 × 352 canvas, green highlights, Wasm and Canvas Boost double buffering. FPS comes from Android display intervals.">同一副眼镜，480 × 352 画布，单绿高光，Wasm 和 Canvas Boost 双缓冲。帧率按 Android 实际合成的帧间隔计算。</p>
+<nav aria-label="测试项目" data-en-aria-label="Tests">
+<button aria-pressed="true" data-en="Plane">飞机短测</button><button aria-pressed="false" data-en="9 min">连续 9 分钟</button><button aria-pressed="false" data-en="Auto shading">自动画质</button><button aria-pressed="false" data-en="Memory">内存</button>
+</nav>
+<section aria-labelledby="title">
+<div class="row"><h2 id="title"></h2><div id="switches"></div></div>
+<figure>
+<div id="legend"></div>
+<svg id="plot" tabindex="0" role="slider" aria-label="逐段读数，按左右键切换" aria-valuemin="1" data-en-aria-label="Chart readings. Use the left and right arrow keys to step through the data."></svg>
+<figcaption id="readout"></figcaption>
+</figure>
+<table aria-labelledby="title"><thead></thead><tbody></tbody></table>
+<p id="method"></p>
+</section>
+<details>
+<summary data-en="How to read these charts">这些数字怎么读？</summary>
+<p data-en="Tap the chart or focus it and use the arrow keys. Short tests use the middle six seconds of each eight-second segment. The nine-minute test uses the middle 54 seconds of each minute. Average FPS is the interval count divided by total duration. P95 is the 95th percentile frame interval. Lower is better.">点按图表，或者聚焦后用左右方向键逐项查看。短测每段 8 秒取中间 6 秒。9 分钟测试按每分钟中间 54 秒统计。均值用总间隔数除以总时长。P95 是第 95 百分位帧间隔，越低越好。</p>
+<p data-en="Auto shading only simplifies small, solid opaque parts. Target FPS sets a drawing budget. Decals, camera and visibility mode stay the same. Cached highlights may differ slightly from vector rendering. The host process also allocates native memory outside the engine.">自动画质只简化小型不透明普通部件。目标帧率用于估计绘制预算。贴花、相机和选定的遮挡方式保留。材质缓存的亮边与矢量结果可能略有差别。宿主进程的原生堆还包含引擎以外的分配。</p>
+</details>
+<noscript>Please enable JavaScript to view the charts. 请启用 JavaScript 查看图表，或打开上方的完整报告。</noscript>
+</main>
+<footer><span>Rokid RG-glasses · Ink 0.21.1 RC</span><a href="https://github.com/1977744311/aiui-chuzhao3d/tree/v0.7.0/docs/data/v07" data-en="Raw timings and test records ↗">原始间隔与测试记录 ↗</a><a href="https://github.com/1977744311/aiui-chuzhao3d/releases/download/v0.7.0/chuzhao3d-rg-v0.7.0.zip" data-en="Data pack (ZH) ↓">离线数据包 ↓</a></footer>
+<script src="./data/v07/report.js"></script>
+<script type="module" src="./performance.js"></script>
+</body>
+</html>

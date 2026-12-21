@@ -1,193 +1,68 @@
-# Chuzhao3D · 画面验证与真机测量
+# Measurements · 真机与画面验证
 
-2026-12-20（北京时间） · [返回首页](../README.md) · [场景与材料](../examples/aiui/models/flight.js) · [遮挡测试](../scripts/occlusion.mjs) · [真机性能复测方法](../benchmarks)
+[Charts · 交互图表](https://1977744311.github.io/aiui-chuzhao3d/performance.html) · [Raw data · 原始数据](data/v07) · [Reproduce · 复测](../benchmarks) · [Historical reports · 历史报告](../CHANGELOG.md)
 
-**[v0.7.0 一代 RG 实测与自动画质](v0.7.md)** · [v0.6.0 两代 RG 持续运行与内存](v0.6.md) · [v0.3.0 三档实测](v0.3.md)。本页保留 v0.2.0 及以前的原始对照数据。
+## Displayed FPS · 系统合成帧率
 
-画面验证检查几何可见性、两种计算路径的输出，以及不同交帧方式的画面一致性。下表中的视角数量是离线测试输入。眼镜显示速率见[一代 RG](#一代-rg-实测--逐像素与轮廓采样)、[二代 RG](#二代-rg-实测--逐像素与轮廓采样)和[初版对照](#二代-rg-实测--初版遮挡开销)。
+First-generation RG, 480 × 352, green, Wasm, Canvas Boost double buffering. FPS equals the number of Android display intervals divided by their total duration. Compare settings **within a row**.
 
-## 四个模型的环绕验证
+一代 RG，480 × 352、单绿、Wasm 和 Canvas Boost 双缓冲。用 Android 系统合成间隔数除以总时长。请在**同一行**内比较，应用提交率另计。
 
-在[在线展台](https://1977744311.github.io/aiui-chuzhao3d/?model=plane&visibility=contour)里选择「轮廓采样」，可以与默认的「逐像素」和原来的「中心排序」切换对照。轮廓采样保留椭球的透视投影，用 5 × 3 像素间隔记录前景表面。发现相邻位置的遮挡判定不同时，沿连接两点的线段二分三次，再沿遮挡区画闭合路径。小于采样间距的细节可能被漏掉。
+### Same app · 同一应用
 
-下图三列从左到右为**中心排序、轮廓采样、逐像素**。每行采用同一份模型和相机参数。观察第一行机翼上的圆标、第二行小狐的耳朵和尾巴、第三行车轮与底盘的连接处，以及第四行的星环和太阳能板。[生成对照图](../scripts/compare.mjs)
+Three rounds per workload, rotating the starting configuration. Each round includes three windows per configuration. Fixed shading uses full highlights. Auto may simplify small highlights while keeping the selected visibility mode.
 
-![四个模型的三种遮挡模式，左列中心排序，中列轮廓采样，右列逐像素](gallery.png)
+每个场景测三轮，交替更换先出场的设置，每轮每种设置取三段。固定画质保留完整高光，自动画质可简化小部件高光，遮挡方式不变。
 
-四个模型各用 −26°、14°、52° 三个俯仰角，每度取一帧，每个模型 1,080 个视角，合计 4,320 个。固定动画时间为 0 秒、缩放参数为 1.12，使用各自的相机目标、距离与缩放换算。参考算法与下方的飞机专项检查相同。这次 12 像素间隔的采样网格随方位角移动，横向起点为 `(5 × 方位角) % 12`，纵向起点为 `(7 × 方位角 + 8) % 12`，以免总是命中同一批轮廓采样位置。
-
-| 模型 | 内部点 | 中心排序不符 | 轮廓采样不符 | 逐像素不符 | 边缘点 | 轮廓采样边缘出现其他部件色 |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| 云端邮差 | 169,457 | 25,603 | 44 | 0 | 41,675 | 103 |
-| 松林小狐 | 163,158 | 35,053 | 24 | 0 | 30,193 | 41 |
-| 月面巡游车 | 225,975 | 52,476 | 36 | 0 | 53,125 | 67 |
-| 星环观测站 | 181,267 | 3,667 | 46 | 0 | 43,010 | 52 |
-| 合计 | 739,857 | 116,799 | 150 | 0 | 168,003 | 263 |
-
-「不符」指内部点的 RGB 与最近部件的编号色不同。边缘点可能混色，另列其中能确认画到了其他部件的数量。逐像素模式在这批边缘点中出现其他部件色的次数为 0。没有统计模型之外的背景点。[Wasm 分组数据](data/gallery-wasm.json)和 [JS 分组数据](data/gallery-js.json)一致，合计只计一次。零差异只适用于所测采样点。
-
-```sh
-node scripts/occlusion.mjs wasm 1 --gallery
-node scripts/occlusion.mjs js 1 --gallery
-node scripts/gallery-pixels.mjs
-```
-
-复测曾发现一个与遮挡顺序无关的像素差异。星环观测站在方位角 105°、俯仰角 52° 下，小卫星投影的两根半轴几乎等长。两种计算路径给这条近圆轮廓选了不同的旋转角，改变了抗锯齿覆盖率。现已[统一正圆的绘制角度](../src/paint.js)并加上[回归测试](../tests/gallery.test.mjs)。上表为修复后完整重测的结果。
-
-另做带颜色、材质与贴花的动画检查。每个模型取 36 个不同方位角，同时改变动画时间、俯仰和拆解程度，交替使用全彩、单绿和两档材质。逐像素与轮廓采样各对比 144 对 480 × 352 的 Wasm 和 JS 画面。每对的 RGBA 字节一致。[检查脚本](../scripts/gallery-pixels.mjs)
-
-## 云端邮差专项检查
-
-![三组同机位对照，上排中心排序，下排逐像素遮挡](occlusion.png)
-
-相机从左到右分别取方位角 180°、68°、26°，俯仰角 14°、−26°、14°。直接打开[背面](https://1977744311.github.io/aiui-chuzhao3d/?model=plane&yaw=180&pitch=14&paused=1)、[机翼下方](https://1977744311.github.io/aiui-chuzhao3d/?model=plane&yaw=68&pitch=-26&paused=1)或[机头](https://1977744311.github.io/aiui-chuzhao3d/?model=plane&yaw=26&pitch=14&paused=1)，切换遮挡模式观察变化。上排在机身背面画出了机轮侧盖，机翼与机身的交点也不正确。下排在相同模型上按像素测试遮挡。[生成这张图的脚本](../scripts/compare.mjs)
-
-### 方法
-
-1. 固定模型姿态为 0 秒，画布 480 × 352，镜头距离 630，缩放 1.12。每个俯仰角下从 0° 转到 359°，步长 1°。用独立颜色标记每个部件，关闭高光、描边和贴花，保留几何和变换。
-2. 在真实 2D 画布上分别渲染两种可见性模式。以 12 像素间隔取样，从相机向每个采样像素中心发出射线。在各部件的单位球坐标系里解二次方程，取最近的正向交点作为参考。参考计算复用模型变换和相机坐标系，不读引擎的遮挡掩码、投影轮廓或深度数组。
-3. 只统计射线命中模型的位置。如果中心和四个对角邻点都命中同一个最近部件，归入内部。其余归入边缘。内部对照实际渲染的 RGB 是否与预计部件颜色完全相等。
-4. 边缘的抗锯齿可能混合多个颜色。若混色恰好等于第三个部件的编号色，就只把这个候选部件改成亮粉色后重画。该点颜色不变则标记为混色巧合。
-
-### 结果
-
-| 俯仰角 | 视角数 | 内部采样 | 中心排序不符 | 逐像素不符 | 边缘采样 | 边缘颜色相同 | 边缘混色 |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| −26° | 360 | 55,351 | 7,816 | 0 | 11,385 | 7,878 | 3,507 |
-| 14° | 360 | 46,662 | 7,431 | 0 | 14,051 | 10,420 | 3,631 |
-| 52° | 360 | 67,674 | 9,979 | 0 | 16,367 | 12,038 | 4,329 |
-| 合计 | 1,080 | 169,687 | 25,226 | 0 | 41,803 | 30,336 | 11,467 |
-
-[Wasm 结果](data/occlusion-wasm.json)与 [JS 结果](data/occlusion-js.json)逐行相同，合计只列一次。边缘混色中包括上述两次颜色巧合。测试覆盖这一架飞机的固定姿势，不能推出所有模型、姿势和像素都正确。相交半透明表面、镜头进入物体和贴花的局部投影需要应用单独检查。
-
-## 相同姿势在不同运行路径上是否一致
-
-![InkLab 固定姿势，从左到右、从上到下排列](inklab.png)
-
-[八个姿势](../tests/poses.js)涵盖全彩、单绿、组装、拆解、高光和平涂。每组保持同一时刻、方位角和俯仰角，使用默认的逐像素遮挡。用 Canvas Boost v0.1.0 分别执行 Wasm 直绘、JS 直绘、JS 双缓冲、Wasm 双缓冲。每次创建新循环，在第 3 帧提交后暂停，从应用外部取图。页面校验实际后端、材质、交帧模式和部件数。完整 PNG 按 SHA-256 比对。
-
-| 运行时 | 页面交互 | 固定姿势流程 | 四路截图相同 | 不同姿势摘要数 | 外部请求 |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| [Ink Web 0.21.1](data/ink-0.21.1.json) | 20 步通过 | 127 步通过 | 8/8 组 | 8 | 0 |
-| [Ink Web 0.22.0](data/ink-0.22.0.json) | 20 步通过 | 127 步通过 | 8/8 组 | 8 | 0 |
-
-另用轮廓采样重复相同步骤，[0.21.1](data/contour-ink-0.21.1.json) 和 [0.22.0](data/contour-ink-0.22.0.json) 中各有 8/8 组四路截图一致。生成复测工程时在 `npm run demo -- flight dist/flight` 和 `npm run demo -- poses dist/poses` 两条命令末尾分别追加参数 `contour`。使用新目录。这项对比只检查同一遮挡模式内的四条路径。
-
-每种模式在两个 InkLab 运行时各取 32 张图。交互场景另查首次打开、拆解、向前旋转、重新组装和恢复角度。PNG 一致只说明对应输出相同，遮挡是否正确由上面的射线测试单独检查。这里未测量镜片光学效果或系统合成帧率。
-
-本地 Node.js 22 和 `@napi-rs/canvas` 1.1.1 另按相同 8 个姿势测试。每组比较两条计算路径的 480 × 352 个 RGBA 像素，逐组差异均为 0。按姿势顺序拼接的 RGBA 摘要为 `f0f10b3cbb071fdfccf3805e55bcb7f1755c2e201ebf20a16e62f5513cd54459`。不同平台或光栅化库版本的抗锯齿结果可能不同，复测时应比较同一环境里的两条路径。
-
-## 复测
-
-Node.js 22 及以上。在仓库根目录执行以下命令。
-
-```sh
-npm test
-npm run check
-npm ci
-npm run build
-npm run typecheck
-npm run pixels
-node scripts/occlusion.mjs wasm
-node scripts/occlusion.mjs js
-```
-
-`npm run build` 使用锁定的 AssemblyScript 和 esbuild 构建可分发文件。原始投影与帧队列模块和独立版新增的遮挡模块分别由 [surface.ts](../wasm/surface.ts) 和 [depth.ts](../wasm/depth.ts) 构建。两条遮挡路径共用 [scan.ts](../wasm/scan.ts) 的算法。原始模块 8,013 字节，和提取时《出招吧！》使用的内核逐字节相同。其 SHA-256 为 `f962d3b883d35d5898ffe383f9101452f2af749048df4eeada39f2a609ac8e2d`。v0.1.0 的遮挡模块为 1,265 字节，加上轮廓采样后为 4,759 字节。
-
-如有 InkLab，可使用本机已安装的运行时复测。示例使用 `latest`，复现表格时分别将其替换为 `npm-ink-0.21.1` 和 `npm-ink-0.22.0`。生成目录必须是新目录。
-
-```sh
-npm run demo -- flight dist/flight
-npm run demo -- poses dist/poses
-inklab-e2e "$PWD/dist/flight" --scenario flight --runtime latest --no-video --report-dir "$PWD/dist/flight-report"
-inklab-e2e "$PWD/dist/poses" --scenario poses --runtime latest --no-video --report-dir "$PWD/dist/poses-report"
-node scripts/report.mjs dist/flight-report dist/poses-report
-```
-
-[交互步骤](../tests/inklab/flight.mjs) · [固定姿势页面](../tests/inklab/poses.ink) · [截图步骤](../tests/inklab/poses.mjs) · [汇总脚本](../scripts/report.mjs)
-
-如需重新生成首页动画，安装 FFmpeg 后执行 `npm run preview`。循环动画由引擎逐帧渲染，播放速度由 GIF 编码设置。
-
-## 二代 RG 实测 · 初版遮挡开销
-
-2026-12-20，北京时间。使用公开版本 [cc1240c](https://github.com/1977744311/aiui-chuzhao3d/tree/cc1240c9f4f538fbb289901acd6089b79ec41acd) 生成独立测试页，在一副 RG-glasses2 上测量。系统 1.31.012，Ink 0.21.1-rc.20261207115832。安装前后核对了调试包摘要，测试结束移除本次调试包。
-
-| 模式 | 4 段系统合成 FPS，按出现顺序 | 合并应用提交 / 秒 | 合并系统合成 FPS | 系统合成 P95 间隔 |
+| Scene · 场景 | Visibility | v0.6 fixed | v0.7 fixed | v0.7 auto |
 | --- | --- | ---: | ---: | ---: |
-| 中心排序 | 29.57、29.82、29.82、29.91 | 29.93 | 29.78 | 33.54 ms |
-| 初版逐像素 | 3.74、3.75、3.74、3.71 | 3.73 | 3.73 | 285.06 ms |
+| [Cloud Post · 飞机](data/v07/rg1-plane.json) | depth | 23.07 | 22.35 | 22.67 |
+| [Cloud Post · 飞机](data/v07/rg1-contour.json) | contour | 38.92 | 38.89 | 39.03 |
+| [Cloud Post · 飞机](data/v07/rg1-painter.json) | painter | 59.35 | 59.35 | 59.56 |
+| [Ring Station · 星环](data/v07/rg1-planet.json) | depth | 16.96 | 19.57 | 20.43 |
+| [Four models · 四模型轮换](data/v07/rg1-cycle.json) | contour | 30.51 | 32.80 | 31.57 |
 
-在这次单绿高光、Wasm、Canvas Boost 双缓冲的 57 部件飞行场景中，逐像素模式合成 FPS 低 87.47%。可见性和投影精度也有区别。不能把这个差值理解成单独一条指令的耗时，或据此推算《出招吧！》对局帧率。初版逐像素模式适合观察遮挡正确性，在这副眼镜上的连续动画明显不流畅。
+Ring Station reuses five fixed latitude bands. Cloud Post has none. These measurements include all SDK changes and run-to-run variation. [Same-pose draw timings](data/v07/rg1-draw.json)
 
-[原始间隔](data/rg2-baseline.json)含 712 个中心排序和 85 个逐像素的系统合成间隔。运行 `python3 -B benchmarks/summary.py docs/data/rg2-baseline.json` 可重新计算表格。详细采集窗口和时间轴选择见[实验方法](../benchmarks/README.md)。第一次尝试在开始测量前未从最近的系统日志中读到就绪标记，重新打开并验证就绪标记后得到这组完整结果。
+星环有五条固定纬线可复用，飞机没有。差值包含整版改动和运行时波动。[同姿态计时与分析](https://github.com/1977744311/aiui-chuzhao3d/blob/v0.7.0/docs/v0.7.md#同一姿态绘制要多久)
 
-## 二代 RG 实测 · 逐像素与轮廓采样
+### Separate launches and sustained use · 独立启动与长测
 
-2026-12-20，北京时间。同一副 RG-glasses2，系统 1.31.012，Ink 0.21.1-rc.20261207115832。使用 [v0.2.0](https://github.com/1977744311/aiui-chuzhao3d/tree/v0.2.0) 的 SDK 和 57 部件的云端邮差，在一轮八段测试中交替切换遮挡方式。两种模式都用透视椭圆、单绿高光、Wasm 和 Canvas Boost v0.1.0 双缓冲。
+Cloud Post, fixed shading, `depth / contour / painter`. The rested comparison reuses one v0.7 run from the eight launches.
 
-| 模式 | 四段系统合成 FPS，按出现顺序 | 合并应用提交 / 秒 | 合并系统合成 FPS | 系统合成 P95 间隔 |
-| --- | --- | ---: | ---: | ---: |
-| 逐像素 | 6.15、5.83、5.75、5.79 | 5.88 | 5.88 | 184.42 ms |
-| 轮廓采样 | 17.04、16.99、17.12、17.12 | 17.05 | 17.07 | 67.07 ms |
+飞机使用固定高光，顺序为逐像素、轮廓采样、中心排序。空闲后对照复用了八轮中的一次 v0.7 记录。
 
-本轮轮廓采样的系统合成速率为逐像素的 **2.90 倍**，提高 190.27%。以未取整的合并速率计算。飞机的离线几何检查中，轮廓采样仍有 44 个内部点不符。两种模式精度有差别，均未达到平均 30 FPS。上一次的 3.73 FPS 来自独立的初版测试，不能与本轮跨次计算提速。两次的设备负载、温度和调频状态没有作配对控制。
+| Test · 条件 | v0.6 | v0.7 |
+| --- | ---: | ---: |
+| Eight launches · 正反顺序共八轮 | 27.45 / 38.89 / 59.31 | 23.11 / 31.23 / 49.52 |
+| ≥3 min idle first · 分别空闲至少三分钟 | 21.86 / 30.15 / 48.07 | 25.06 / 34.51 / 53.33 |
+| [Final 6 of 9 min · 九分钟取后六分钟](data/v07/rg1-long.json) | 19.86 / 25.99 / 42.63 | 19.72 / 25.66 / 42.40 |
 
-[原始间隔](data/rg2-contour.json)包含 138 个逐像素与 404 个轮廓采样的合成间隔。另有 138 和 405 个应用提交间隔。使用[四页测试包](../benchmarks/README.md#复现-v020-的四页真机测试包)复现。采集先完成八段动画，之后才进入下列诊断和静态画面页。
+The long runs were separate. In v0.7, we saw no fall in average CPU frequency leading up to the FPS drop. The cause remains open. [Timeline](https://1977744311.github.io/aiui-chuzhao3d/performance.html?lang=en#transition)
 
-```sh
-python3 -B benchmarks/summary.py docs/data/rg2-contour.json
-node benchmarks/profile.mjs docs/data/rg2-diagnostic.json
-```
+两次长测独立进行。v0.7 首分钟掉帧前未观察到 CPU 平均频率先下降，原因尚未确定。[逐秒曲线](https://1977744311.github.io/aiui-chuzhao3d/performance.html?lang=zh-CN#transition)
 
-### 时间花在哪里
+<a id="memory"></a>
 
-[单独计时的 60 帧](data/rg2-diagnostic.json)使用直接绘制，每组去掉首帧后取 9 帧均值。下列耗时均为毫秒。绘制总时间不含提交，后三项仅列其中的部分工作。
+### Memory · 内存
 
-| 计算路径与模式 | 模型更新与绘制 | 深度扫描与轮廓追踪 | 建立遮挡裁剪 | 着色与贴花 |
-| --- | ---: | ---: | ---: | ---: |
-| Wasm 逐像素 | 146.57 | 118.00 | 3.70 | 9.56 |
-| Wasm 轮廓采样 | 68.98 | 40.41 | 4.61 | 9.45 |
-| JS 逐像素 | 193.35 | 160.87 | 3.06 | 6.80 |
-| JS 轮廓采样 | 83.77 | 49.62 | 4.18 | 8.12 |
+Reuse scenes. Both tests submitted 648 frames and ended with four seconds idle. The host’s native heap PSS includes other allocations. Different workloads alone cannot establish a leak.
 
-这个场景里主要节省的是深度扫描时间。轮廓采样也增加了路径构建工作。计时页插入了额外的时钟读数，使用不同的提交方式，数据只用于定位开销。
+建议复用场景。两组各提交 648 帧，最后静置四秒。宿主原生堆 PSS 包含引擎以外的分配。两组负载不同，单凭这些读数无法判定泄漏。[数据](data/v07/rg1-memory.json) · [曲线](https://1977744311.github.io/aiui-chuzhao3d/performance.html#memory)
 
-### 整屏画面与操作
+| v0.7 · MiB | Start to idle · 全程增量 | After segment 3 · 预热后增量 |
+| --- | ---: | ---: |
+| Four models, three reused scenes · 三个场景轮换四个模型 | +9.77 | +0.22 |
+| Same plane, 18 rebuilds · 同一架飞机重建场景 18 次 | +38.16 | +22.08 |
 
-[截图摘要与设备版本](data/rg2-poses.json)记录了轮廓采样模式下的 8 个姿势。每个姿势测 Wasm 直绘、JS 直绘、JS 双缓冲、Wasm 双缓冲。32 张整屏 PNG 中，每组四张的 SHA-256 相同，逐像素差异为 0，8 个姿势彼此不同。每组留存一张[原始 PNG](data/rg2)。应用画布为 480 × 352，整屏为 480 × 380，底部的 DEV 0.0.1 是 InkLab 调试包的默认版本号。系统截图的颜色不代表镜片显示效果。
+## Visibility
 
-| 初始状态 | 拆解后 | 转至 −8° |
-| --- | --- | --- |
-| ![初始视角](data/rg2/flight-0.png) | ![拆解模型](data/rg2/flight-1.png) | ![转至正面](data/rg2/flight-2.png) |
+<a id="四个模型的环绕验证"></a>
 
-通过 ADB 输入 Enter 和上下方向键，逐步核对五个状态标记和截图，包括[组装](data/rg2/flight-3.png)与[恢复角度](data/rg2/flight-4.png)。单次返回后 1.25 秒没有看到桌面焦点，该轮没有验证重新打开。随后通过 InkLab 确认已关闭测试页，移除本次调试包，其他调试包摘要不变。
+![Top row uses center sorting, bottom row uses per-pixel visibility. 上排中心排序，下排逐像素遮挡。](occlusion.png)
 
-补测使用同一版 SDK 和单页 `flight` 示例的轮廓采样模式。先重复五个状态，再从 −43° 的拆解状态按一次返回。日志确认全屏页面退回，助手窗口仍在。关闭助手时记录到 1 个实例销毁，重开时收到组装、−43° 的初始状态标记，并留存[重开后的整屏截图](data/rg2/reopen.png)。[记录中的 `navigation`](data/rg2-poses.json) 来自这次补测，没有与第一轮帧率数据混算。补测结束后再次确认调试包已移除、其余包摘要不变。
+Across 4,320 views of four models, independent ray intersections identified the closest opaque part at 739,857 interior samples. Mismatches were **0** for `depth`, **150** for `contour` and **116,799** for `painter`. The test counts 168,003 edge samples separately. Intersecting translucent parts still use center sorting.
 
-## 一代 RG 实测 · 逐像素与轮廓采样
+四个模型共 4,320 个视角，用独立射线求交核对 739,857 个内部采样点的最近不透明部件。逐像素、轮廓采样、中心排序分别有 **0、150、116,799** 个不符，168,003 个边缘点单列。半透明相交仍按中心排序。
 
-2026-12-20，北京时间。一副 RG-glasses，系统 1.31.009，Ink 0.21.1-rc.20261207115832。使用与上面二代 RG 同一份 v0.2.0 四页工程，SDK、相机、模型、材质、交帧方式和采集顺序相同。两副眼镜分别运行，不能把两轮当成严格控制环境的设备排名。
-
-| 模式 | 四段系统合成 FPS，按出现顺序 | 合并应用提交 / 秒 | 合并系统合成 FPS | 系统合成 P95 间隔 |
-| --- | --- | ---: | ---: | ---: |
-| 逐像素 | 5.88、5.12、5.83、5.90 | 5.68 | 5.68 | 267.31 ms |
-| 轮廓采样 | 15.88、9.18、16.74、16.86 | 14.67 | 14.68 | 116.95 ms |
-
-本轮轮廓采样的系统合成速率为逐像素的 **2.58 倍**，提高 158.34%。第 3 段的 9.18 FPS 已包含在内。该段 54 个合成间隔都在约 83.5 至 133.7 ms 之间，整段持续偏慢。没有同步采集温度或 CPU 频率，无法判定原因。[原始间隔](data/rg1-contour.json)包括 133 个逐像素和 348 个轮廓采样的合成间隔。
-
-[诊断页](data/rg1-diagnostic.json)中，Wasm 逐像素和轮廓采样的绘制均值分别为 137.35 和 62.54 ms，其中深度扫描与轮廓追踪分别为 110.65 和 36.00 ms。JS 两种模式的绘制均值为 189.97 和 70.62 ms。与二代采用相同分组和计时方法。
-
-[一代整屏截图数据](data/rg1-poses.json)中，8 个姿势各自的 4 路输出完全相同。每组留存一张[原始 PNG](data/rg1)。首次打开与四次按键后的状态均与页面标记及截图相符。再把模型拆开后按一次返回键，日志确认退回，助手窗口仍在。关闭助手后日志记录 1 个实例销毁，重开页面时从拆解状态回到[组装、−43° 的初始状态](data/rg1/reopen.png)。已移除本次调试包，原有调试包摘要不变。
-
-```sh
-python3 -B benchmarks/summary.py docs/data/rg1-contour.json
-node benchmarks/profile.mjs docs/data/rg1-diagnostic.json
-```
-
-## 两代设备的画面差异
-
-一代的整屏截图为 480 × 640，二代为 480 × 380。按页面所在位置固定取一代左上角 (0, 180)、二代左上角 (0, 0) 的 480 × 352 区域。八个姿势使用同一偏移，不缩放、不做色彩校正。逐像素比较 RGBA，任意通道变化都计入。
-
-在 1,351,680 个像素中，1,311 个像素有差异，约 0.097%。其中 1,310 个像素最大通道差值为 1，仅 1 个像素为 2，通道范围为 0 到 255。这项比较只覆盖已存档的固定画面。两台设备的输出并非完全相同，系统截图也无法验证镜片观感。
-
-[分姿势结果](data/device-pixels.json) · [对比脚本](../benchmarks/device-pixels.mjs)。安装开发依赖后，在仓库根目录执行 `node benchmarks/device-pixels.mjs` 可复算。
+[JS](data/gallery-js.json) · [Wasm](data/gallery-wasm.json) · [RG poses · 真机姿态](data/v07/rg1-poses.json) · [Assembled · 组装](data/v07/flight-0.png) · [Exploded · 拆解](data/v07/flight-1.png) · [Method · 完整方法](https://github.com/1977744311/aiui-chuzhao3d/blob/v0.7.0/docs/validation.md#四个模型的环绕验证)

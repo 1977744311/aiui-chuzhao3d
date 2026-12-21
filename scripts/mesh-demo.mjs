@@ -1,12 +1,14 @@
 // Create a fresh, local AIUI project. Never evaluates a downloaded JS module.
+import {demoArguments,localizeDemo} from './demo-language.mjs'
 import {readFileSync,copyFileSync,writeFileSync,mkdirSync} from 'node:fs'
 import {resolve,dirname,join} from 'node:path'
 import {createMeshPlayer} from '../chuzhao-mesh.js'
 import {moduleSource} from '../tools/glb/mesh/module.mjs'
 const root=resolve(import.meta.dirname,'..')
-const [file,dir,profile,...extra]=process.argv.slice(2)
+const {args,language}=demoArguments()
+const [file,dir,profile,...extra]=args
 if(!file||!dir||(profile!==undefined&&profile!=='--half')||extra.length)
-  throw new Error('node scripts/mesh-demo.mjs <mesh.json> <new-directory> [--half]')
+  throw new Error('node scripts/mesh-demo.mjs <mesh.json> <new-directory> [--half] [--lang=en]')
 const half=profile==='--half'
 const mesh=JSON.parse(readFileSync(file,'utf8'))
 const player=createMeshPlayer(mesh,half?{width:240,height:176}:{})
@@ -41,4 +43,5 @@ if(half){
 put('pages/index/index.ink',page)
 put('e2e/scenarios/mesh.mjs',readFileSync(join(root,'tests/inklab/mesh.mjs'),'utf8')
   .replace('__CLIPS__',String(clips)).replace('__COUNT__',String(stats.triangles)))
+localizeDemo(target,'mesh',language)
 console.log(JSON.stringify({clips,triangles:stats.triangles,workspaceBytes:stats.workspaceBytes}))

@@ -1,6 +1,6 @@
 // Build the online sampler from measured outputs or pack it as one offline
 // HTML file. Only assets from the pinned manifest can enter the sampler.
-import {readFileSync,writeFileSync,mkdirSync} from 'node:fs'
+import {readFileSync,writeFileSync,mkdirSync,copyFileSync} from 'node:fs'
 import {resolve,join} from 'node:path'
 import {createHash} from 'node:crypto'
 import {gunzipSync} from 'node:zlib'
@@ -10,15 +10,20 @@ import {createToonPlayer} from '../../../chuzhao3d.js'
 import {fitCamera} from '../framing.mjs'
 import {createCanvas} from '../platform.mjs'
 const [directory,outDir,single]=process.argv.slice(2)
-assert.ok(directory&&outDir&&(!single||single==='--offline'),'gallery.mjs <run-dir> <destination> [--offline]')
+assert.ok(directory&&outDir&&(!single||single==='--offline'),'gallery.mjs <run-dir|--published> <destination> [--offline]')
+// A translation or layout change can use the measured, checked-in pairs
+// without downloading inputs, modifying evidence or re-running Blender.
+const published=directory==='--published'
+const docs=resolve(import.meta.dirname,'../../../docs')
 const offline=single==='--offline'
 const here=import.meta.dirname
 const read=path=>readFileSync(path,'utf8')
 const parse=file=>JSON.parse(read(file))
 const fixtures=parse(join(here,'fixtures.json'))
-const metrics=parse(join(directory,'results.json'))
+const metrics=parse(published?join(docs,'data/grains.json'):join(directory,'results.json'))
 const assetDir=join(outDir,'data/grains')
-if(!offline)mkdirSync(assetDir,{recursive:true})
+const writeData=!offline&&(!published||resolve(outDir)!==docs)
+if(writeData)mkdirSync(assetDir,{recursive:true})
 else mkdirSync(outDir,{recursive:true})
 const hash=b=>createHash('sha256').update(b).digest('hex')
 const rows=[],packages=[]
@@ -28,7 +33,7 @@ for(const info of fixtures){
   const {id,title,category,author,license,source,phase}=info
   const r=metrics.find(row=>row.id===id)
   assert.equal(r.sha256,info.sha256)
-  const pair=readFileSync(join(directory,id,'pair.bin'))
+  const pair=readFileSync(published?join(docs,'data/grains',id+'-'+r.pair.sha256.slice(0,12)+'.bin'):join(directory,id,'pair.bin'))
   const {mesh,toon}=JSON.parse(gunzipSync(pair))
   assert.equal(mesh.name,id);assert.equal(toon.name,id)
   assert.equal(toon.slots.length,r.parts)
@@ -40,9 +45,10 @@ for(const info of fixtures){
   player.dispose()
   const image='data:image/webp;base64,'+preview.toBuffer('image/webp',86).toString('base64')
   if(offline)packages.push('<script id="pair-'+id+'" type="application/octet-stream">'+pair.toString('base64')+'</script>')
-  else writeFileSync(join(assetDir,file),pair)
+  else if(writeData)writeFileSync(join(assetDir,file),pair)
   const path='./data/grains/'+file
-  const b=parse(join(directory,id,'blender.json'))
+  if(published)assert.deepEqual(r.pair,{path,bytes:pair.length,sha256:digest})
+  const b=published?r.blender:parse(join(directory,id,'blender.json'))
   assert.equal(b.objects,r.parts);assert.equal(b.actions,r.clips)
   report.push({...r,blender:b,pair:{path,bytes:pair.length,sha256:digest}})
   rows.push({id,framing,title,category,author,license,source,phase,preview:image,path,length:pair.length,
@@ -67,6 +73,10 @@ const page=read(source('index.html'))
   .replace('/* SCRIPT */',()=>js.outputFiles[0].text)
   .replace("connect-src 'self'",offline?"connect-src 'none'":"connect-src 'self'")
 assert.ok(!/\b(?:src|href)="https?:\/\/.*?\.js"/.test(page))
-if(!offline)writeFileSync(join(outDir,'data','grains.json'),JSON.stringify(report,null,2)+'\n')
+if(writeData){
+  const output=join(outDir,'data','grains.json')
+  if(published)copyFileSync(join(docs,'data/grains.json'),output)
+  else writeFileSync(output,JSON.stringify(report,null,2)+'\n')
+}
 writeFileSync(join(outDir,'compare.html'),page)
 console.log(rows.length,'samples,',Buffer.byteLength(page),'HTML bytes')

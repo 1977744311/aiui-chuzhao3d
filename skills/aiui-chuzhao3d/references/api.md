@@ -1,12 +1,10 @@
-# AIUI Chuzhao3D 接口
+# AIUI Chuzhao3D API
 
-[AIUI 示例工程](https://github.com/1977744311/aiui-chuzhao3d/tree/main/examples/aiui) · [第一帧示例](https://github.com/1977744311/aiui-chuzhao3d#快速接入)
+**English** · [简体中文](api.zh-CN.md) · [AIUI example](https://github.com/1977744311/aiui-chuzhao3d/tree/main/examples/aiui) · [First frame](https://github.com/1977744311/aiui-chuzhao3d#quick-start) · [Types](https://github.com/1977744311/aiui-chuzhao3d/blob/main/chuzhao3d.d.ts)
 
-在 AIUI 页面的 `onReady` 中用 `wx.createCanvasContext` 获取画布上下文。为画布设置布局宽高，并让 `createScene` 与画布像素尺寸一致。直绘后调用 `ctx.flush()`。使用 Canvas Boost 时，由它调度和提交画面。
+Import from `chuzhao3d.js`. Use consistent world units, degrees for angles and seconds for time. The engine has no dependency on `wx` and requests no permissions.
 
-从 `chuzhao3d.js` 导入所需函数。引擎不读取 `wx`，不申请权限。所有距离都使用同一种世界单位，所有角度用度，所有时间用秒。
-
-## 先画一个带表情的头部
+## Draw a face
 
 ```js
 import { createScene, createModel, material, createSpring } from './chuzhao3d.js'
@@ -42,128 +40,126 @@ function draw(ctx, dt, seconds) {
 }
 ```
 
-把 `draw` 交给已有渲染循环。使用 Canvas Boost 时直接调用 `loop.start(draw)`。单帧调试可手动执行 `draw(ctx, 0, 0)`，在 AIUI 页面上下文上再执行一次 `ctx.flush()`。浏览器的 2D 上下文无需提交。
+On AIUI, get a context with `wx.createCanvasContext` in `onReady`. Set both layout and pixel dimensions. For a single frame call `draw(ctx, 0, 0)` followed by `ctx.flush()`. A browser canvas needs no flush. When using Canvas Boost pass `draw` to `loop.start` and let the loop submit frames.
 
-## 创建场景
+## Scene
 
-`createScene(options = {})` 创建独立工作区。需要变更视口或光源时重新创建场景，模型可以复用。
+`createScene(options = {})` creates a workspace. Reuse the models when replacing a scene to change the viewport or light.
 
-| 选项 | 默认值 | 含义 |
+| Option | Default | Meaning |
 | --- | --- | --- |
-| `width`、`height` | 480、352 | 画布的实际像素尺寸，用于投影和屏幕裁剪 |
-| `cx`、`cy` | 画布中心 | 相机注视点在画布上的位置 |
-| `near` | 24 | 深度小于此值的部件按中心剔除 |
-| `light` | `[-0.5, 0.78, -0.45]` | 世界空间中朝向光源的非零向量 |
-| `visibility` | `'depth'` | 逐像素判断不透明部件遮挡。可选 `'contour'` 做轮廓采样，`'painter'` 按中心深度排序 |
-| `quality` | `'gloss'` | 高光渐变。选 `'flat'` 改用八级明暗色，选 `'auto'` 随负载简化小部件着色 |
-| `targetFPS` | 25 / 40 / 60 | 分别对应 `depth`、`contour`、`painter`。可设 1 到 240 的有限数值，仅供自动画质估算时间预算 |
-| `backend` | `'auto'` | 优先 Wasm。选 `'js'` 禁用 Wasm，选 `'wasm'` 在初始化失败时抛错 |
-| `materialCache` | `true` | 在支持的 Ink 宿主上为小型不透明高光椭球复用材质图集。设为 `false` 保持矢量材质 |
-| `reuse` | `true` | 480 × 352 及更小视口的 Wasm 场景可借用已释放的同规格工作区。设为 `false` 可隔离本次分配 |
+| `width`, `height` | 480, 352 | Canvas dimensions in pixels |
+| `cx`, `cy` | Center | Screen coordinates of the camera target |
+| `near` | 24 | Cull a part by the depth of its center |
+| `light` | `[-0.5,0.78,-0.45]` | Nonzero world direction toward the light |
+| `visibility` | `'depth'` | Per-pixel visibility, sampled `'contour'` or center-sorted `'painter'` |
+| `quality` | `'gloss'` | Gradients, eight-tone `'flat'` or adaptive `'auto'` |
+| `targetFPS` | 25 / 40 / 60 | Budget for depth, contour or painter. Accepts finite values from 1 to 240 |
+| `backend` | `'auto'` | Prefer Wasm. `'js'` skips Wasm. `'wasm'` throws on initialization failure |
+| `capacity` | 144 | Optional 1,024-part queue with `capacity:1024` |
+| `materialCache` | `true` | Reuse atlases for eligible small opaque glossy parts on supported Ink hosts. Disable for vector shading |
+| `reuse` | `true` | Reuse matching idle Wasm workspaces up to 480 × 352 |
 
-图集只在 Wasm 高光路径上用于部分小椭球，需要离屏 Canvas、ImageBitmap、Path2D 和图像绘制支持。图集未就绪时继续绘制矢量材质。它复用渐变、高光和部分描边，轮廓亮边可能略有变化。相机、姿态、遮挡和贴花仍逐帧计算。使用同一个 SDK 实例的场景共享图集，最后一个参与缓存的场景释放时会关闭支持 `close()` 的位图。`materialCache` 和 `reuse` 分别控制材质图集与空闲 Wasm 工作区。
+`scene.draw(ctx, camera, models, quality?)` returns statistics for the frame. Draw outside any other draw callback on that scene. The context needs paths, `ellipse`, transforms and a state stack. Depth uses `rect` and `clip`. Contour needs `moveTo`, `lineTo`, `closePath` and nonzero winding clips. The engine restores transforms and styles. Start a new path on either side of a draw because the current path is outside the state stack.
 
-同一组色阶、描边色和高光色可共用图集，线宽由绘制时选择。最多保留 7 张含描边的图集和 16 张仅含光照的窄图集，后者按矢量路径描边。快照合计上限为 528,384 像素，按 RGBA8 约 2.02 MiB，另计两个工作画布、异步结果与宿主开销。满额后优先回收长时间未用的项，两次替换至少相隔 8 次参与缓存的绘制。无可用项时继续用矢量绘制。
-
-`scene.getMaterialCacheStats()` 返回共享池的计数快照。没有加入图集池或场景已释放时返回 `null`。`entries` 包含在建和已回退的槽位，`pending` 表示有快照在生成，`built` 和 `evicted` 统计累计成功生成与回收数。`eligible` 是进入图集查询的部件次数，`hits` 是实际使用已就绪位图的次数。比较两次快照的增量可估算这段时间的命中率，分母为 0 时跳过。
-
-`scene.dispose()` 释放场景对缓冲区的引用，允许重复调用。释放后 `scene.disposed` 为真，`draw` 和 `project` 均会报错。请在绘制回调外调用。每个 SDK 实例最多保留一个空闲投影器和两个空闲深度工作区，各模式一个。原生数组在再次使用前清空或覆盖，空闲工作区不持有页面画布、模型和绘制回调。调用导出的 `clearSceneCache()` 丢弃空闲引用，不影响仍在使用的场景。底层释放时间由宿主决定。
-
-每个画布只创建一个 Canvas Boost 渲染器。隐藏页面时 `pause()`，恢复时 `resume()`，卸载时先 `destroy()` 再释放场景。共享模块中的空闲区可由最终所有者统一清理。
-
-`scene.backend` 是当前可用的计算路径。`scene.visibility` 是选定的遮挡方式。每帧以 `scene.draw(ctx, camera, models, quality?)` 的返回值为准。画布需要支持标准路径、`ellipse`、变换和状态栈。逐像素模式还会用到 `rect` 和 `clip`，轮廓采样需要 `moveTo`、`lineTo`、`closePath` 和标准非零环绕裁剪。没有径向渐变时用平涂。引擎按像素坐标设置变换，绘制结束后恢复样式和变换。当前路径不属于 Canvas 状态栈，在调用前后分别结束或新建路径。
-
-| 结果字段 | 说明 |
+| Result | Meaning |
 | --- | --- |
-| `backend`、`visibility`、`quality` | 计算路径、遮挡方式和材质模式 |
-| `fallback` | `null` 正常，`'unavailable'` 初始化失败，`'groups'` 超过 8 个非空模型，`'parts'` 超过当前容量，默认 144，可选 1,024 |
-| `submitted`、`drawn`、`culled` | 送入、实际绘制和剔除的部件数，不代表 Canvas 命令数或帧率 |
-| `packed` | 中心排序模式用紧凑平涂数据绘制的部件数。空间不足时仍在 Wasm 路径上逐件提交 |
-| `auto` | 仅在自动着色时提供，包含本帧 `level`、简化部件数 `simplified`、目标 `targetFPS` 和本次绘制耗时 `drawMs` |
+| `backend`, `visibility`, `quality` | Actual backend, visibility and shading. `scene.backend` reports the available backend |
+| `fallback` | `null`, `'unavailable'`, `'groups'` above 8 nonempty models, or `'parts'` above capacity |
+| `submitted`, `drawn`, `culled` | Part counts. Each part can generate multiple canvas commands |
+| `packed` | Painter parts submitted in compact flat format. Wasm can submit remaining parts individually |
+| `auto` | Adaptive shading only. Includes `level`, `simplified`, `targetFPS` and `drawMs` |
 
-`createScene({capacity:1024})` 选择扩展队列。默认 144 件的投影内存为 1 页，扩展队列为 7 页，每页 64 KiB。深度工作区和画布另计。超过 Wasm 容量时整帧走 JS，即使在初始化时选择了 `'wasm'`。这保留了不同模型之间的遮挡顺序。不要在同一个场景的绘制回调中递归调用 `draw`。
+The default projection queue takes one 64 KiB Wasm page. The extended queue takes seven. Exceeding either queue limit sends the whole frame to JS, even when `backend:'wasm'` was required at initialization. This preserves visibility across models.
 
-### 自动画质
+### Lifetime and memory
+
+- Use one Canvas Boost renderer per canvas. Call `pause()` on hide, `resume()` on show and `destroy()` before releasing the scene. For repeated mode changes, keep a scene per active mode.
+- Call `scene.dispose()` outside drawing. It is safe to repeat. `scene.disposed` becomes true and `draw` and `project` throw. A module can retain one idle projector and two idle depth workspaces, one per mode, without retaining canvases, callbacks or models. `clearSceneCache()` drops idle references. The host determines reclamation time.
+- Wasm atlases need offscreen canvas, ImageBitmap, Path2D and image drawing. Pending or unavailable entries use vectors. A cached outline can differ slightly. Decals, poses, cameras and visibility still update each frame. Scenes from one SDK instance share the pool. The last participating scene closes supported bitmaps on disposal.
+- Matching tones, edges and highlights can share up to 7 outlined and 16 lighting-only atlases. Stroke width is chosen at draw time. Snapshots are capped at 528,384 pixels (about 2.02 MiB for RGBA8), excluding two working canvases, pending results and host overhead. Evictions favor older entries and are at least eight participating draws apart.
+- `scene.getMaterialCacheStats()` returns `null` outside the pool or after disposal. `entries` includes pending and fallback slots. `pending` counts work in progress. `built` and `evicted` are cumulative. For a window divide the change in `hits` by the change in `eligible` when the latter is nonzero.
+
+### Adaptive shading
 
 ```js
 const scene = createScene({visibility:'depth', quality:'auto', targetFPS:25})
-// 在应用自己的逐帧回调中调用
+// Inside your frame callback
 const stats = scene.draw(ctx, camera, models)
 const detail = stats.auto?.level
 ```
 
-自动模式从 `full` 开始。连续约 1.5 秒超出预算且绘制本身占用较多时间时，先进入 `balanced`，再按需进入 `economy`。两档分别将投影长半轴小于 12、24 个画布像素的不透明普通部件改用平涂。保留轮廓与描边、带 `surface` 的部件和半透明部件，不改变遮挡方式、部件数、分辨率或动画时间。贴花回调仍按原规则执行。
+Start at `full`. Sustained pressure for about 1.5 seconds with significant draw time can move the scene through `balanced` and `economy`. These use flat shading for ordinary opaque parts with projected major semiaxes below 12 and 24 pixels respectively. Outlines, surfaces, translucent parts, resolution, animation timing and visibility stay intact.
 
-持续有余量至少 8 秒后逐级恢复。恢复后很快再降档会延后下一次恢复，避免来回闪烁。每个场景独立计时。切换模型时可在帧外调用 `scene.resetQuality()` 立即恢复完整画质。长暂停、时钟回拨或显式传入固定画质也会重置估算。第 4 个参数覆盖场景设置，固定传 `'gloss'` 会关闭该帧的自动调节。画布没有渐变时直接返回 `quality:'flat'`，没有 `auto` 字段。
+Recovery takes at least eight seconds of headroom per step. A rapid relapse delays recovery. Call `scene.resetQuality()` between frames when changing models. Long pauses, backward clocks and explicit fixed shading reset the estimator. A fourth argument such as `'gloss'` overrides the scene for that draw. Canvases without gradients return `quality:'flat'` and omit `auto`.
 
-应用继续负责调度和提交。`drawMs` 只计引擎绘制调用，未计入后续的 `flush()`、系统合成和显示等待。实际显示帧率可能低于目标。固定画质的对照测试应单独记录。
+`drawMs` excludes flush, composition and display wait. Measure actual FPS separately.
 
-## 相机与坐标
+## Camera and coordinates
 
-默认相机从负 Z 看向原点，X 向右，Y 向上，Z 向里。模型局部坐标与世界坐标使用相同方向。正视时物体越靠近相机，投影越大。
+The default camera looks from negative Z toward the origin. X points right, Y up and Z into the screen. Local and world axes share the same convention.
 
-- `camera` 默认是 `{ target:[0,0,0], yaw:0, pitch:0, roll:0, distance:560, zoom:1 }`。正 `yaw` 让相机向负 X 侧环绕，正 `pitch` 从上往下看，`roll` 让画面绕中心旋转。
-- 焦距等于 `distance * zoom`。注视点附近的一个世界单位约等于 `zoom` 个像素。只改 `distance` 可以调透视强弱，改 `zoom` 可以推近或拉远画面。
-- `lerpCamera(from, to, t)` 对 `yaw` 走最短弧，对距离做几何插值，`t` 限定在 0 到 1。
-- `scene.project(camera, [[x,y,z], ...])` 返回同次序的 `{x,y,s,zc}` 或 `null`。其中 `s` 是该深度处的缩放，`zc` 是沿相机前向轴的深度。只剔除近裁面以内的点，屏幕外仍会给出坐标。每批至多 256 个点，更长的列表自动分批。
+- Defaults are `{target:[0,0,0], yaw:0, pitch:0, roll:0, distance:560, zoom:1}`. Positive yaw moves toward negative X. Positive pitch looks down. Roll rotates around the center.
+- Focal length is `distance * zoom`. Near the target one world unit spans about `zoom` pixels. Adjust distance for perspective and zoom for framing.
+- `lerpCamera(from, to, t)` clamps `t` to [0, 1], takes the shortest yaw arc and interpolates distance geometrically.
+- `scene.project(camera, points)` maps ordered XYZ triples to `{x,y,s,zc}` or `null` inside the near plane. `s` is local scale and `zc` is forward depth. Offscreen coordinates are retained. Lists batch automatically in groups of 256.
 
-## 模型与部件
+## Models and parts
 
-`createModel(pose = {})` 创建一组共用变换的部件。用 `model.setPose(change)` 合并更新，`model.count` 读取部件数。只在初始化时添加部件，逐帧更新已有句柄。
+`createModel(pose = {})` groups parts under one transform. Add parts once. Merge pose changes with `model.setPose(change)` and read `model.count`.
 
-| 姿势字段 | 默认值 | 行为 |
+| Pose field | Default | Effect |
 | --- | --- | --- |
-| `stretch` | `[1,1]` | 水平 X 和 Z、垂直 Y 两个缩放系数 |
-| `lean` | 0 | 在 XY 平面倾斜，正角度向右 |
-| `spin`、`pivot` | 0、0 | 围绕高度 `pivot` 在 XY 平面旋转 |
-| `shift` | `[0,0]` | 在模型局部平移 X、Y |
-| `yaw`、`scale` | 0、1 | 绕 Y 轴转向，再统一缩放 |
-| `position` | `[0,0,0]` | 最后平移到世界坐标 |
-| `breath` | 1 | 只对标了 `breathe:true` 的部件缩放半轴，中心不动 |
+| `stretch` | `[1,1]` | Horizontal X/Z and vertical Y scale |
+| `lean` | 0 | Tilt in XY, positive to the right |
+| `spin`, `pivot` | 0, 0 | Rotate in XY about the pivot height |
+| `shift` | `[0,0]` | Local X and Y offset |
+| `yaw`, `scale` | 0, 1 | Rotate around Y, then scale uniformly |
+| `position` | `[0,0,0]` | Final world translation |
+| `breath` | 1 | Scale only the axes of parts with `breathe:true` |
 
-`model.ellipsoid({ center, radii, tilt, splay, ...style })` 的三个半径依次对应 X、Y、Z，默认是原点处的单位球。先在 XY 平面转 `tilt`，再绕 X 轴转 `splay`。半径和缩放系数都应大于 0。
+- `model.ellipsoid({center, radii, tilt, splay, ...style})` defaults to a unit sphere at the origin. Radii follow XYZ. Apply tilt in XY, then splay around X. Use positive radii and scales. Alternatively supply `axes` as three nonzero perpendicular semiaxis vectors, omitting radii and angles.
+- `model.segment({from, to, radius, ...style})` creates an elongated ellipsoid aligned with two distinct endpoints. Both short radii equal `radius`.
+- Both return handles. Update in place with `part.move(center)`, `part.shape(radii, tilt = 0, splay = 0)`, `part.axes(axes)`, `part.endpoints(from, to, radius)` or `part.paint(material)`.
 
-`model.segment({ from, to, radius, ...style })` 在两个不同端点之间画一枚长椭球。长轴沿端点连线，另外两轴的半径都是 `radius`。可用于手臂、支架或桨叶。
+### Materials and visibility
 
-两者都会返回部件句柄。调用 `part.move(center)`、`part.shape(radii, tilt = 0, splay = 0)`、`part.endpoints(from, to, radius)` 或 `part.paint(material)` 原地更新并返回该句柄。不要直接修改内部数组。
+Use a six-digit hex `color` or share a `material({color, tones, edge, lineWidth, opacity, shine})`. Material takes precedence. The four optional tones are light, midtone, shadow and reflection. Stroke width defaults to 1.6 and can be zero. Opacity ranges from 0 to 1. Shine takes a color or `false`. Positive `bias` sorts farther back. Ties keep input order. Bias leaves projection, near culling and surface depth tests unchanged.
 
-### 材质与遮挡
+| Mode | Method | Limits |
+| --- | --- | --- |
+| `depth` | Compare opaque surfaces at pixel centers with perspective outlines | At 480 × 352, Wasm depth workspaces take 1,088 or 1,152 KiB for the two capacities. JS arrays use about 1.94 MiB |
+| `contour` | Sample every 5 × 3 pixels, refine changes with three bisections, then clip to polygonal contours | Thin parts and gaps may disappear. At 480 × 352 the grid is 96 × 118. Wasm uses 384 or 448 KiB and standard JS arrays start near 0.42 MiB |
+| `painter` | Approximate projected axes and sort centers without a depth buffer | Best for simple layers. Crossing parts can reverse order |
 
-- 可传 `color:'#ff5537'`，或把 `material({ color, tones, edge, lineWidth, opacity, shine })` 的结果传给多个部件。两项都给时优先用 `material`。颜色写成六位十六进制。可指定四个色阶，依次为亮面、中间色、暗面和反光。默认描边宽度 1.6，可设为 0。`opacity` 为 0 到 1。`shine` 可传颜色或 `false`。
-- `bias` 是对排序深度的加数。正值更靠后，负值更靠前。深度相同时按传入顺序画。它不改变投影和近裁面判定，不能把被挡住的部件强制画到前面。
-- 默认的 `depth` 从椭球方程计算透视轮廓，在每个像素中心测试最近的不透明表面。在 480 × 352 下，144 件队列对应的 Wasm 深度工作区为 1,088 KiB，扩展队列为 1,152 KiB，JS 的深度与区间数组约 1.94 MiB。投影、宿主和画布另计。视口每边最多 16,384 像素，总计最多 16,777,216 像素。
-- `contour` 保留透视轮廓、材质和贴花，每 5 × 3 像素取一次深度样本。在相邻样本遮挡关系变化的位置二分三次，用闭合曲线的折线近似来裁剪。480 × 352 时使用 96 × 118 个采样点，144 件队列下 JS 数组初始约 0.42 MiB，Wasm 轮廓工作区为 384 KiB，扩展队列下 Wasm 轮廓工作区为 448 KiB。薄片、细缝和小部件可能漏判，尤其在远景或低分辨率下。请先与 `depth` 对照检查，再用目标设备测量帧率。
-- `painter` 近似投影半轴并按中心排序，不分配深度数组。适用于固定机位、不相交的简单部件。转到背面或长部件交叉时可能出现前后颠倒。
-- 在 `depth` 和 `contour` 下，透明部件读取不透明深度，彼此仍按中心排序。半透明对象相交、轮廓抗锯齿和描边属于近似处理。避免让相机穿入模型。部件中心到达近裁面外会整体剔除，穿过相机所在平面的椭球也会跳过。
+Viewport limits are 16,384 pixels per side and 16,777,216 total. Workspace sizes exclude projection, canvas and host memory. Translucent parts read opaque depth in the first two modes and sort by center against one another. Edges and strokes are approximate. Avoid moving the camera into the model. Ellipsoids crossing the camera plane are skipped.
 
-### 曲面绘制
+### Curved surfaces
 
-部件的 `surface(s)` 在该部件着色后同步运行。工具只在本次回调内有效。局部方位角 0° 朝负 Z，90° 朝正 X。仰角向上为正，限制在 −90° 到 90° 的开区间。
+`surface(s)` runs synchronously after shading. Its tools are valid only inside the callback. Azimuth 0° faces −Z, 90° faces +X. Elevation increases upward and lies strictly between −90° and 90°.
 
-- `s.decal(az, el, (ctx, scale) => {})` 把原点放在贴花中心，局部 X 向右、Y 向下。绘制回调使用局部单位，保留当前 `globalAlpha` 可以让边缘渐隐。背向镜头时不调用并返回 `false`。
-- `s.stroke([[az, el], ...], { color, width, lift })` 沿曲面采样，跨过背面时断开。默认 `lift:1.01`，线宽默认 1.5。
-- `s.band(el, { color, width, lift, steps })` 绘制纬线，默认 36 段，支持 6 到 1024 段。Wasm 对 6 到 255 段的固定纬线复用局部采样方向，每个投影器最多 8 组，数组合计最多 48 KiB。更长的纬线仍按块计算，`s.stroke` 每帧读取传入的点。
-- 贴花是小范围切平面近似。`depth` 和 `contour` 会把贴花裁到当前椭球的可见轮廓，不能把大图自动弯曲贴合整个表面。需要改变带贴花部件的尺寸时调用 `shape`，不要与 `breathe:true` 组合。
+- `s.decal(az, el, (ctx, scale) => {})` centers local drawing at a tangent point with X right and Y down. Preserve `globalAlpha` for fading. Back-facing decals skip the callback and return `false`.
+- `s.stroke(points, {color, width, lift})` follows azimuth/elevation pairs and breaks on hidden sections. Defaults are `width:1.5` and `lift:1.01`.
+- `s.band(el, {color, width, lift, steps})` draws a latitude with 36 segments by default, accepting 6–1,024. Wasm reuses local directions for 6–255 steps, up to eight sets and 48 KiB per projector. Longer bands run in chunks. Strokes sample the supplied points each frame.
+- Decals approximate small tangent patches. Depth and contour clip them to the visible surface. For large patterns use strokes or bands. Resize decorated parts with `shape` and omit `breathe:true`.
 
-## 动画
+## Animation
 
-- `createSpring(initial = 0, { stiffness:240, damping:22 })` 创建一个标量通道。调用 `step(target, dt)` 获取当前值，`kick(deltaVelocity)` 施加冲量，`reset(value?)` 清空速度。也可读取 `value` 和 `velocity`。每个子步最长 1/120 秒，单次最多追赶 0.1 秒。
-- `sampleTrack([[秒, 值, 缓动名], ...], seconds, loop = false)` 在严格递增的时间点间插值。缓动名写在目标关键帧。循环时按首尾时间差取模。
-- `ease(name, t)` 支持 `lin`、`io`、`in`、`out`、`snap`、`back`、`soft`、`whip`、`step`。未指定的曲线使用 `io`。
+- `createSpring(initial = 0, {stiffness:240, damping:22})` returns a scalar channel. Call `step(target, dt)`, `kick(deltaVelocity)` or `reset(value?)`. Read `value` and `velocity`. Substeps are at most 1/120 second with 0.1 second maximum catch-up.
+- `sampleTrack([[time, value, easing], ...], seconds, loop = false)` interpolates strictly increasing times. Put the easing on the destination key. Loops wrap across the track duration.
+- `ease(name, t)` supports `lin`, `io`, `in`, `out`, `snap`, `back`, `soft`, `whip` and `step`. The default is `io`.
 
-游戏计时应独立于动画弹簧。要求固定姿势复测时用绝对秒数和固定镜头，或按同一时间步序列重放弹簧。
+Keep simulation time independent of springs. For comparisons use absolute time and a fixed camera or replay identical spring timesteps.
 
-## 命名装配
+## Named assemblies
 
-从 v0.4.0 起，`createAssembly(asset)` 接受 [编译后的模型](authoring.md)。用 `group(id)` 和 `part(id)` 按名访问，未找到时返回 undefined。`sample(seconds)` 更新有动画的通道，`snapshot()` 返回独立的世界坐标快照。每项含名称、组、中心、三根半轴、底色、透明度和标记状态。快照用于编辑和导出，会分配新数组。
+Pass a [compiled asset](authoring.md) to `createAssembly(asset)`. Look up `group(id)` or `part(id)`, returning `undefined` for missing names. `sample(seconds)` updates animated channels. `snapshot()` allocates independent world-space records for editing or export, with identifiers, centers, axes, color, opacity and marking state.
 
-`rig.draw(ctx,scene,camera,seconds,quality)` 先更新动作再绘制，返回普通帧统计。画面有多个装配时，先分别调用 `sample`，再将各个 `models` 数组合并，一次调用 `scene.draw`，让它们共享同一份深度数据。
+`rig.draw(ctx, scene, camera, seconds, quality)` samples then draws and returns frame statistics. To share depth across assemblies, sample each one, concatenate their `models` arrays and call `scene.draw` once.
 
-`model.ellipsoid({center,axes})` 和 `part.axes(axes)` 接受三根非零、相互垂直的局部半轴。轴向量包含尺寸。创建时与 `radii`、`tilt` 和 `splay` 互斥。
+## Converted ellipsoids
 
-## GLB 颗粒模型
-
-[桌面转换工具](glb.md)将普通 GLB 变成 `toon.js`。播放器读取转换后的数据。模型包含椭球、颜色场、关节绑定和平移旋转等轨道。
+Use the desktop [GLB workflow](glb.md) to produce `toon.js` with ellipsoids, color maps, joint bindings and tracks.
 
 ```js
 import { createToonPlayer } from './chuzhao3d.js'
@@ -178,7 +174,8 @@ export function draw(ctx, time) {
 export function unload() { p.dispose() }
 ```
 
-- `createToonPlayer(data, options)` 接受 `width`、`height`、`cx`、`cy`、`backend`、`visibility`。上限 1,024 个椭球和 4,194,304 个画布像素。曲面颜色使用 `depth`。不透明的转换模型用独立的 Wasm 光栅器或 JS 后备路径，按像素选择最近的椭球，输出图像到 Canvas。透明与表面标记会走常规场景路径。
-- `clips` 列出名称和秒数。`clip` 可用整数索引或名称，`-1` 为初始姿态。`time` 以秒计，默认循环，`loop:false` 截止到动作终点。`detail` 支持 `'plain'` 底色与 `'grain'` 曲面颜色。状态按每次传入的时间直接求值。
-- `clear:true` 输出完整画面，使用 `createImageData` 和 `putImageData`。默认保留现有背景，需要 `getImageData` 和 `putImageData`。默认不会替调用方擦除上一帧。`mono:true` 在不透明像素路径中将输出转成单绿。
-- `workspaceBytes` 为 Wasm 颗粒工作区大小，其余路径为 0，不能用作进程内存。`dispose()` 释放播放器引用。`scene.projectEllipsoids(camera, models, out)` 可向长度至少为 `16 + 22 × 部件数` 的 `Float64Array` 写入相机和可见投影，返回投影条数。缓冲布局见 [实现](https://github.com/1977744311/aiui-chuzhao3d/blob/main/src/index.js)。
+- Options include `width`, `height`, `cx`, `cy`, `backend` and `visibility`. Limits are 1,024 parts and 4,194,304 canvas pixels. Surface color requires `depth`. Opaque models use the Wasm rasterizer or JS fallback. Transparency and surface markings use the scene path.
+- `clips` lists names and durations. Use an index, name or `-1` for the rest pose. `time` is in seconds. Use `loop:false` to clamp playback and `detail:'plain'` for solid colors or `'grain'` for surface colors.
+- `clear:true` writes a full frame with `createImageData` and `putImageData`. Preserving a background uses `getImageData` and `putImageData` and leaves earlier frames in place unless cleared. `mono:true` converts opaque pixel output to green.
+- `workspaceBytes` measures the Wasm toon workspace only and returns zero on other paths. Release references with `dispose()`.
+- `scene.projectEllipsoids(camera, models, out)` writes camera and visible projections into a `Float64Array` of length at least `16 + 22 × part count` and returns the projection count. [Buffer layout](https://github.com/1977744311/aiui-chuzhao3d/blob/main/src/index.js)

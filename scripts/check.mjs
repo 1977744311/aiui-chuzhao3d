@@ -34,12 +34,56 @@ for (const name of ['depth','contour','painter']) assert.ok(viewer.includes('opt
 assert.ok(viewer.includes('id="licenses"') && !/<script [^>]*src=|<link rel="stylesheet"/.test(viewer))
 assert.ok(!/^import\s/m.test(text('chuzhao3d.js')))
 assert.ok(!/\b(?:fetch|eval|require|WebSocket)\s*\(/.test(text('chuzhao3d.js')))
-for (const doc of ['README.md','ROADMAP.md','examples/aiui/README.md','docs/v0.3.md','docs/v0.5.md','docs/v0.6.md','docs/v0.7.md','tools/glb/README.md','tools/glb/study/README.md','skills/aiui-chuzhao3d/references/glb.md','docs/validation.md','benchmarks/README.md','skills/aiui-chuzhao3d/SKILL.md','skills/aiui-chuzhao3d/references/authoring.md','skills/aiui-chuzhao3d/references/api.md']) {
-  for (const [,dest] of text(doc).matchAll(/\]\(([^)\s]+)\)/g)) {
-    if (dest.startsWith('https://') || dest.startsWith('#')) continue
-    const file = resolve(dirname(doc),dest.split('#')[0])
-    assert.ok(file.startsWith(process.cwd()+'/') && existsSync(file),doc+' links to missing '+dest)
+// Scan the documentation itself so translations and future guides are checked.
+function checkDocs(dir) {
+  for (const entry of readdirSync(dir,{withFileTypes:true})) {
+    const doc=join(dir,entry.name)
+    if (entry.isDirectory()) {
+      if (!entry.name.startsWith('.') && !['node_modules','dist','out','coverage','playwright-report','e2e','data'].includes(entry.name)) checkDocs(doc)
+      continue
+    }
+    if (!entry.isFile() || !doc.endsWith('.md')) continue
+    const body=text(doc)
+    const targets=[...body.matchAll(/\]\(([^)\s]+)\)|(?:src|href)="([^"]+)"/g)]
+    for (const [,md,html] of targets) {
+      const dest=md||html
+      if (dest.startsWith('https://')) continue
+      const [path,fragment]=dest.split('#')
+      const file=path ? resolve(dirname(doc),path) : resolve(doc)
+      assert.ok(file.startsWith(process.cwd()+'/') && existsSync(file),doc+' links to missing '+dest)
+      if (fragment && file.endsWith('.md')) {
+        const content=text(file)
+        const headings=Array.from(content.matchAll(/^#+ (.+)$/gm),m=>
+          m[1].toLowerCase().replace(/[^\p{L}\p{N} _-]/gu,'').replace(/ /g,'-'))
+        assert.ok(headings.includes(fragment)||content.includes('id="'+fragment+'"'),doc+' links to missing #'+fragment)
+      }
+    }
+    if(doc.endsWith('.zh-CN.md')){
+      const base=doc.replace('.zh-CN.md','.md')
+      assert.ok(body.includes(']('+entry.name.replace('.zh-CN.md','.md')+')') && text(base).includes(']('+entry.name+')'),doc+' needs reciprocal language links')
+    }
   }
+}
+checkDocs('.')
+const readmes=['README.md','README.zh-CN.md'].map(text)
+const snippet=body=>body.match(/```html\n([\s\S]*?)```/)[1]
+const example=snippet(readmes[0]).trim()
+assert.equal(example,snippet(readmes[1]).trim())
+const pageExample=viewer.match(/<code id="sample">([\s\S]*?)<\/code>/)[1]
+  .replace(/<\/?(?:i|em)>/g,'').replaceAll('&lt;','<').replaceAll('&gt;','>')
+assert.equal(pageExample,example,'The website and README must show the same working AIUI page')
+for(const block of ['script def','script setup','page','style'])assert.ok(example.includes('<'+block+'>'))
+for(const body of readmes){
+  for(const doc of ['CHANGELOG.md','ROADMAP.md','docs/validation.md','docs/credits.md'])assert.ok(body.includes(']('+doc+')'))
+}
+for(const ver of [3,5,6,7]){
+  const archive='/blob/v0.'+ver+'.0/docs/v0.'+ver+'.md'
+  assert.ok(text('CHANGELOG.md').includes(archive))
+  if(ver!==3)assert.ok(text('docs/v0.'+ver+'.md').includes(archive))
+}
+for(const page of ['index','compare','convert','performance']){
+  const content=text('docs/'+page+'.html')
+  assert.ok(content.includes('id="language"') && content.includes('data-en='),page+' needs language controls')
 }
 const app = json('examples/aiui/app.json')
 assert.deepEqual(app.permissions,[])
@@ -99,7 +143,7 @@ for (const backend of ['js','wasm']) {
 const rows = observed.flatMap(result=>result.rows)
 for (const key of ['views','interior','painterWrong','contourWrong','boundary']) {
   const number = rows.reduce((n,r)=>n+r[key],0).toLocaleString('en-US')
-  for (const file of ['README.md','docs/validation.md']) assert.ok(text(file).includes(number),file+' needs '+key)
+  assert.ok(text('docs/validation.md').includes(number),'Validation guide needs '+key)
 }
 for (const version of ['0.21.1','0.22.0']) for (const prefix of ['','contour-']) {
   const report = json('docs/data/'+prefix+'ink-'+version+'.json')
@@ -124,7 +168,7 @@ console.log('OK · module copies, kernel sources, licenses, local links, AIUI im
 const fixtures=json('tools/glb/study/fixtures.json')
 const conversions=json('docs/data/grains.json')
 const web=json('docs/data/v05/browser.json')
-const report=text('docs/v0.5.md')
+const report=text('docs/credits.md')
 const samplePage=text('docs/compare.html')
 assert.equal(web.httpRequests,0)
 assert.equal(conversions.length,fixtures.length)
@@ -182,16 +226,21 @@ const release06='04ef998ac240fdf270272232c44c31ab0330403fa4e6c7bc592aea691d83187
   const rg = json('docs/data/v06/manifest.json')
   assert.equal(release06,rg.sdkSha256['v0.6.0'])
   assert.equal(release05,rg.sdkSha256['v0.5.0'])
+  // Pin the original measured rates independently of the archived prose.
+  const expected={
+    rg1:{v05:[54.84,20.66,11.47],v06:[59.86,38.90,27.58]},
+    rg2:{v05:[58.71,20.80,11.96],v06:[59.66,41.29,29.16]}
+  }
   for (const device of ['rg1','rg2']) {
     for (const version of ['v05','v06']) {
       const rows = json('docs/data/v06/'+device+'-'+version+'.json')
       assert.equal(rows.length,9)
       const names = rows.map(row => row.visibility)
       assert.deepEqual(names,Array.from(rg.order,c=>rg.labels[c]))
-      for (const mode of Object.values(rg.labels)) {
+      for (const [index,mode] of ['painter','contour','depth'].entries()) {
         const gaps = rows.filter(row=>row.visibility===mode).flatMap(row=>row.displayGapsNs)
         const fps = (gaps.length*1e9/gaps.reduce((a,b)=>a+b,0)).toFixed(2)
-        assert.ok(text('docs/v0.6.md').includes(fps))
+        assert.equal(+fps,expected[device][version][index])
       }
     }
   }
@@ -201,9 +250,17 @@ const release06='04ef998ac240fdf270272232c44c31ab0330403fa4e6c7bc592aea691d83187
 if (json('package.json').version === '0.7.0') {
   const folder='docs/data/v07/'
   const rg=json(folder+'manifest.json')
-  const doc=text('docs/v0.7.md')
+  const doc=text('docs/validation.md')
   const online=text('docs/performance.html')
   const chart=JSON.parse(text(folder+'report.js').replace(/^const measurements = /,''))
+  const memory=json(folder+'rg1-memory.json')
+  for(const workload of ['v07','release']){
+    const {startKiB,samplesKiB,settledKiB}=memory[workload]
+    const overall=(settledKiB-startKiB)/1024, warm=(settledKiB-samplesKiB[2])/1024
+    assert.equal(chart.memory[workload].growth,overall)
+    assert.equal(chart.memory[workload].warmGrowth,warm)
+    assert.ok(doc.includes('| +'+overall.toFixed(2)+' | +'+warm.toFixed(2)+' |'))
+  }
   assert.equal(digest('chuzhao3d.js'),rg.sdkSha256['v0.7.0'])
   assert.equal(bytes('chuzhao3d.js').length,rg.sdkBytes)
   assert.equal(release06,rg.sdkSha256['v0.6.0'])
@@ -246,13 +303,12 @@ if (json('package.json').version === '0.7.0') {
       const readRun=name=>json(folder+name+'.json').filter(r=>r.visibility===mode)
       const one=fps(readRun('rg1-'+v+'-rested'))
       assert.equal(one,chart.rested[v].overall[mode].fps)
-      assert.ok(doc.includes(one.toFixed(2)))
       const series=[...rg.shortOrder,...rg.reverseOrder].filter(n=>n.includes(v))
       assert.equal(series.length,4)
       const combined=fps(series.flatMap(readRun))
       assert.equal(combined,chart.paired[v][mode].fps)
       for(const value of [combined,one]){
-        assert.ok(text('README.md').includes(value.toFixed(2)))
+        assert.ok(doc.includes(value.toFixed(2)))
       }
       if(v==='v07'){
         const subject=mode==='depth'?'plane':mode
@@ -261,6 +317,15 @@ if (json('package.json').version === '0.7.0') {
         assert.ok(viewer.includes(cells),'Viewer telemetry mismatch for '+mode)
       }
     }
+  }
+  const subjects=['plane','contour','painter']
+  const summary=[
+    subjects.map(subject=>chart.trials[subject].fixed.fps),
+    ['depth','contour','painter'].map(mode=>chart.paired.v07[mode].fps),
+    ['depth','contour','painter'].map(mode=>chart.long.later[mode].fps)
+  ]
+  for(const body of readmes)for(const rates of summary){
+    assert.ok(body.includes('| '+rates.map(value=>value.toFixed(2)).join(' | ')+' |'),'README display rates differ from report')
   }
   for(const [subject,orders] of Object.entries(rg.trials)){
     const runs=json(folder+'rg1-'+subject+'.json')
@@ -272,7 +337,7 @@ if (json('package.json').version === '0.7.0') {
     for(const arm of ['baseline','fixed','auto']){
       const rate=fps(runs.flat().filter(r=>r.arm===arm))
       assert.equal(rate,chart.trials[subject][arm].fps)
-      assert.ok(doc.includes(rate.toFixed(2)) && text('README.md').includes(rate.toFixed(2)))
+      assert.ok(doc.includes(rate.toFixed(2)))
     }
   }
   console.log('OK · v0.7.0 SDK, RG1 display windows, rotated trials and interactive report')

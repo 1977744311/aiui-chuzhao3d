@@ -1,5 +1,6 @@
 import {createToonPlayer} from '../../../../chuzhao3d.js'
 import {createMeshPlayer} from '../../../../chuzhao-mesh.js'
+import {initLanguage,t} from '../../../../examples/web/language.js'
 const $=id=>document.getElementById(id)
 const data=JSON.parse($('manifest').textContent)
 const records=data.rows
@@ -14,18 +15,49 @@ const clip=()=>Number($('clip').value||-1)
 const duration=()=>adapted?.clips[clip()]?.duration||0
 const text=(key,v)=>{$(key).textContent=v}
 const size=n=>n<1048576?(n/1024).toFixed(0)+' KiB':(n/1048576).toFixed(2)+' MiB'
+const tPlural=(n,one,many)=>n===1?one:many
 const all=records.length
 text('total',all)
-text('summary',all+' 个公开模型，同一套参数。每个模型最多使用 1,024 个椭球。')
+const categories={'动物':'Animals','角色':'Characters','物件':'Objects','机械':'Machines','基础测试':'Test cases','自然':'Nature','建筑':'Buildings'}
+const phase=key=>key==='unseen'?t('新增留样','New holdout'):key==='holdout'?t('首轮留样','First holdout'):t('开发样本','Development')
+const modelTitle=r=>t(r.title+' · '+r.id,r.id)
+const playLabel=()=>text('play',playing?t('暂停','Pause'):t('播放','Play'))
+let failure
+function loadingLabel(r){
+  if(failure){
+    text('static',t('可切换其他样本','Try another model.'))
+    text('loading',t(r.title+' 载入失败。','Could not load '+r.id+'. ')+failure())
+  }else if(!raw){
+    text('loading',t('正在读取'+r.title,'Loading '+r.id)+' · '+size(r.length))
+    text('static',t('正在准备同步对照…','Preparing comparison…'))
+  }else{
+    text('static',r.input?t('仅展示初始姿态 · 未导入形变动作','Rest pose only · Morph animation omitted'):t('静态模型 · 拖动任一侧同步旋转','Static model · Drag either view to orbit'))
+  }
+}
+function localize(){
+  text('summary',all+t(' 个公开模型，同一套参数。每个模型最多使用 1,024 个椭球。',' public models, one preset and up to 1,024 ellipsoids each.'))
+  for(const option of $('filter').options){
+    const key=option.value
+    if(key)option.text=categories[key]?t(key,categories[key]):phase(key)
+  }
+  for(const r of records){
+    r.button.setAttribute('aria-label',modelTitle(r))
+    r.button.querySelector('b').textContent=t(r.title,r.id.replace(/([a-z])([A-Z])/g,'$1 $2').replaceAll('_',' '))
+    r.button.querySelector('small').textContent=num(r.parts)+t(' 件 · ',' parts · ')+
+      (r.clips?r.clips+t(' 个动作',tPlural(r.clips,' clip',' clips')):t('静态','Static'))
+    r.link.textContent=modelTitle(r)
+  }
+  if(entry){
+    playLabel()
+    updateInfo(entry)
+    loadingLabel(entry)
+    const pose=$('clip').querySelector('[value="-1"]')
+    if(pose)pose.text=t('初始姿态','Rest pose')
+  }
+}
 for(const category of new Set(records.map(r=>r.category)))$('filter').add(new Option(category,category))
 $('filter').add(new Option('首轮留样','holdout'))
 $('filter').add(new Option('新增留样','unseen'))
-if(data.offline){
-  for(const a of document.querySelectorAll('a[href^="./"]')){
-    if(a.getAttribute('href')==='./convert.html')continue
-    a.href='https://1977744311.github.io/aiui-chuzhao3d/'
-  }
-}
 function navigate(r){
   if(entry===r&&adapted){reset();return}
   if(location.hash==='#'+r.id)open(r)
@@ -35,12 +67,9 @@ for(const r of records){
   const button=document.createElement('button')
   button.className='sample'
   button.dataset.id=r.id
-  button.setAttribute('aria-label',r.title+' · '+r.id)
   const thumb=new Image()
   thumb.alt='';thumb.src=r.preview
   const name=document.createElement('b'),span=document.createElement('span'),status=document.createElement('small')
-  name.textContent=r.title
-  status.textContent=num(r.parts)+' 件 · '+(r.clips?r.clips+' 个动作':'静态')
   span.append(name,status)
   button.append(thumb,span)
   button.onclick=()=>navigate(r)
@@ -48,7 +77,7 @@ for(const r of records){
   r.button=button
   const row=$('rows').insertRow()
   const link=document.createElement('button')
-  link.textContent=r.title+' · '+r.id
+  r.link=link
   link.onclick=()=>{
     $('filter').value='';filter(false);navigate(r)
     document.querySelector('.workspace').scrollIntoView({block:'start'})
@@ -72,7 +101,7 @@ const request=()=>{
 }
 function play(flag){
   playing=flag&&duration()>0
-  text('play',playing?'暂停':'播放')
+  playLabel()
   $('play').setAttribute('aria-pressed',String(playing))
   last=0;request()
 }
@@ -128,30 +157,43 @@ function resize(){
   draw(performance.now())
 }
 function updateInfo(r){
-  text('triangles',num(r.triangles)+' 面'+(r.repaired?' · 已修复':''))
-  text('parts',num(r.parts)+' 件')
+  text('triangles',num(r.triangles)+t(' 面',' tris')+(r.repaired?t(' · 已修复',' · Repaired'):''))
+  text('parts',num(r.parts)+t(' 件',' parts'))
   text('iou',pct(r.iou));text('same',r.same+' / '+r.frames)
   text('motion',pct(r.motion));text('clips',r.clips+' / '+r.input)
-  text('title',r.title+' · '+r.id)
-  text('phase',(r.phase==='unseen'?'新增留样':r.phase==='holdout'?'首轮留样':'开发样本')+'　/　'+size(r.bytes)+' 模型 JS')
+  text('title',modelTitle(r))
+  text('phase',phase(r.phase)+' / '+size(r.bytes)+t(' 模型 JS',' model JS'))
   $('source').href=r.source
-  text('credit',r.author+' · 转换为椭球并生成对照图')
+  text('credit',r.author+t(' · 转换为椭球并生成对照图',' · Adapted to ellipsoids and comparison previews'))
   $('cc0').hidden=!r.license.includes('CC0')
   $('by').hidden=!r.license.includes('CC BY')
   const notes=[]
-  if(r.repaired)notes.push('权重已估算。源文件有 '+r.repaired+' 个顶点缺失有效骨骼权重。两侧都从相邻三角形推算，分数不代表原始骨骼的准确度。')
-  if(r.input>r.clips)notes.push('输入有 '+(r.input-r.clips)+' 段动作没有可播放的椭球轨道。')
-  if(r.flags.includes('MORPH_BASE_MESH_ONLY'))notes.push('两侧都不播放形变目标，表情或局部变形会缺失。')
-  if(r.flags.includes('SCALE_FROZEN'))notes.push('部分缩放轨道未导入。')
-  if(r.flags.includes('ALPHA_APPROXIMATED'))notes.push('透明材料和裁切只近似保留。')
+  if(r.repaired)notes.push(t('权重已估算。源文件有 '+r.repaired+' 个顶点缺失有效骨骼权重。两侧都从相邻三角形推算，分数不代表原始骨骼的准确度。',
+    'Missing skin weights on '+r.repaired+' vertices were inferred from adjacent triangles in both views. Scores cannot establish the accuracy of the original rig.'))
+  if(r.input>r.clips)notes.push(t('输入有 '+(r.input-r.clips)+' 段动作没有可播放的椭球轨道。',
+    (r.input-r.clips)+tPlural(r.input-r.clips,' clip has',' clips have')+' no playable ellipsoid tracks.'))
+  if(r.flags.includes('MORPH_BASE_MESH_ONLY'))notes.push(t('两侧都不播放形变目标，表情或局部变形会缺失。',
+    'Both views omit morph targets, so expressions or local deformations may be missing.'))
+  if(r.flags.includes('SCALE_FROZEN'))notes.push(t('部分缩放轨道未导入。',
+    'Some scale tracks were omitted.'))
+  if(r.flags.includes('ALPHA_APPROXIMATED'))notes.push(t('透明材料和裁切只近似保留。',
+    'Transparency and cutouts are approximate.'))
   if(r.motion!==null){
-    notes.push('共对照 '+num(r.poseFrames)+' 帧，最弱一帧的轮廓重合度为 '+pct(r.worstPose)+'。')
-    if(r.changes<r.clips)notes.push('其中 '+(r.clips-r.changes)+' 段在所取时刻未观察到画面变化。')
+    notes.push(t('共对照 '+num(r.poseFrames)+' 帧，最弱一帧的轮廓重合度为 '+pct(r.worstPose)+'。',
+    num(r.poseFrames)+' frames compared. Lowest motion IoU '+pct(r.worstPose)+'.'))
+    if(r.changes<r.clips)notes.push(t('其中 '+(r.clips-r.changes)+' 段在所取时刻未观察到画面变化。',
+    'No visible change at the sampled times in '+(r.clips-r.changes)+tPlural(r.clips-r.changes,' clip.',' clips.')))
   }
-  if(r.holes)notes.push('4 个静态复核角度中有 '+r.holes+' 个角度的可见孔洞数发生变化。')
-  if(r.motion!==null&&r.motion<.9)notes.push('弯曲处的误差较明显，一个椭球只跟随一个主要关节。')
-  notes.push('4 个复核视角中最低为 '+pct(r.worst)+'。')
-  text('limits',notes.join(''))
+  if(r.holes)notes.push(t('4 个静态复核角度中有 '+r.holes+' 个角度的可见孔洞数发生变化。',
+    'The hole count changed in '+r.holes+' of four validation views.'))
+  if(r.motion!==null&&r.motion<.9)notes.push(t('弯曲处的误差较明显，一个椭球只跟随一个主要关节。',
+    'Bends are less accurate because each ellipsoid follows one dominant joint.'))
+  notes.push(t('4 个复核视角中最低为 '+pct(r.worst)+'。',
+    'Lowest IoU across the four validation views '+pct(r.worst)+'.'))
+  text('limits',notes.join(t('',' ')))
+}
+function loadError(zh,en){
+  return Object.assign(new Error(t(zh,en)),{localized:()=>t(zh,en)})
 }
 async function payload(r,signal){
   const local=$('pair-'+r.id)
@@ -163,11 +205,11 @@ async function payload(r,signal){
     blob=new Blob([bytes])
   }else{
     const res=await fetch(r.path,{signal,credentials:'omit'})
-    if(!res.ok)throw new Error('下载失败 '+res.status)
+    if(!res.ok)throw loadError('下载失败 '+res.status,'Download failed · HTTP '+res.status)
     blob=await res.blob()
   }
-  if(blob.size!==r.length)throw new Error('样本大小不符')
-  if(!window.DecompressionStream)throw new Error('需要支持 gzip 解压的新版浏览器')
+  if(blob.size!==r.length)throw loadError('样本大小不符','Unexpected sample size')
+  if(!window.DecompressionStream)throw loadError('需要支持 gzip 解压的新版浏览器','Use a browser that supports gzip decompression.')
   return new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).json()
 }
 async function open(r){
@@ -185,8 +227,8 @@ async function open(r){
   $('overlay').hidden=false;$('retry').hidden=true
   $('actions').hidden=true;$('static').hidden=false
   $('surface').parentElement.hidden=true
-  text('loading','正在读取'+r.title+' · '+size(r.length))
-  text('static','正在准备同步对照…')
+  failure=null
+  loadingLabel(r)
   try{
     const loaded=await payload(r,job.signal)
     if(job!==task||job.signal.aborted)return
@@ -194,19 +236,19 @@ async function open(r){
     resize()
     const clips=adapted.clips
     for(const [id,c] of clips.entries())$('clip').add(new Option(c.name,id))
-    $('clip').add(new Option('初始姿态',-1))
+    $('clip').add(new Option(t('初始姿态','Rest pose'),-1))
     $('clip').value=clips.length?'0':'-1'
     $('surface').checked=true
     $('surface').parentElement.hidden=!raw.toon.maps.length
     $('actions').hidden=!clips.length;$('static').hidden=!!clips.length
-    text('static',r.input?'仅展示初始姿态 · 未导入形变动作':'静态模型 · 拖动任一侧同步旋转')
+    loadingLabel(r)
     $('overlay').hidden=true
     play(!prefersStill.matches&&!!clips.length)
   }catch(error){
     if(job!==task||job.signal.aborted)return
     free();raw=null
-    text('static','可切换其他样本')
-    text('loading',r.title+' 载入失败。'+error.message)
+    failure=error.localized||(()=>error.message)
+    loadingLabel(r)
     $('retry').hidden=false
   }
 }
@@ -251,6 +293,8 @@ function route(){
   const r=records.find(x=>x.id===location.hash.slice(1))||records[0]
   if(entry!==r||!adapted)open(r)
 }
+initLanguage(localize)
+localize()
 window.addEventListener('hashchange',route)
 window.addEventListener('pagehide',()=>{
   task?.abort();cancelAnimationFrame(resizeToken);free();raw=null

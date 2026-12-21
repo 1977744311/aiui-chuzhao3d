@@ -1,8 +1,10 @@
-# 用 Agent 编辑和检查 Chuzhao3D 模型
+# Author and check a Chuzhao3D model
 
-在电脑上用 Node.js 22 或以上运行。下文的 `TOOL` 是这个 Skill 自带的 `scripts/author.mjs`，仓库根目录也可使用 `npm run author --`。所有写命令都要求新的目标文件。读取校验、约束检查和导出不需要第三方依赖。
+**English** · [简体中文](authoring.zh-CN.md) · [API](api.md)
 
-## 从带动作的轮组开始
+Use Node.js 22+ on the desktop. In the repository run `npm run author --` or set `TOOL` as below. For a standalone installation point it to the skill’s `scripts/author.mjs`. Use fresh output paths. Validation and export need no third-party packages.
+
+## Edit an animated wheel
 
 ```sh
 TOOL=skills/aiui-chuzhao3d/scripts/author.mjs
@@ -16,14 +18,14 @@ node "$TOOL" build wheel-v2.json wheel.js
 node "$TOOL" rollback approved.json restored.json
 ```
 
-`revision` 是 JSON 内容的 SHA-256 摘要，写入预览报告和模型 JS 文件头。编辑前可把上次返回的摘要传入 `--revision`，源文件变化就停止写入。先把编辑写成一个操作数组。全部结构校验成功后才写新文件。几何问题在 `check` 阶段报告。回滚会从指定检查点恢复一个新文件。核对预览、检查和模型输出使用同一个版本。
+The JSON content hash is the `revision` recorded in the preview report and generated JS header. Pass the previous hash with `--revision` to stop an edit if the source changed. An edit writes a new file only after validating the whole batch. Check geometry separately. Rollback restores the specified checkpoint to a new file.
 
-最小项目示例
+## Minimal project
 
 ```json
 {
   "format": "chuzhao3d/1",
-  "name": "灯球",
+  "name": "Lamp",
   "params": {"width": 12, "accent": "#f79630"},
   "groups": [{
     "id": "lamp",
@@ -37,47 +39,41 @@ node "$TOOL" rollback approved.json restored.json
 }
 ```
 
-- 组名、部件名分别在全模型中唯一。可使用中文、字母、数字、点、短横线和下划线，以文字、数字或下划线开头。参数值支持有限数和六位十六进制颜色，使用 `"$参数名"` 整值引用。源文件只含数据。
-- 组的 `pose` 对应 SDK 姿态。关键帧可控制位置 `x/y/z` 和 `yaw/lean/spin/scale/breath`。位置使用绝对值，角度用度，时间用秒。每组每个通道只写一次。基础关节可用独立组和 `pivot` 表示。此版本没有骨骼蒙皮。
-- 默认部件为椭球。大小和方向用 `radii`、`tilt`、`splay`，也可用正交的三根半轴 `axes`。每根轴向量的长度就是相应半径。连杆用 `kind: "segment"`。材料可选 `color` 或 [material](api.md)。圆形标记 `marks` 中的每项包括 `at: [方位角, 仰角]`、`radius` 和 `color`，与动态呼吸互斥。
-- `param` 修改或新增参数，`set` 浅合并指定部件字段，值为 null 时删除字段。`rename` 同步修改规则引用，`remove` 删除部件。`pose` 合并组姿态，`tracks` 替换整组动画。以上用 `id` 选目标、`value` 提供新值。`addGroup`、`addPart`、`addRule` 各接收一项 `value`，添加部件时另给 `group`。用 `rules` 替换整个约束数组。删除时要在同批清理失效引用。
-- 需要在同一进程多轮改动时，从 `scripts/project.mjs` 引入 `Project`。使用 `checkpoint(name)`、`edit(operations, expectedRevision)`、`snapshot()` 和 `rollback(name)`。从 `scripts/inspect.mjs` 引入 `inspect`，把当前快照传给它。
+- Group names and part names must each be unique across the model. Use letters, numbers, dots, hyphens and underscores. Begin with a letter, number or underscore. Parameters accept finite numbers and six-digit hex colors. Reference a complete value as `"$radius"`. Keep the source data-only.
+- A group’s `pose` follows the SDK. Animate absolute `x/y/z` and `yaw/lean/spin/scale/breath` once per channel per group. Use degrees and seconds. Represent a simple joint with a group and `pivot`. These assemblies have no skeletal skinning.
+- Define an ellipsoid with `radii`, `tilt` and `splay`, or perpendicular semiaxis vectors in `axes`. Use `kind:"segment"` for a link. Supply `color` or [material](api.md#materials-and-visibility). Circular `marks` use `at:[azimuth,elevation]`, `radius` and `color`. Keep them separate from breathing.
+- Use `id` and `value` with `param`, `set`, `rename`, `pose` or `tracks`. `set` merges fields shallowly and removes null fields. `rename` updates rules. `pose` merges the pose. `tracks` replaces animation. With `remove`, clear stale references in the same batch. `addGroup`, `addPart` and `addRule` take one value. Specify `group` for `addPart`. `rules` replaces all constraints.
+- In a long-lived process, import `Project` from `scripts/project.mjs`. Use `checkpoint(name)`, `edit(operations, expectedRevision)`, `snapshot()` and `rollback(name)`. Pass a snapshot to `inspect` from `scripts/inspect.mjs`.
 
-## 正确解读检查报告
+## Interpret checks
 
-每条规则都用 `a`、`b` 指定一对部件。按时间采样后合并相同问题，输出峰值时刻、出现次数和 `suggestion` 修复提示。计算使用当前姿态下的世界坐标。
+Rules name parts `a` and `b` in world space. The report aggregates repeated findings with peak time, count and a `suggestion`.
 
-| 规则 | 表示什么 |
-|---|---|
-| `allow` | 两件可有意相交，免除未审阅重叠提醒 |
-| `separate` | 不允许体积穿插，允许刚好接触 |
-| `contact` | 两个椭球应当相切 |
-| `coaxial` | 两个中心应在平行于给定 `axis` 的同一条线上。轴可取 x、y 或 z，可给 `tolerance`。不检查轴向旋转 |
-| `distance` | 中心距满足给定的 `min` 和/或 `max`，单位与模型相同 |
+| Rule | Meaning |
+| --- | --- |
+| `allow` | Accept an intentional overlap |
+| `separate` | Permit touching, reject intersection |
+| `contact` | Require tangency |
+| `coaxial` | Require centers on one line parallel to `axis` (x, y or z), with optional `tolerance`. Rotation about the axis is unchecked |
+| `distance` | Constrain center distance using `min` or `max` or both |
 
-同一实体由多个基元拼合时，可以把这些基元的 `overlapGroup` 写成同一名称。检查器会忽略组内的默认重叠提醒，组间提醒按来源合并，保留最严重的部件对和触发次数。显式 `separate` 或 `contact` 的检查仍逐对执行。这个字段只用于桌面检查，运行时不携带。
+Use a shared `overlapGroup` for multiple primitives representing one solid. The checker suppresses default warnings within it and groups warnings between sources. Explicit pair constraints still apply. The runtime omits this field.
 
-相交由椭球接触函数判定。报告的 `scale` 表示两件以各自中心等比例缩放至相切所需的系数，小于 1 表示穿插。接近 1 有 0.000001 的数值容差。间隙、轴线和动画仅覆盖给出的规则和采样时刻。不会自动认定所有重叠都是错误。
+`scale` is the uniform factor that brings the pair into contact around their respective centers. Values below one indicate penetration, with tolerance 0.000001 near one. Sampling can miss brief errors. To reproduce a transient offset, put the cap in its own group and animate it from height 6 to 4 between 0.50 s and 0.51 s using `out` while the axle uses `in`. The endpoints agree while the middle diverges. Short spans get extra quarter, half and three-quarter checks. Try `--rate 240` for fast motion.
 
-`check` 或 `build` 遇到违反约束的部件会返回 1。超预算和未审阅的重叠默认给警告，`--strict` 也将警告视作失败。失败的构建不写文件。语法、输入或写入错误返回 2。`check --constraints-only` 只检查显式约束和预算。默认场景超过 8 个非空组或 144 件会整帧切到 JS。可通过 `createScene({capacity:1024})` 扩大部件队列，仍最多 8 个非空组。预算检查不能替代真机计时。
+`check` and `build` return 1 for violated constraints. Unreviewed overlaps and budget overruns are warnings unless `--strict` is set. `--constraints-only` checks explicit constraints and budgets. A failed build writes no model. Syntax, input and write failures return 2. More than eight nonempty groups or 144 parts trigger whole-frame JS fallback by default. `capacity:1024` extends only the part queue.
 
-## 看实际画面
+## Verify and integrate
 
-需要本地 PNG 时，仓库根目录先执行 `npm ci`。独立安装 Skill 时，可在 Skill 目录安装可选开发依赖 `@napi-rs/canvas@1.1.1`。PNG 预览之外的指令都不需要此依赖。
+Run `npm ci` in the checkout or add `@napi-rs/canvas@1.1.1` to the standalone skill for PNG previews.
 
 ```sh
 node "$TOOL" preview wheel-v2.json wheel.png --time 0.25 > view-report.json
 ```
 
-每行是同一机位。列从左至右为逐像素、轮廓和中心排序。`changedPixels` 统计与同一视角逐像素模式的 RGBA 差异，`silhouettePixels` 比较透明度至少 128 的前景。颜色、抗锯齿和投影都会影响结果，不能把所有差异计为穿模。对敏感部位补充动作极值、背面和仰视。可选 `--backend js` 或 `--backend wasm`，用 `--flat` 关闭高光。
+Each row shows depth, contour and painter at the same camera. `changedPixels` counts RGBA differences against depth. `silhouettePixels` compares foreground at alpha ≥ 128. Color, antialiasing and projection can also affect these counts. Inspect extreme poses, back and underside views. Select `--backend js` or `--backend wasm` and optionally `--flat`.
 
-在 SDK 仓库运行 `npm run assembly -- wheel-v2.json dist/wheel` 可生成不含编辑器的新 AIUI 工程。用 `inklab-e2e "$PWD/dist/wheel" --scenario assembly --no-video` 检查三档切换、转向和回到原位。要集成到已有应用，直接导入生成的模型 JS 和 SDK，在初始化时调用一次 `createAssembly(asset)`。每帧 `rig.draw(ctx,scene,camera,time)` 复用对象。使用自己的动画循环时，可调用 `rig.sample(time)` 后将 `rig.models` 送给场景。
-
-## 复现一段短暂的轮盖偏心
-
-从示例的 `wheel.parts` 取出 `cap`，放到独立的组 `cap-motion`。轮胎与车轴同时从 0.5 秒时的高度 6 降到 0.51 秒时的高度 4，使用 `in`，轮盖在相同时间与高度之间使用 `out`。虽然关键帧端点重合，两条曲线在中间会分开。检查器会为不到三个采样间隔的片段额外检查 1/4、1/2、3/4 时刻。快速动作还可用 `--rate 240` 复核。仍需注意离散采样可能漏掉极短的问题。
-
-在画布中使用编译结果
+Run `npm run assembly -- wheel-v2.json dist/wheel --lang=en` in the SDK checkout. With InkLab installed, run `inklab-e2e "$PWD/dist/wheel" --scenario assembly --no-video` for visibility switching and rotation. For an existing app create the assembly once.
 
 ```js
 import { createAssembly, createScene, clearSceneCache } from './chuzhao3d.js'
@@ -96,4 +92,4 @@ export function unload() {
 }
 ```
 
-先停止本页的绘制调度，再释放场景。与其他页面共享引擎时，只在最后一个页面卸载时清空空闲缓存。
+Stop scheduling before disposal. Clear the shared idle cache only when its last user unloads.

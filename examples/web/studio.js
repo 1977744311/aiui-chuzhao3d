@@ -1,6 +1,7 @@
 import { createScene, createSpring, clearSceneCache } from '../aiui/chuzhao3d.js'
 import { exhibits, repository } from './catalog.js'
 import { backdrop } from './sky.js'
+import { initLanguage, t } from './language.js'
 
 const el = id => document.getElementById(id)
 const canvas = el('view'), ctx = canvas.getContext('2d')
@@ -10,7 +11,7 @@ let active = catalog[0], background = null, inView = true
 const initial = new URL(location.href).searchParams
 const visibility = el('visibility')
 const quality = el('mode'), targetRate = el('target')
-const levels = {full:'完整高光',balanced:'均衡',economy:'精简'}
+const levels = {full:['完整高光','Full'],balanced:['均衡','Balanced'],economy:['精简','Economy']}
 function angleParam(key,lo,hi,fallback) {
   const value = initial.get(key)
   return value?.trim() && Number.isFinite(+value) && +value>=lo && +value<=hi ? +value : fallback
@@ -101,12 +102,13 @@ function tick(now) {
   const stats = active[mono ? 'mono' : 'color'].draw(ctx,scene,options)
   if (quality.value==='auto') {
     const state = stats.auto
-    const text = state ? '目标 ' + state.targetFPS + ' FPS · ' + levels[state.level] + ' · 简化 ' + state.simplified + ' 件' : '当前画布仅支持平涂'
+    const text = state ? t('目标 ','Target ') + state.targetFPS + ' FPS · ' + t(...levels[state.level]) +
+      ' · ' + state.simplified + t(' 件已简化',' simplified') : t('当前画布仅支持平涂','Flat shading only on this canvas')
     if (el('qualityState').textContent!==text) el('qualityState').textContent=text
   }
-  el('stats').textContent = (stats.backend === 'wasm' ? 'Wasm' : 'JS') + ' · ' + stats.submitted + ' 个部件'
+  el('stats').textContent = (stats.backend === 'wasm' ? 'Wasm' : 'JS') + ' · ' + stats.submitted + t(' 个部件',' parts')
   const direction = Math.round(orbit > 180 || orbit < -180 ? ((orbit+180)%360+360)%360-180 : orbit)
-  el('angle').textContent = '俯仰 ' + Math.round(pitch) + '°'
+  el('angle').textContent = t('俯仰 ','Pitch ') + Math.round(pitch) + '°'
   el('heading').textContent = direction + '°'
   el('yaw').value = direction
   if (playing || circle>0) refresh()
@@ -114,7 +116,7 @@ function tick(now) {
 function syncPlay() {
   last = null
   if (!playing) split.reset(target)
-  el('play').textContent = playing ? '暂停' : '播放'
+  playLabel()
   el('play').classList.toggle('paused',!playing)
   refresh()
 }
@@ -126,7 +128,7 @@ function zoom(value) {
 function stopOrbit() {
   circle = 0
   yaw = ((yaw+180)%360+360)%360-180
-  el('orbit').textContent = '环绕一周'
+  orbitLabel()
   el('orbit').setAttribute('aria-pressed','false')
 }
 el('orbit').onclick = () => {
@@ -134,7 +136,7 @@ el('orbit').onclick = () => {
   else {
     circle = 360
     last = null
-    el('orbit').textContent = '停止环绕'
+    orbitLabel()
     el('orbit').setAttribute('aria-pressed','true')
   }
   refresh()
@@ -160,7 +162,7 @@ el('play').onclick = () => { if (circle>0) stopOrbit(); playing = !playing; sync
 el('explode').onclick = () => {
   target = 1-target
   el('explode').setAttribute('aria-pressed',String(!!target))
-  el('explode').textContent = target ? '组装模型' : '拆解模型'
+  assemblyLabel()
   if (!playing || reduce) split.reset(target)
   refresh()
 }
@@ -219,24 +221,46 @@ document.addEventListener('visibilitychange',() => {
   refresh()
 })
 
+function playLabel() { el('play').textContent = playing ? t('暂停','Pause') : t('播放','Play') }
+function orbitLabel() { el('orbit').textContent = circle ? t('停止环绕','Stop') : t('环绕一周','Orbit') }
+function assemblyLabel() { el('explode').textContent = target ? t('组装模型','Assemble') : t('拆解模型','Explode') }
+function caption(entry) {
+  const n=String(catalog.indexOf(entry)+1).padStart(2,'0')
+  el('edition').textContent=n+'  /  '+t(entry.english,entry.labelEn).toUpperCase()
+  el('title').textContent=t(entry.title,entry.english)
+  el('description').textContent=t(entry.caption,entry.captionEn)
+  canvas.setAttribute('aria-label',t(entry.title+'三维模型，拖动或用方向键旋转，空格切换播放',
+    entry.english+'. Drag or use arrow keys to orbit. Press Space to play or pause.'))
+}
+function localizeView() {
+  caption(active)
+  for (const [i,item] of catalog.entries()) {
+    const button=gallery.children[i]
+    const title=t(item.title,item.english), label=t(item.label,item.labelEn)
+    button.setAttribute('aria-label',title+' · '+label)
+    button.querySelector('strong').textContent=title
+    button.querySelector('span span').textContent=label
+  }
+  playLabel()
+  orbitLabel()
+  assemblyLabel()
+  el('copy').textContent=t('复制代码','Copy code')
+  refresh()
+}
 function select(entry,writeURL = false) {
   active=entry
   scene?.resetQuality()
   for (const [i,item] of catalog.entries()) {
     gallery.children[i].setAttribute('aria-pressed',String(item===entry))
   }
-  const n=String(catalog.indexOf(entry)+1).padStart(2,'0')
-  el('edition').textContent=n+'  /  '+entry.english.toUpperCase()
-  el('title').textContent=entry.title
-  el('description').textContent=entry.caption
+  caption(entry)
   el('source').href=repository+'/blob/main/'+entry.source
-  canvas.setAttribute('aria-label',entry.title+'三维模型，拖动或用方向键旋转，空格切换播放')
   canvas.parentElement.dataset.model=entry.id
   releaseBackground()
   target=0
   split.reset(0)
   el('explode').setAttribute('aria-pressed','false')
-  el('explode').textContent='拆解模型'
+  assemblyLabel()
   reset()
   if (writeURL) storeView()
 }
@@ -246,7 +270,6 @@ function thumbnails() {
   for (const item of catalog) {
     const button=document.createElement('button')
     button.className='model'
-    button.setAttribute('aria-label',item.title+' · '+item.label)
     button.dataset.model=item.id
     const icon=document.createElement('canvas')
     icon.width=200
@@ -256,8 +279,6 @@ function thumbnails() {
     const copy=document.createElement('span')
     const title=document.createElement('strong')
     const label=document.createElement('span')
-    title.textContent=item.title
-    label.textContent=item.label
     copy.append(title,label)
     button.append(icon,copy)
     button.onclick=()=>select(item,true)
@@ -296,12 +317,14 @@ el('copy').onclick=async () => {
     selection.addRange(range)
     try { ok=document.execCommand('copy') } catch {}
   }
-  el('copy').textContent=ok?'已复制':'已选中，请复制'
-  setTimeout(()=>{el('copy').textContent='复制代码'},2000)
+  el('copy').textContent=ok?t('已复制','Copied'):t('已选中，请复制','Selected. Copy now.')
+  setTimeout(()=>{el('copy').textContent=t('复制代码','Copy code')},2000)
 }
+initLanguage(localizeView)
 thumbnails()
 compare()
 select(catalog.find(item=>item.id===initial.get('model')) || catalog[0])
+localizeView()
 yaw = angleParam('yaw',-180,180,yaw)
 pitch = angleParam('pitch',-62,80,pitch)
 new ResizeObserver(resize).observe(canvas)
@@ -323,8 +346,3 @@ window.addEventListener('pagehide',()=>{
   releaseBackground()
 })
 window.addEventListener('pageshow',()=>{if(!scene)resize()})
-
-// The gallery may be downloaded independently of the optional converter.
-if(location.protocol==='file:')for(const a of document.querySelectorAll('a.lab')){
-  a.href=new URL(a.getAttribute('href'),'https://1977744311.github.io/aiui-chuzhao3d/').href
-}

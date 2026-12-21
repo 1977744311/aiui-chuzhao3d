@@ -1,4 +1,5 @@
 // Prepare a fresh AIUI project from a data-only model. No network or device side effects.
+import {demoArguments,localizeDemo} from './demo-language.mjs'
 import {readFileSync,writeFileSync,copyFileSync,mkdirSync} from 'node:fs'
 import {resolve,dirname,join} from 'node:path'
 import {fileURLToPath} from 'node:url'
@@ -7,8 +8,9 @@ import {inspect} from '../skills/aiui-chuzhao3d/scripts/inspect.mjs'
 import {frame} from '../skills/aiui-chuzhao3d/scripts/preview.mjs'
 
 const root=fileURLToPath(new URL('..',import.meta.url))
-const [file,dir]=process.argv.slice(2)
-if(!file||!dir)throw new Error('node scripts/assembly.mjs <project.json> <fresh-app-directory>')
+const {args,language}=demoArguments()
+const [file,dir]=args
+if(!file||!dir)throw new Error('node scripts/assembly.mjs <project.json> <fresh-app-directory> [--lang=en]')
 const source=JSON.parse(readFileSync(file,'utf8'))
 const count=source.groups.reduce((n,g)=>n+g.parts.length,0)
 const report=inspect(source,{capacity:count>144?1024:144})
@@ -33,4 +35,5 @@ put('asset.js','export const camera = '+JSON.stringify(camera)+'\nexport const a
 put('pages/index/index.ink',readFileSync(join(root,'examples/assembly.ink')))
 put('e2e/scenarios/assembly.mjs',readFileSync(join(root,'tests/inklab/assembly.mjs'),'utf8')
   .replace('__COUNT__',String(report.budget.parts)).replace('__BACKEND__',report.budget.fallback?'js':'wasm'))
+localizeDemo(target,'assembly',language)
 console.log(JSON.stringify({revision:report.revision,budget:report.budget,warnings:report.warnings}))

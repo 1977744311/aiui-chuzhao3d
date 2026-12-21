@@ -1,10 +1,19 @@
-# 用不同来源的模型验证转换
+# Reproduce the GLB comparisons
 
-[同步对照](https://1977744311.github.io/aiui-chuzhao3d/compare.html) · [结果与署名](../../../docs/v0.5.md) · [输入清单](fixtures.json) · [逐样本数据](../../../docs/data/grains.json)
+**English** · [简体中文](README.zh-CN.md) · [Gallery](https://1977744311.github.io/aiui-chuzhao3d/compare.html?lang=en) · [Credits](../../../docs/credits.md) · [Inputs](fixtures.json) · [Results](../../../docs/data/grains.json)
 
-## 重跑命令行验证
+## Rebuild just the page
 
-在仓库根目录使用 Node.js 22，先安装开发与转换工具依赖。输出目录必须是新目录。
+From the repository root, use Node.js 22+ and install both sets of dependencies with `npm ci` and `npm --prefix tools/glb ci`. The published pairs include the mesh reference and converted ellipsoids. These commands reuse them without changing the data or downloading inputs.
+
+```sh
+npm run gallery:glb -- --published docs
+npm run gallery:glb -- --published dist/offline --offline
+```
+
+Use `npm start` for the HTTP version or open `dist/offline/compare.html` directly.
+
+## Recompute the measurements
 
 ```sh
 npm ci
@@ -15,17 +24,15 @@ mkdir -p dist
 npm run study:glb -- dist/glb-cache dist/study --download
 ```
 
-只有 `--download` 会取回尚未缓存的样本。下载地址固定到提交，SHA-256 不匹配就拒绝该文件。也可自行将 [清单](fixtures.json) 中的 `id.glb` 放入缓存，省略 `--download`。`--development`、`--holdout`、`--unseen` 可分别选取 13、7、5 个样本。完整取样经过两次转换，逐个启动独立的 Node 进程。限制 V8 老生代到 320 MiB，完整 RSS 还包括原生图像、堆外缓冲和 WebAssembly。
+Only `--download` fetches missing assets. The [manifest](fixtures.json) pins revisions and SHA-256 hashes. Supply `id.glb` files in the cache to work offline. Select `--development`, `--holdout` or `--unseen` for the 13, 7 or 5 model subsets. Runs use a separate process per input with a 320 MiB V8 old-space limit. Native images, buffers and Wasm also contribute to RSS.
 
-每个输入使用 `toon`，椭球上限 1,024，空间网格参数 72，`detail=auto`，颜色层边长上限 320，精确遮挡。不会根据输入名称选择拟合规则。`original.json` 与 `renamed.json` 记录去除名称后的几何与轨道摘要、逐帧 RGBA 摘要。`rename.mjs` 仅重写 GLB 的 JSON 名称和文件名，保留二进制块以及原节点、蒙皮和动画关系。
+- [measure.mjs](measure.mjs) uses `toon`, a 1,024-part limit, grid 72, automatic surface colors up to 320 pixels and per-pixel visibility. glTF Validator checks inputs and re-exports.
+- [rename.mjs](rename.mjs) changes names without changing binary data, hierarchy, skins or clips. Compare geometry, tracks and frame hashes in `original.json` and `renamed.json`.
+- [frames.mjs](frames.mjs) compares triangles and ellipsoids at two angles and three times per clip. The source determines the framing. Both sides use the same inferred skin weights. The reference has base color, textures up to 1,024 pixels, four skin weights and no morph targets.
 
-- [measure.mjs](measure.mjs) 按同一套设置生成椭球并重新导出标准 GLB，分别调用 glTF Validator 检查源文件和输出。
-- [frames.mjs](frames.mjs) 独立绘制原始三角形与实时椭球。每段动作取两个相机角度、三个时刻，共六帧。若原网格接近画面边框，只由原网格决定整段缩放，两边和改名复测共用。报告保留空帧、裁切、最低分与各片段明细。
-- 原网格参照使用基础颜色、至多 1,024 像素长边的贴图和四权重蒙皮，不模拟形变目标。源权重缺损时，左右两侧都使用相邻顶点推断的结果。`pair.bin` 是对照页使用的 gzip 压缩数据，内含独立的 `mesh` 和 `toon`。运行椭球只需后者。
+## Reopen in Blender and test the browser
 
-## Blender 回读与浏览器测试
-
-下列命令以 Blender 5.2、Chrome 和 Python Playwright 为例。`verify.py` 在干净的 Blender 后台进程中回读每个导出，校验物体、三角形、带贴图部件和动作数，切换各动作并抽取三个时刻。记录中出现中心移动仅说明有变化，不代表每个姿态正确。
+Use Blender 5.2, Chrome and Python Playwright. The [Blender check](verify.py) counts objects, triangles, textured parts and actions and samples three times per clip. Motion alone cannot verify every pose.
 
 ```sh
 for d in dist/study/*/; do
@@ -40,13 +47,13 @@ uv run --no-project --with playwright python tools/glb/study/check_converter.py 
 node tools/glb/study/check_downloads.mjs dist/browser-exports
 ```
 
-第一条画廊构建命令创建单独的对照页和按需读取的样本，浏览器通过 HTTP 访问。离线构建会将公开样本打包到单个 HTML。仓库的 `npm start` 提供已发布版本的首页、转换页和同步对照页。要在本地重新生成发布页，指定 `docs` 作为画廊输出目录，并将总览图写入 `docs/grains.webp`。
+The online page reads model pairs on demand. The offline page embeds them. The gallery builder emits a complete data directory when supplied with a study run.
 
-## 内存复测
+## Check memory
 
 ```sh
 node --expose-gc --max-old-space-size=224 benchmarks/toon-memory.mjs dist/study/Fox/toon.json 240
 uv run --no-project --with playwright python tools/glb/study/memory_browser.py dist/glb-cache/Fox.glb dist/browser-memory.json 48
 ```
 
-两项测试主动请求回收。第一项保留所有已释放的句柄，用于观察外部缓冲是否被句柄间接引用。第二项在真实离线页面反复导入公开样本与随包潜航器，观察 JS 堆、DOM 和转换线程。两者都不能代替眼镜端长期运行测试。
+Both tests request garbage collection. The first retains disposed handles to detect buffers they may still reference. The second alternates the public model and the included submersible in the offline converter and checks heap, DOM and workers. Measure glasses memory separately.

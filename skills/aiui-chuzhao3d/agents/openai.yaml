@@ -1,4 +1,4 @@
 interface:
   display_name: "AIUI Chuzhao3D"
-  short_description: "用 Chuzhao3D 在 Rokid AIUI 眼镜上搭建椭球模型、驱动动作并验证遮挡"
+  short_description: "Build 3D scenes for Rokid AIUI · 椭球建模、动画与遮挡检查"
   default_prompt: "使用 $aiui-chuzhao3d 在当前 AIUI 页面加入可旋转的命名部件模型，检查装配和三档画面，保留现有画布调度。"
