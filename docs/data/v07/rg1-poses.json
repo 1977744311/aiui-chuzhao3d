@@ -1,0 +1,347 @@
+{
+  "sdkSha256": "779833e81f5e26551d8a0ca8af2371cd0233db271234e97d5c131d8d85620c0f",
+  "visibility": "contour",
+  "modes": [
+    {
+      "backend": "wasm",
+      "buffered": false
+    },
+    {
+      "backend": "js",
+      "buffered": false
+    },
+    {
+      "backend": "js",
+      "buffered": true
+    },
+    {
+      "backend": "wasm",
+      "buffered": true
+    }
+  ],
+  "poses": [
+    {
+      "time": 0,
+      "yaw": -43,
+      "pitch": 14,
+      "spread": 0,
+      "mono": false,
+      "quality": "gloss",
+      "zoom": 1.12
+    },
+    {
+      "time": 0.34,
+      "yaw": 0,
+      "pitch": 0,
+      "spread": 0,
+      "mono": true,
+      "quality": "gloss",
+      "zoom": 1.12
+    },
+    {
+      "time": 0.87,
+      "yaw": 38,
+      "pitch": 23,
+      "spread": 1,
+      "mono": false,
+      "quality": "flat",
+      "zoom": 1.12
+    },
+    {
+      "time": 1.21,
+      "yaw": 84,
+      "pitch": -16,
+      "spread": 0,
+      "mono": true,
+      "quality": "flat",
+      "zoom": 1.12
+    },
+    {
+      "time": 1.84,
+      "yaw": 167,
+      "pitch": 8,
+      "spread": 1,
+      "mono": true,
+      "quality": "gloss",
+      "zoom": 1.12
+    },
+    {
+      "time": 2.23,
+      "yaw": -126,
+      "pitch": 42,
+      "spread": 0,
+      "mono": false,
+      "quality": "gloss",
+      "zoom": 1.12
+    },
+    {
+      "time": 2.53,
+      "yaw": -16,
+      "pitch": 12,
+      "spread": 1,
+      "mono": true,
+      "quality": "flat",
+      "zoom": 1.12
+    },
+    {
+      "time": 3.77,
+      "yaw": -67,
+      "pitch": 29,
+      "spread": 0,
+      "mono": false,
+      "quality": "flat",
+      "zoom": 1.12
+    }
+  ],
+  "rows": [
+    {
+      "hashes": [
+        "3c73a4782cbd5234f67e883a0de00c00e1abf9130b08289214c65f709afd2a17",
+        "0488462efbda16ac172ed203945db33c93298589da013af3854eebfc17d7fa2b",
+        "0488462efbda16ac172ed203945db33c93298589da013af3854eebfc17d7fa2b",
+        "b75f6a361d2e19d7c0735ef6f0c841180fa0e52edb0f735b062472741f5749e4"
+      ],
+      "wasmDirectBuffered": {
+        "changed": 2268,
+        "above24": 154,
+        "max": 88
+      },
+      "jsDirectBuffered": {
+        "changed": 0,
+        "above24": 0,
+        "max": 0
+      },
+      "directWasmJS": {
+        "changed": 1898,
+        "above24": 99,
+        "max": 68
+      },
+      "bufferedWasmJS": {
+        "changed": 4122,
+        "above24": 253,
+        "max": 88
+      }
+    },
+    {
+      "hashes": [
+        "658cd78cdf51e8ed6256bbdbc13f937e14ba9f3a848a7939c06f76d4db2d561a",
+        "922ad554a96ddad3e9a0000d28feebd3c2972416e956238bfd9bd022263da404",
+        "922ad554a96ddad3e9a0000d28feebd3c2972416e956238bfd9bd022263da404",
+        "239c9656d9bba4232027d94aedd8764878ca907935e633fde4b6c1f6dba6b520"
+      ],
+      "wasmDirectBuffered": {
+        "changed": 1183,
+        "above24": 28,
+        "max": 52
+      },
+      "jsDirectBuffered": {
+        "changed": 0,
+        "above24": 0,
+        "max": 0
+      },
+      "directWasmJS": {
+        "changed": 1379,
+        "above24": 16,
+        "max": 75
+      },
+      "bufferedWasmJS": {
+        "changed": 2514,
+        "above24": 44,
+        "max": 75
+      }
+    },
+    {
+      "hashes": [
+        "108c424be880aef931f2e2caac228e3b39c1fb3b5f442aed27efc8d47538dae7",
+        "108c424be880aef931f2e2caac228e3b39c1fb3b5f442aed27efc8d47538dae7",
+        "108c424be880aef931f2e2caac228e3b39c1fb3b5f442aed27efc8d47538dae7",
+        "108c424be880aef931f2e2caac228e3b39c1fb3b5f442aed27efc8d47538dae7"
+      ],
+      "wasmDirectBuffered": {
+        "changed": 0,
+        "above24": 0,
+        "max": 0
+      },
+      "jsDirectBuffered": {
+        "changed": 0,
+        "above24": 0,
+        "max": 0
+      },
+      "directWasmJS": {
+        "changed": 0,
+        "above24": 0,
+        "max": 0
+      },
+      "bufferedWasmJS": {
+        "changed": 0,
+        "above24": 0,
+        "max": 0
+      }
+    },
+    {
+      "hashes": [
+        "392697953223790bb90682ee9219dcbd89fc21924f55269943cff673ff649e52",
+        "392697953223790bb90682ee9219dcbd89fc21924f55269943cff673ff649e52",
+        "392697953223790bb90682ee9219dcbd89fc21924f55269943cff673ff649e52",
+        "392697953223790bb90682ee9219dcbd89fc21924f55269943cff673ff649e52"
+      ],
+      "wasmDirectBuffered": {
+        "changed": 0,
+        "above24": 0,
+        "max": 0
+      },
+      "jsDirectBuffered": {
+        "changed": 0,
+        "above24": 0,
+        "max": 0
+      },
+      "directWasmJS": {
+        "changed": 0,
+        "above24": 0,
+        "max": 0
+      },
+      "bufferedWasmJS": {
+        "changed": 0,
+        "above24": 0,
+        "max": 0
+      }
+    },
+    {
+      "hashes": [
+        "33adcc08bff8f3f49305d96c26cf92bcbd6721500468b6cd34a213ace5cf5fad",
+        "ed89c1c11039dfd885c6957d90ba3f843d7aa123b7ce52680e4bab019f4dd96e",
+        "ed89c1c11039dfd885c6957d90ba3f843d7aa123b7ce52680e4bab019f4dd96e",
+        "33adcc08bff8f3f49305d96c26cf92bcbd6721500468b6cd34a213ace5cf5fad"
+      ],
+      "wasmDirectBuffered": {
+        "changed": 0,
+        "above24": 0,
+        "max": 0
+      },
+      "jsDirectBuffered": {
+        "changed": 0,
+        "above24": 0,
+        "max": 0
+      },
+      "directWasmJS": {
+        "changed": 3344,
+        "above24": 49,
+        "max": 65
+      },
+      "bufferedWasmJS": {
+        "changed": 3344,
+        "above24": 49,
+        "max": 65
+      }
+    },
+    {
+      "hashes": [
+        "ad97fdecfe68b833c0f1ab123f43b5f0223ef49e4938661a3a6171b3c7e4c24a",
+        "80161a66968419e36bf3ff4cfcb2a3aa0c69914ffc431c20628aadf41d2e328f",
+        "80161a66968419e36bf3ff4cfcb2a3aa0c69914ffc431c20628aadf41d2e328f",
+        "ad97fdecfe68b833c0f1ab123f43b5f0223ef49e4938661a3a6171b3c7e4c24a"
+      ],
+      "wasmDirectBuffered": {
+        "changed": 0,
+        "above24": 0,
+        "max": 0
+      },
+      "jsDirectBuffered": {
+        "changed": 0,
+        "above24": 0,
+        "max": 0
+      },
+      "directWasmJS": {
+        "changed": 4275,
+        "above24": 102,
+        "max": 80
+      },
+      "bufferedWasmJS": {
+        "changed": 4275,
+        "above24": 102,
+        "max": 80
+      }
+    },
+    {
+      "hashes": [
+        "ccd11e4025f15851994d471173dfdac28899641a8a740e80079370ae37582484",
+        "ccd11e4025f15851994d471173dfdac28899641a8a740e80079370ae37582484",
+        "ccd11e4025f15851994d471173dfdac28899641a8a740e80079370ae37582484",
+        "ccd11e4025f15851994d471173dfdac28899641a8a740e80079370ae37582484"
+      ],
+      "wasmDirectBuffered": {
+        "changed": 0,
+        "above24": 0,
+        "max": 0
+      },
+      "jsDirectBuffered": {
+        "changed": 0,
+        "above24": 0,
+        "max": 0
+      },
+      "directWasmJS": {
+        "changed": 0,
+        "above24": 0,
+        "max": 0
+      },
+      "bufferedWasmJS": {
+        "changed": 0,
+        "above24": 0,
+        "max": 0
+      }
+    },
+    {
+      "hashes": [
+        "142f8b38c4118965425e6fdf6a6ca60394619d83de9adbc85a901065816d38b9",
+        "fd11392de75d76c4a268b6aa220ae540963b0a1cb2cf04c85d790330b16330b5",
+        "fd11392de75d76c4a268b6aa220ae540963b0a1cb2cf04c85d790330b16330b5",
+        "142f8b38c4118965425e6fdf6a6ca60394619d83de9adbc85a901065816d38b9"
+      ],
+      "wasmDirectBuffered": {
+        "changed": 0,
+        "above24": 0,
+        "max": 0
+      },
+      "jsDirectBuffered": {
+        "changed": 0,
+        "above24": 0,
+        "max": 0
+      },
+      "directWasmJS": {
+        "changed": 7,
+        "above24": 0,
+        "max": 8
+      },
+      "bufferedWasmJS": {
+        "changed": 7,
+        "above24": 0,
+        "max": 8
+      }
+    }
+  ],
+  "interaction": [
+    "0 -43 wasm 57",
+    "1 -43 wasm 57",
+    "1 -8 wasm 57",
+    "0 -8 wasm 57",
+    "0 -43 wasm 57",
+    "0 -43 wasm 57"
+  ],
+  "reopened": true,
+  "width": 480,
+  "height": 640,
+  "images": {
+    "flight-0.png": "fddc0cbd8913c96d46957cd8126238bdbee420fddfa11f7f3657de02670c7448",
+    "flight-1.png": "a6c113d698a210847f23ea35bbaf758b3fd2dea1850223c5e6cf7a600d508bfc"
+  },
+  "navigation": {
+    "returned": true,
+    "ended": false,
+    "dismissed": false,
+    "launcher": false,
+    "dropped": 1,
+    "reopened": true,
+    "from": "1 -43",
+    "to": "0 -43"
+  }
+}

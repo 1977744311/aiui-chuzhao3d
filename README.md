@@ -13,14 +13,15 @@ JavaScript 和 WebAssembly 打包在同一个 JS 模块中，可在 Canvas 2D �
   <a href="docs/data/rg2/flight-0.png"><img src="docs/data/rg2/flight-0.png" width="40%" alt="同一架飞机在二代 RG 眼镜上的单绿系统截图"></a>
 </p>
 
-**同一份[飞机模型](examples/aiui/models/flight.js)，两种显示效果。** 左侧是浏览器全彩动画，右侧是二代 RG 真机系统截图。眼镜上轻点拆解或组装，滑动旋转。浏览器里可切换单绿预览，或[从机翼下方检查遮挡](https://1977744311.github.io/aiui-chuzhao3d/?model=plane&yaw=68&pitch=-26&paused=1)。
+**同一份[飞机模型](examples/aiui/models/flight.js)，两种显示效果。** 左侧是浏览器全彩动画，右侧是早期的二代 RG 系统截图。[查看 v0.7.0 的一代 RG 单绿实测](docs/v0.7.md#一代眼镜的交互和截图)。眼镜上轻点拆解或组装，滑动旋转。浏览器里可切换单绿预览，或[从机翼下方检查遮挡](https://1977744311.github.io/aiui-chuzhao3d/?model=plane&yaw=68&pitch=-26&paused=1)。
 
 ## 核心能力
 
 - **参数化椭球建模**。用中心和三根半轴定义一个椭球。调整半轴长度和朝向，就能组合出圆润的 Q 版角色和机械模型。
 - **动作与相机**。用关键帧驱动眨眼，用弹簧平滑转向。相机支持环绕、俯仰、翻滚和缩放。
 - **曲面与遮挡**。眼睛、徽标和条纹跟随曲面转动。默认逐像素判断前后关系，也可以根据帧预算选择轮廓采样或中心排序。
-- **轻量运行时**。v0.6.0 的 [chuzhao3d.js](chuzhao3d.js) 为 117,458 字节（114.7 KiB），模型另计。优先用 Wasm 计算，不支持时可走 JavaScript。
+- **自动画质**。可按绘制负载减少小部件的高光，保持相机、贴花和遮挡方式不变。[在星环模型上试用](https://1977744311.github.io/aiui-chuzhao3d/?model=planet&quality=auto&targetFPS=25)。
+- **轻量运行时**。v0.7.0 的 [chuzhao3d.js](chuzhao3d.js) 为 123,569 字节（120.7 KiB），模型另计。优先用 Wasm 计算，不支持时可走 JavaScript。
 
 | 可交互示例 | 部件 / 变换组 | 试试看 | 源码 |
 | --- | ---: | --- | --- |
@@ -39,22 +40,39 @@ AIUI 页面可以直接提交画面，连续动画也可交给 [AIUI Canvas Boos
 
 ## 真机性能
 
-**v0.6.0 的逐像素遮挡在一代 RG 上跑到 27.58 FPS，在二代 RG 上跑到 29.16 FPS。** 与 v0.5.0 相比，两代的短测帧率都达到原来的约 2.4 倍。
+v0.7.0 复用固定纬线的采样方向，还允许不同模型共享相同材质。需要时可用 `createScene({ quality:'auto', targetFPS:25 })` 开启自动画质。默认仍是逐像素遮挡和完整高光。
 
-同一副眼镜上对比两个版本，使用 57 个椭球组成的「云端邮差」、480 × 352 画布、单绿高光、Wasm 和 Canvas Boost 双缓冲。三档轮换九段，每段取中间 6 秒。下表是 Android 系统合成帧率，单位为 FPS。
+**一代 RG 实测。** 在同一应用内轮流运行旧版高光、新版高光和新版自动画质。每个场景跑三轮，轮换最先出场的设置。使用 480 × 352、单绿配色、Wasm 和 Canvas Boost 双缓冲。下表为 Android 系统合成帧率。
 
-| 遮挡模式 | 一代 RG · v0.5.0 → v0.6.0 | 二代 RG · v0.5.0 → v0.6.0 |
+| 模型与遮挡方式 | v0.6 高光 FPS | v0.7 高光 FPS | v0.7 自动 FPS |
+| --- | ---: | ---: | ---: |
+| [云端邮差 · 逐像素](https://1977744311.github.io/aiui-chuzhao3d/performance.html#plane) | 23.07 | 22.35 | 22.67 |
+| [云端邮差 · 轮廓采样](https://1977744311.github.io/aiui-chuzhao3d/performance.html#contour) | 38.92 | 38.89 | 39.03 |
+| [云端邮差 · 中心排序](https://1977744311.github.io/aiui-chuzhao3d/performance.html#painter) | 59.35 | 59.35 | 59.56 |
+| [星环观测站 · 逐像素](https://1977744311.github.io/aiui-chuzhao3d/performance.html#planet) | 16.96 | 19.57 | 20.43 |
+| [四模型轮换 · 轮廓采样](https://1977744311.github.io/aiui-chuzhao3d/performance.html#cycle) | 30.51 | 32.80 | 31.57 |
+
+星环模型用到 5 条固定纬线，固定高光快了 **15.4%**。四模型轮换快了 **7.5%**。飞机逐像素在这组测试里慢了 **3.1%**。自动画质在星环上有额外收益，在四模型轮换时反而稍慢，建议先测默认高光。
+
+<details>
+<summary>分别启动两个版本时，新版更常掉帧。展开看八轮对照及空闲后复测</summary>
+
+单独安装同一套 57 件「云端邮差」测试页，只替换 SDK。每轮 9 段，每档合并 3 段。下表按逐像素、轮廓采样、中心排序的顺序列出固定高光的 FPS。
+
+| 测试条件 | v0.6.0 FPS | v0.7.0 FPS |
 | --- | ---: | ---: |
-| 逐像素 `depth`（默认） | 11.47 → **27.58**（+140.5%） | 11.96 → **29.16**（+143.7%） |
-| 轮廓采样 `contour` | 20.66 → **38.90**（+88.3%） | 20.80 → **41.29**（+98.5%） |
-| 中心排序 `painter` | 54.84 → **59.86**（+9.1%） | 58.71 → **59.66**（+1.6%） |
+| 两组正反顺序共八轮，按版本合并 | 27.45 / 38.89 / 59.31 | 23.11 / 31.23 / 49.52 |
+| 测试前分别空闲至少 3 分钟 | 21.86 / 30.15 / 48.07 | 25.06 / 34.51 / 53.33 |
 
-**持续运行会怎样？** 以下均按逐像素、轮廓采样、中心排序的顺序列出 FPS。
+间隔复测时两版都进入过低帧率区间。空闲后对照复用了第 5 轮新版记录。[查看逐段曲线](https://1977744311.github.io/aiui-chuzhao3d/performance.html)
 
-- **固定模式**。二代每档单独跑 5 分钟，全程平均为 **29.01 / 29.07 / 59.63**。
-- **每分钟切档**。连续轮换 9 分钟，取后 6 分钟。一代为 **19.86 / 25.99 / 42.63**。二代两次分别为 **28.99 / 29.81 / 29.82** 和 **29.05 / 41.34 / 59.64**。两次采集条件不同，切档后无法保证持续 40 或 60 FPS。
+</details>
 
-部件相交或需要环绕观察时，优先选逐像素。轮廓采样可能漏掉小细节，中心排序适合遮挡简单的场景。新版默认在支持的宿主上缓存小部件材质，亮边可能略柔和。需要矢量绘制时传入 `createScene({ materialCache: false })`。
+**连续运行 9 分钟。** 每分钟更换一次遮挡方式，后 6 分钟三档分别为 **19.72 / 25.66 / 42.40 FPS**。第一分钟中心排序从约 59 降到 43 FPS，CPU 平均频率没有同时下降。[查看掉帧前后的逐秒读数](https://1977744311.github.io/aiui-chuzhao3d/performance.html#transition)
+
+**复用场景。** 三个场景轮换四个模型，共提交 648 帧。第 3 段到静置结束，宿主原生堆 PSS 增量从 1.31 MiB 变为 0.22 MiB。另用同一架飞机反复重建场景 18 次，原生堆从开始到静置增加 38.16 MiB。[内存曲线与适用范围](https://1977744311.github.io/aiui-chuzhao3d/performance.html#memory)
+
+环绕观察或部件相交时优先选 `depth`。轮廓采样 `contour` 可能漏掉小细节，中心排序 `painter` 适合遮挡简单的场景。图集会让部分亮边与矢量结果略有差异，可传入 `materialCache:false` 关闭。
 
 <details>
 <summary>为什么要从机翼下面看？展开查看遮挡对照和验证数据</summary>
@@ -67,11 +85,11 @@ AIUI 页面可以直接提交画面，连续动画也可交给 [AIUI Canvas Boos
 
 </details>
 
-[v0.6.0 实测与内存](docs/v0.6.md) · [原始帧间隔](docs/data/v06) · [复测命令](benchmarks) · [版本目标与进展](ROADMAP.md)
+[v0.7.0 实测与内存](docs/v0.7.md) · [原始帧间隔](docs/data/v07) · [v0.6.0 两代 RG 对照](docs/v0.6.md) · [复测命令](benchmarks) · [版本目标与进展](ROADMAP.md)
 
 ## 快速接入
 
-[下载 SDK 和示例](https://github.com/1977744311/aiui-chuzhao3d/releases/download/v0.6.0/chuzhao3d-v0.6.0.zip)，解压后在 AIUI Studio 中打开 [examples/aiui](examples/aiui)，即可运行上面的飞机。
+[下载 SDK 和示例](https://github.com/1977744311/aiui-chuzhao3d/releases/download/v0.7.0/chuzhao3d-v0.7.0.zip)，解压后在 AIUI Studio 中打开 [examples/aiui](examples/aiui)，即可运行上面的飞机。
 
 接入已有工程时，把 [chuzhao3d.js](chuzhao3d.js)、[许可](LICENSE)和[第三方声明](THIRD_PARTY_NOTICES.txt) 复制到工程根目录。在 `pages/index/index.ink` 中绘制第一帧。
 

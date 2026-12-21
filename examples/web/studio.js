@@ -9,6 +9,8 @@ const catalog = exhibits.map(meta=>({ ...meta, color:meta.create(), mono:meta.cr
 let active = catalog[0], background = null, inView = true
 const initial = new URL(location.href).searchParams
 const visibility = el('visibility')
+const quality = el('mode'), targetRate = el('target')
+const levels = {full:'完整高光',balanced:'均衡',economy:'精简'}
 function angleParam(key,lo,hi,fallback) {
   const value = initial.get(key)
   return value?.trim() && Number.isFinite(+value) && +value>=lo && +value<=hi ? +value : fallback
@@ -34,13 +36,15 @@ function storeView() {
   save('pitch',Math.round(pitch*100)/100,active.pitch)
   save('paused',playing ? 0 : 1,0)
   save('visibility',visibility.value,'depth')
+  save('quality',quality.value,'gloss')
+  save('targetFPS',quality.value==='auto'?targetRate.value:'','')
   url.hash=''
   if (url.href!==location.href) history.replaceState(null,'',url)
 }
 function refresh() {
   if (frame === null && inView && !document.hidden) frame = requestAnimationFrame(tick)
 }
-let requestedBackend
+let requestedBackend, requestedRate
 function releaseBackground() {
   if (background) { background.width=1; background.height=1; background=null }
 }
@@ -49,15 +53,17 @@ function resize() {
   const nextWidth = Math.max(1,Math.round(canvas.clientWidth*px))
   const nextHeight = Math.max(1,Math.round(canvas.clientHeight*px))
   const backend = el('backend').value
-  if (scene && width===nextWidth && height===nextHeight && scene.visibility===visibility.value && requestedBackend===backend) return
+  const rate = targetRate.value ? Number(targetRate.value) : undefined
+  if (scene && width===nextWidth && height===nextHeight && scene.visibility===visibility.value && requestedBackend===backend && requestedRate===rate) return
   scene?.dispose()
   requestedBackend=backend
+  requestedRate=rate
   if (width!==nextWidth||height!==nextHeight) {
     width=canvas.width=nextWidth
     height=canvas.height=nextHeight
     releaseBackground()
   }
-  scene = createScene({ width,height,cy:height*.52,backend:el('backend').value, visibility:el('visibility').value })
+  scene = createScene({ width,height,cy:height*.52,backend,visibility:visibility.value,targetFPS:rate })
   refresh()
 }
 function tick(now) {
@@ -78,7 +84,7 @@ function tick(now) {
   const fit = 1 + .28*Math.max(0,Math.abs(Math.sin(pitch*Math.PI/180))-.25)
   const zoom = Math.min(width/413,height/(canvas.clientWidth<630?408:active.id==='rover'?355:330)/fit) * (+el('zoom').value/100)
   const orbit = yaw
-  const options = {time,yaw:orbit,pitch,zoom,spread,quality:el('mode').value}
+  const options = {time,yaw:orbit,pitch,zoom,spread,quality:quality.value}
   if (!background) background = backdrop(width,height,active.id,mono)
   ctx.drawImage(background,0,0)
   if (!mono && ['fox','rover'].includes(active.id)) {
@@ -93,6 +99,11 @@ function tick(now) {
     ctx.restore()
   }
   const stats = active[mono ? 'mono' : 'color'].draw(ctx,scene,options)
+  if (quality.value==='auto') {
+    const state = stats.auto
+    const text = state ? '目标 ' + state.targetFPS + ' FPS · ' + levels[state.level] + ' · 简化 ' + state.simplified + ' 件' : '当前画布仅支持平涂'
+    if (el('qualityState').textContent!==text) el('qualityState').textContent=text
+  }
   el('stats').textContent = (stats.backend === 'wasm' ? 'Wasm' : 'JS') + ' · ' + stats.submitted + ' 个部件'
   const direction = Math.round(orbit > 180 || orbit < -180 ? ((orbit+180)%360+360)%360-180 : orbit)
   el('angle').textContent = '俯仰 ' + Math.round(pitch) + '°'
@@ -154,15 +165,24 @@ el('explode').onclick = () => {
   refresh()
 }
 el('zoom').oninput = e => zoom(e.target.value)
-el('mode').onchange = refresh
+quality.onchange = () => {
+  el('adaptive').hidden=quality.value!=='auto'
+  scene?.resetQuality()
+  refresh()
+  storeView()
+}
+targetRate.onchange = () => { resize(); storeView() }
 el('palette').onchange = e => {
   canvas.parentElement.classList.toggle('mono',e.target.value === 'mono')
   releaseBackground()
   refresh()
 }
 el('backend').onchange = resize
-const preferredMode = initial.get('visibility')
-if ([...visibility.options].some(option=>option.value===preferredMode)) visibility.value=preferredMode
+for (const [selector,key] of [[visibility,'visibility'],[quality,'quality'],[targetRate,'targetFPS']]) {
+  const value = initial.get(key)
+  if ([...selector.options].some(option=>option.value===value)) selector.value=value
+}
+el('adaptive').hidden=quality.value!=='auto'
 visibility.onchange = () => { storeView(); resize() }
 canvas.onpointerdown = e => {
   if (!e.isPrimary) return
@@ -201,6 +221,7 @@ document.addEventListener('visibilitychange',() => {
 
 function select(entry,writeURL = false) {
   active=entry
+  scene?.resetQuality()
   for (const [i,item] of catalog.entries()) {
     gallery.children[i].setAttribute('aria-pressed',String(item===entry))
   }

@@ -56,7 +56,7 @@ export function createPlanet(mono=false) {
     bar(probe,[0,0,0],[side*32,0,0],1.6,band)
     for (let j=0;j<3;j++) ball(probe,[side*(14+7*j),0,0],[4,7,2.6],blue)
   }
-  function draw(ctx,scene,{time=0,yaw=-18,pitch=16,roll=0,zoom=1,spread=0,quality='gloss'}={}) {
+  function draw(ctx,scene,{time=0,yaw=-18,pitch=16,roll=0,zoom=1,spread=0,quality}={}) {
     const t=time*tau/20,k=spread
     globe.setPose({lean:-15,yaw:time*12})
     inner.setPose({lean:-15,yaw:time*6,shift:[0,-35*k],scale:1+.1*k})

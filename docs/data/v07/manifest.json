@@ -1,0 +1,406 @@
+{
+  "date": "2026-12-21",
+  "version": "v0.7.0",
+  "rg1": {
+    "model": "RG-glasses",
+    "build": "1.31.009-20261208-150201",
+    "ink": "0.21.1-rc.20261207115832"
+  },
+  "sdkSha256": {
+    "v0.6.0": "04ef998ac240fdf270272232c44c31ab0330403fa4e6c7bc592aea691d83187e",
+    "v0.7.0": "779833e81f5e26551d8a0ca8af2371cd0233db271234e97d5c131d8d85620c0f"
+  },
+  "sdkBytes": 123569,
+  "canvasBoostSha256": "06861f1e6be713c0158eadc404c45b282df5fef6ecfe4594b32ded5d9076049c",
+  "modelSha256": "248bf291af59e705be69ca59a55d37495e7af49e308201da2ff77adba8545896",
+  "canvas": [
+    480,
+    352
+  ],
+  "parts": 57,
+  "order": "ABCBCACAB",
+  "labels": {
+    "A": "painter",
+    "B": "contour",
+    "C": "depth"
+  },
+  "reverseOrder": [
+    "rg1-v07-rested",
+    "rg1-v06-c",
+    "rg1-v06-d",
+    "rg1-v07-d"
+  ],
+  "shortOrder": [
+    "rg1-v06-a",
+    "rg1-v07-a",
+    "rg1-v07-b",
+    "rg1-v06-b"
+  ],
+  "pageSha256": {
+    "orbit": "76c55296ed04c2326303351582c35e4283a12d99e60f8dbfa1d40963cab3b620",
+    "hold": "2c3a9d5c6f9f42948b52cb80c0b2511f29971d14364fb2fe579727e9e58c22b6",
+    "cycle": "7eaba055c9fc38425c6c4f8dc2d4fdd9492c22799c39554ec875f06167f867b7",
+    "palette": "cf36e91d168320cebc54a28cafe960a6f2d797f186c29c0312419a3a4c1d256b",
+    "release": "89fd3c65b435ccc74cc1e6aa9467d95d88fc11df293c438ba1973dc27a8ad484"
+  },
+  "models": {
+    "kit.js": "7651a7db691585f447809cc4637c8ef88f5fd064432684dba28a18e406de613c",
+    "flight.js": "248bf291af59e705be69ca59a55d37495e7af49e308201da2ff77adba8545896",
+    "rover.js": "2d0a6badae778f9cab512fd0c1de7b275799ab1af39f25baa5be4fe066769788",
+    "planet.js": "ad0bc4061d3221a65f13315d94b765fca9bb3f8a38cdea9342bb67a16dff8bb1",
+    "fox.js": "f81a56beea2eca86bce78c284ed6531f7cc0d62ff2611f51d3976cea15636053"
+  },
+  "trials": {
+    "planet": [
+      {
+        "visibility": "depth",
+        "targetFPS": 25,
+        "labels": [
+          "baseline",
+          "fixed",
+          "auto"
+        ],
+        "page": "caab4276a1a9e3795ed42a7f7f1640acf4b28482e77f4c5d334b531981f92fe8"
+      },
+      {
+        "visibility": "depth",
+        "targetFPS": 25,
+        "labels": [
+          "fixed",
+          "auto",
+          "baseline"
+        ],
+        "page": "078a9ed6b018fc66190d4f8ec9c77357ab2f214211fd7ab4ec19c71e62ccdd16"
+      },
+      {
+        "visibility": "depth",
+        "targetFPS": 25,
+        "labels": [
+          "auto",
+          "baseline",
+          "fixed"
+        ],
+        "page": "d7bab54bf5db57a700ac690247f65c4acb0828cde4aed59578e7ea9b96d75b5f"
+      }
+    ],
+    "cycle": [
+      {
+        "visibility": "contour",
+        "targetFPS": 40,
+        "labels": [
+          "baseline",
+          "fixed",
+          "auto"
+        ],
+        "page": "87433bc34e2221903036a396f483e50323eef22573483ad5a75c6da6e50b9db5"
+      },
+      {
+        "visibility": "contour",
+        "targetFPS": 40,
+        "labels": [
+          "fixed",
+          "auto",
+          "baseline"
+        ],
+        "page": "a245e3d365e5c492547d0d69e9a42fcb3011fd81784cb0222154948fabcd0592"
+      },
+      {
+        "visibility": "contour",
+        "targetFPS": 40,
+        "labels": [
+          "auto",
+          "baseline",
+          "fixed"
+        ],
+        "page": "7b01a36d2fbc7072af64a0c7589955667ede45cf60a1df7a394536457a7c75b2"
+      }
+    ],
+    "plane": [
+      {
+        "visibility": "depth",
+        "targetFPS": 25,
+        "labels": [
+          "baseline",
+          "fixed",
+          "auto"
+        ],
+        "page": "51309f678c7ec3a585045f234c46c8be023f61d0a404f439bffbffee0ed47c4b"
+      },
+      {
+        "visibility": "depth",
+        "targetFPS": 25,
+        "labels": [
+          "fixed",
+          "auto",
+          "baseline"
+        ],
+        "page": "60d403e9accdc32ec2f504de26f8d2b2483f9f69a3d4e855e59e6ddeb90417c7"
+      },
+      {
+        "visibility": "depth",
+        "targetFPS": 25,
+        "labels": [
+          "auto",
+          "baseline",
+          "fixed"
+        ],
+        "page": "7bcef6008739f571f054b98a04059b3464ebbc6d85d0302fabef8a845a546ef3"
+      }
+    ],
+    "contour": [
+      {
+        "visibility": "contour",
+        "targetFPS": 40,
+        "labels": [
+          "baseline",
+          "fixed",
+          "auto"
+        ],
+        "page": "cdc09a60ac8114c9cebe78e23bc29adc941796bd5d5f3b969f3920bc24660d38"
+      },
+      {
+        "visibility": "contour",
+        "targetFPS": 40,
+        "labels": [
+          "fixed",
+          "auto",
+          "baseline"
+        ],
+        "page": "2a218afc8b7dad1f253613a0ef641e667956a91b687db27be18dbae7e17f845f"
+      },
+      {
+        "visibility": "contour",
+        "targetFPS": 40,
+        "labels": [
+          "auto",
+          "baseline",
+          "fixed"
+        ],
+        "page": "c07534972eabea2a6017af6f4a91cedb5d945af23ee285b69499a48cb0b65653"
+      }
+    ],
+    "painter": [
+      {
+        "visibility": "painter",
+        "targetFPS": 60,
+        "labels": [
+          "baseline",
+          "fixed",
+          "auto"
+        ],
+        "page": "ecf211c7e6e8c6d0656131022f053454e4ae2a81fcd1ffa3e39fd6b1e3648b51"
+      },
+      {
+        "visibility": "painter",
+        "targetFPS": 60,
+        "labels": [
+          "fixed",
+          "auto",
+          "baseline"
+        ],
+        "page": "afd26241d6c657d9f07671220d8674fa98c592c7bed8d56143d88179bfee1479"
+      },
+      {
+        "visibility": "painter",
+        "targetFPS": 60,
+        "labels": [
+          "auto",
+          "baseline",
+          "fixed"
+        ],
+        "page": "27deac47d66526d5bcee523bc3e67ff391cc75ffc3e7296dc250080acb5e6d70"
+      }
+    ]
+  },
+  "inklab": [
+    {
+      "package": "versions-painter-auto",
+      "scenario": "orbit",
+      "runtime": "npm-ink-0.21.1",
+      "steps": 49,
+      "shots": 9
+    },
+    {
+      "package": "versions-contour-fixed",
+      "scenario": "orbit",
+      "runtime": "npm-ink-0.22.0",
+      "steps": 49,
+      "shots": 9
+    },
+    {
+      "package": "versions-plane-baseline",
+      "scenario": "orbit",
+      "runtime": "npm-ink-0.21.1",
+      "steps": 49,
+      "shots": 9
+    },
+    {
+      "package": "flight",
+      "scenario": "flight",
+      "runtime": "npm-ink-0.21.1",
+      "steps": 20,
+      "shots": 5
+    },
+    {
+      "package": "flight",
+      "scenario": "flight",
+      "runtime": "npm-ink-0.22.0",
+      "steps": 20,
+      "shots": 5
+    },
+    {
+      "package": "flight-auto",
+      "scenario": "flight",
+      "runtime": "npm-ink-0.21.1",
+      "steps": 20,
+      "shots": 5
+    },
+    {
+      "package": "flight-auto",
+      "scenario": "flight",
+      "runtime": "npm-ink-0.22.0",
+      "steps": 20,
+      "shots": 5
+    },
+    {
+      "package": "versions-planet-fixed",
+      "scenario": "orbit",
+      "runtime": "npm-ink-0.21.1",
+      "steps": 49,
+      "shots": 9
+    },
+    {
+      "package": "versions-cycle-auto",
+      "scenario": "orbit",
+      "runtime": "npm-ink-0.22.0",
+      "steps": 49,
+      "shots": 9
+    },
+    {
+      "package": "soak-cycle",
+      "scenario": "soak",
+      "runtime": "npm-ink-0.22.0",
+      "steps": 39,
+      "shots": 2
+    },
+    {
+      "package": "soak-palette",
+      "scenario": "soak",
+      "runtime": "npm-ink-0.21.1",
+      "steps": 39,
+      "shots": 2
+    },
+    {
+      "package": "soak-reuse",
+      "scenario": "soak",
+      "runtime": "npm-ink-0.21.1",
+      "steps": 39,
+      "shots": 2
+    }
+  ],
+  "restedGapSeconds": {
+    "v07": 186,
+    "v06": 184
+  },
+  "hostSamples": {
+    "rg1-v06-a": {
+      "thermalStatus": [
+        0,
+        0
+      ],
+      "frequency": {
+        "meanMHz": 1656.0,
+        "topKHz": 1996800,
+        "topPercent": 54.05
+      }
+    },
+    "rg1-v07-a": {
+      "thermalStatus": [
+        0,
+        0
+      ],
+      "frequency": {
+        "meanMHz": 1672.4,
+        "topKHz": 1996800,
+        "topPercent": 58.44
+      }
+    },
+    "rg1-v07-b": {
+      "thermalStatus": [
+        0,
+        0
+      ],
+      "frequency": {
+        "meanMHz": 1673.7,
+        "topKHz": 1996800,
+        "topPercent": 60.76
+      }
+    },
+    "rg1-v06-b": {
+      "thermalStatus": [
+        0,
+        0
+      ],
+      "frequency": {
+        "meanMHz": 1666.4,
+        "topKHz": 1996800,
+        "topPercent": 57.28
+      }
+    },
+    "rg1-v06-c": {
+      "thermalStatus": [
+        0,
+        0
+      ],
+      "frequency": {
+        "meanMHz": 1659.8,
+        "topKHz": 1996800,
+        "topPercent": 54.65
+      }
+    },
+    "rg1-v06-d": {
+      "thermalStatus": [
+        0,
+        0
+      ],
+      "frequency": {
+        "meanMHz": 1666.6,
+        "topKHz": 1996800,
+        "topPercent": 56.47
+      }
+    },
+    "rg1-v07-d": {
+      "thermalStatus": [
+        0,
+        0
+      ],
+      "frequency": {
+        "meanMHz": 1685.7,
+        "topKHz": 1996800,
+        "topPercent": 64.15
+      }
+    },
+    "rg1-v06-rested": {
+      "thermalStatus": [
+        0,
+        0
+      ],
+      "frequency": {
+        "meanMHz": 1674.7,
+        "topKHz": 1996800,
+        "topPercent": 60.76
+      }
+    },
+    "rg1-v07-rested": {
+      "thermalStatus": [
+        0,
+        0
+      ],
+      "frequency": {
+        "meanMHz": 1662.4,
+        "topKHz": 1996800,
+        "topPercent": 58.13
+      }
+    }
+  }
+}

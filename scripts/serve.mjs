@@ -11,11 +11,12 @@ const server = createServer((request,response) => {
     }catch{response.writeHead(404).end()}
     return
   }
-  if (request.method !== 'GET' || !['/','/index.html','/convert.html','/compare.html'].includes(route)) {
+  const report = route==='/data/v07/report.js'
+  if (request.method !== 'GET' || !(report || ['/','/index.html','/convert.html','/compare.html','/performance.html'].includes(route))) {
     response.writeHead(404).end()
     return
   }
-  response.writeHead(200,{ 'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store' })
+  response.writeHead(200,{ 'Content-Type':(report?'text/javascript':'text/html')+'; charset=utf-8','Cache-Control':'no-store' })
   response.end(readFileSync(route==='/'?page:new URL('../docs'+route,import.meta.url)))
 })
 server.listen(Number(process.env.PORT ?? 4173),'127.0.0.1',() => {

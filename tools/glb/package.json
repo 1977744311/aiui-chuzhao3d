@@ -1,7 +1,7 @@
 {
   "name": "chuzhao3d-glb",
   "private": true,
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Desktop-only GLB conversion for Chuzhao3D",
   "type": "module",
   "engines": {

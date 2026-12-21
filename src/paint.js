@@ -132,22 +132,20 @@ export function flatPaint(ctx,m,x,y,major,minor,rotation,lit,width) {
   stroke(ctx,m,width)
   if (m.opacity !== 1) ctx.globalAlpha = 1
 }
-export function paint(ctx,m,b,o,flat,packedAxes,preparedGloss) {
+// Recompute the principal axes after the JS depth pass replaces the local
+// projection with the perspective silhouette. Match wasm/prepare.ts.
+export function prepareAxes(b,o) {
+  const a = b[o+4], h = b[o+5], d = b[o+6]
+  const xx = a*a, yy = h*h+d*d, xy = 2*a*h
+  b[o+10] = Math.sqrt((xx+yy+Math.sqrt((xx-yy)*(xx-yy)+xy*xy))/2)
+  b[o+11] = a*d/b[o+10]
+  b[o+12] = Math.atan2(Math.abs(xy)<1e-12*(xx+yy) ? 0 : xy,xx-yy)/2
+  b[o+15] = Math.min(1.6,Math.max(.7,b[o+2]*.9))
+}
+export function paint(ctx,m,b,o,flat,preparedGloss) {
   const x = b[o], y = b[o+1]
-  let major, minor, rot, k
-  if (packedAxes) {
-    major = b[o+10]; minor = b[o+11]; rot = b[o+12]; k = b[o+15]
-  } else {
-    const a = b[o+4], h = b[o+5], d = b[o+6]
-    const xx = a*a, yy = h*h+d*d, xy = 2*a*h
-    major = Math.sqrt((xx+yy+Math.sqrt((xx-yy)*(xx-yy)+xy*xy))/2)
-    minor = a*d/major
-    // Equivalent principal axes can differ by pi at signed zero. Give Canvas
-    // one stable angle when the projected ellipse is exactly axis aligned.
-    rot = Math.atan2(Math.abs(xy)<1e-12*(xx+yy) ? 0 : xy,xx-yy)/2
-    k = Math.min(1.6,Math.max(.7,b[o+2]*.9))
-  }
-  const width = m.lineWidth*.8*k
+  const major = b[o+10], minor = b[o+11], rot = b[o+12]
+  const width = m.lineWidth*.8*b[o+15]
   if (flat) return flatPaint(ctx,m,x,y,major,minor,rot,b[o+9],width)
   if (m.opacity!==1) ctx.globalAlpha = m.opacity
   lacquer(ctx,m,b,o,preparedGloss)
@@ -182,43 +180,90 @@ const edgeLUT = Uint8Array.from({length:256},(_,i) => {
   return best
 })
 
-// One shared atlas set per module while at least one participating scene
-// is alive. The last owner closes all bitmaps, including late async results.
+// 7 full sheets with outlines + 16 one-column lighting strips. At most
+// 528,384 snapshot pixels, plus one staging canvas of each size. Keep the
+// most expensive sheets longer and pace replacements to limit native churn.
+const FULL = 7, SHEETS = FULL+16
 let active = null
 export function makeSwatches() {
   if (typeof createImageBitmap !== 'function' || typeof Canvas !== 'function') return null
   if (active) { active.users++; return active }
-  const keys = new WeakMap(), items = []
-  let canvas, c, pending = false, used = 0, live = true
+  const keys = new WeakMap(), table = new Map()
+  const brushes = []
+  let pending = false, frame = 0, live = true, wide = 0, retry = 0, fullRetry = 0
+  let eligible = 0, hits = 0, built = 0, evicted = 0
+  function begin() { frame++ }
+  function stats() {
+    return { entries:table.size, pending, eligible, hits, built, evicted }
+  }
   function close(x) { try { x?.close?.() } catch {} }
+  function drop(slot) {
+    table.delete(slot.key)
+    if (!slot.slim) wide--
+    slot.stale = true
+    close(slot.image)
+    slot.image = null
+  }
   function dispose() {
     if (!live || --active.users > 0) return
     live = false; active = null
-    for (const it of items) close(it.image)
-    items.length = 0
-    canvas = c = null
+    for (const slot of table.values()) drop(slot)
+    brushes.length = 0
   }
+  function reclaim() {
+    if (frame < retry) return false
+    let cold
+    for (const item of table.values()) {
+      if (!item.slim && frame < fullRetry) continue
+      if (frame-item.seen < (item.slim ? 24 : 240)) continue
+      if (!cold || item.seen < cold.seen) cold = item
+    }
+    if (!cold) {
+      retry = frame+1
+      return false
+    }
+    drop(cold)
+    evicted++
+    retry = frame+8
+    if (!cold.slim) fullRetry = frame+80
+    return true
+  }
+  // Tone, edge and highlight fully determine the sheet. Stroke width is
+  // selected at draw time. A weak alias keeps repeated lookups inexpensive.
   function obtain(m) {
-    if (keys.has(m)) return keys.get(m)
-    const w = U*COLS, h = U*(m.shine ? ROWS : 1)
-    // Snapshot at most one material at a time on the same staging canvas.
-    // The pixel budget covers the populated cells, not host allocation sizes.
-    if (used+w*h > 540000 || items.length >= 12 || pending || !live) return null
-    used += w*h
-    const slot = {image:null}
-    items.push(slot)
-    keys.set(m,slot)
-    try {
-      if (!canvas) {
-        canvas = new Canvas(w,U*ROWS)
-        c = canvas.getContext('2d')
+    eligible++
+    let slot = keys.get(m)
+    if (!slot || slot.stale) {
+      // Remember the signature even for a miss. A palette too large for
+      // the pool should not allocate new strings on every frame.
+      const key = slot ? slot.key : (m.tone.join('') + m.edge + (m.shine || '')).toLowerCase()
+      if (!slot) keys.set(m,{key,stale:true})
+      slot = table.get(key)
+      if (!slot) {
+        if (pending || !live || (table.size >= SHEETS && !reclaim())) return null
+        slot = { key, image:null, stale:false, seen:frame, slim:wide>=FULL }
+        if (!slot.slim) wide++
+        table.set(key,slot)
+        prepare(m,slot)
       }
+      keys.set(m,slot)
+    }
+    slot.seen = frame
+    if (slot.image) hits++
+    return slot
+  }
+  function prepare(m,slot) {
+    const columns = slot.slim ? 1 : COLS, w = U*columns, h = U*(m.shine ? ROWS : 1)
+    try {
+      const canvas = brushes[columns] || (brushes[columns] = new Canvas(w,U*ROWS))
+      const c = canvas.getContext('2d')
       c.resetTransform()
+      c.globalAlpha = 1
       c.clearRect(0,0,w,U*ROWS)
       const tone = ramp(c,m.tone)
       c.strokeStyle = m.edge
       for (let j=0; j<h; j+=U) {
-        for (let i=0; i<COLS; i++) {
+        for (let i=0; i<columns; i++) {
           c.setTransform(R,0,0,R,i*U+C,j+C)
           c.fillStyle = tone
           c.fill(disc)
@@ -234,28 +279,28 @@ export function makeSwatches() {
       c.flush()
       pending = true
       createImageBitmap(canvas).then(b => {
-        if (live) slot.image = b
+        if (live && !slot.stale && b) { slot.image = b; built++ }
         else close(b)
         pending = false
       },() => { pending = false })
-    } catch { /* Keep drawing this material as vectors. */ }
-    return slot
+    } catch { pending = false /* retain the vector fallback for this material */ }
   }
-  return active = {users:1,keys,obtain,dispose}
+  return active = {users:1,begin,obtain,stats,dispose}
 }
 
 export function lit(ctx,colors,m,b,o,swatches) {
   const x = b[o], y = b[o+1]
   const u = b[o+10], v = b[o+11]
-  const atlas = swatches && u < 24 && v >= 3 && (swatches.keys.get(m) || swatches.obtain(m))
-  if (atlas && atlas.image) {
+  const slot = swatches && u < 24 && v >= 3 && swatches.obtain(m)
+  const image = slot && slot.image
+  if (image) {
     // Elongated projections need the original vector stroke to keep its width.
-    const level = v >= .83*u ? edgeLUT[(m.lineWidth*.8*b[o+15]*512/(u+v))|0] || 0 : 0
+    const level = !slot.slim && v >= .83*u ? edgeLUT[(m.lineWidth*.8*b[o+15]*512/(u+v))|0] || 0 : 0
     const k = m.shine ? Math.round((.46+.47*b[o+9])*K)-MIN : 0
     const a = b[o+4], c = b[o+5], z = b[o+6], d = b[o+7]
     ctx.setTransform(a/R,c/R,z/R,d/R,x-C/R*(a+z),y-C/R*(c+d))
     ctx.fillStyle = '#000'
-    ctx.drawImage(atlas.image,level*U,k*U,U,U,0,0,U,U)
+    ctx.drawImage(image,level*U,k*U,U,U,0,0,U,U)
     if (level) { ctx.resetTransform(); return }
   } else {
     ctx.setTransform(b[o+4],b[o+5],b[o+6],b[o+7],x,y)

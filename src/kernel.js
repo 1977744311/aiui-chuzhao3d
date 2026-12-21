@@ -97,12 +97,28 @@ class Kernel {
     patch.s=b[o+3]
     return patch
   }
-  samples(points,lift,visit) {
+  // Cache local unit directions, never projected points. A continuously
+  // changing latitude cannot grow the cache or retain user-owned geometry.
+  ring(elevation, steps) {
+    const key = steps + '|' + (Object.is(elevation,-0) ? '-0' : elevation)
+    const rings = this.rings || (this.rings = new Map())
+    const old = rings.get(key)
+    if (old) return old
+    const directions = new Float64Array((steps+1)*3)
+    for (let k=0; k<=steps; k++) angles(directions,3*k,k*360/steps-180,elevation)
+    if (rings.size === 8) rings.delete(rings.keys().next().value)
+    rings.set(key,directions)
+    return directions
+  }
+  samples(points,lift,visit,packed = false) {
     const b = this.data
     b[28] = lift
-    for (let start=0; start<points.length; start+=this.chunk) {
-      const n = Math.min(this.chunk,points.length-start)
-      for (let j=0; j<n; j++) {
+    // A cached ring always fits the kernel's input area in one call.
+    const size = packed ? points.length/3 : points.length
+    for (let start=0; start<size; start+=this.chunk) {
+      const n = Math.min(this.chunk,size-start)
+      if (packed) b.set(points,32)
+      else for (let j=0; j<n; j++) {
         const p = points[start+j]
         angles(b,32+3*j,p[0],p[1])
       }

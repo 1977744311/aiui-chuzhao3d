@@ -18,7 +18,7 @@ function instrument(source) {
     if (source.split(before).length!==2) throw new Error('Check timing marker: '+before)
     source = source.replace(before,after)
   }
-  patch('    const v = makeView(camera2, screen);\n    const flat =','    const prof0 = ts(); const v = makeView(camera2, screen);\n    const flat =')
+  patch('    const flat = quality ===', '    const prof0 = ts(); const flat = quality ===')
   patch('if (!depth.block) depth.clear();','if(!depth.block){const pre=ts();depth.clear();timings[0]+=ts()-pre;}')
   // A native submit includes clear on the first block. Count that once in scan.
   patch('batch = function(first, order, n, parts, f, near, keep = 0) {',

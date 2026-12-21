@@ -640,23 +640,18 @@ function flatPaint(ctx, m, x, y, major, minor, rotation, lit2, width) {
   stroke(ctx, m, width);
   if (m.opacity !== 1) ctx.globalAlpha = 1;
 }
-function paint(ctx, m, b, o, flat, packedAxes, preparedGloss) {
+function prepareAxes(b, o) {
+  const a = b[o + 4], h = b[o + 5], d = b[o + 6];
+  const xx = a * a, yy = h * h + d * d, xy = 2 * a * h;
+  b[o + 10] = Math.sqrt((xx + yy + Math.sqrt((xx - yy) * (xx - yy) + xy * xy)) / 2);
+  b[o + 11] = a * d / b[o + 10];
+  b[o + 12] = Math.atan2(Math.abs(xy) < 1e-12 * (xx + yy) ? 0 : xy, xx - yy) / 2;
+  b[o + 15] = Math.min(1.6, Math.max(0.7, b[o + 2] * 0.9));
+}
+function paint(ctx, m, b, o, flat, preparedGloss) {
   const x = b[o], y = b[o + 1];
-  let major, minor, rot, k;
-  if (packedAxes) {
-    major = b[o + 10];
-    minor = b[o + 11];
-    rot = b[o + 12];
-    k = b[o + 15];
-  } else {
-    const a = b[o + 4], h = b[o + 5], d = b[o + 6];
-    const xx = a * a, yy = h * h + d * d, xy = 2 * a * h;
-    major = Math.sqrt((xx + yy + Math.sqrt((xx - yy) * (xx - yy) + xy * xy)) / 2);
-    minor = a * d / major;
-    rot = Math.atan2(Math.abs(xy) < 1e-12 * (xx + yy) ? 0 : xy, xx - yy) / 2;
-    k = Math.min(1.6, Math.max(0.7, b[o + 2] * 0.9));
-  }
-  const width = m.lineWidth * 0.8 * k;
+  const major = b[o + 10], minor = b[o + 11], rot = b[o + 12];
+  const width = m.lineWidth * 0.8 * b[o + 15];
   if (flat) return flatPaint(ctx, m, x, y, major, minor, rot, b[o + 9], width);
   if (m.opacity !== 1) ctx.globalAlpha = m.opacity;
   lacquer(ctx, m, b, o, preparedGloss);
@@ -688,6 +683,8 @@ var edgeLUT = Uint8Array.from({ length: 256 }, (_, i) => {
   for (let j = 0; j < lineWidths.length; j++) if (Math.abs(size - lineWidths[j]) < Math.abs(size - lineWidths[best])) best = j;
   return best;
 });
+var FULL = 7;
+var SHEETS = FULL + 16;
 var active = null;
 function makeSwatches() {
   if (typeof createImageBitmap !== "function" || typeof Canvas !== "function") return null;
@@ -695,41 +692,86 @@ function makeSwatches() {
     active.users++;
     return active;
   }
-  const keys = /* @__PURE__ */ new WeakMap(), items = [];
-  let canvas, c, pending = false, used = 0, live = true;
+  const keys = /* @__PURE__ */ new WeakMap(), table = /* @__PURE__ */ new Map();
+  const brushes = [];
+  let pending = false, frame2 = 0, live = true, wide = 0, retry = 0, fullRetry = 0;
+  let eligible = 0, hits = 0, built = 0, evicted = 0;
+  function begin() {
+    frame2++;
+  }
+  function stats() {
+    return { entries: table.size, pending, eligible, hits, built, evicted };
+  }
   function close(x) {
     try {
       x?.close?.();
     } catch {
     }
   }
+  function drop(slot) {
+    table.delete(slot.key);
+    if (!slot.slim) wide--;
+    slot.stale = true;
+    close(slot.image);
+    slot.image = null;
+  }
   function dispose() {
     if (!live || --active.users > 0) return;
     live = false;
     active = null;
-    for (const it of items) close(it.image);
-    items.length = 0;
-    canvas = c = null;
+    for (const slot of table.values()) drop(slot);
+    brushes.length = 0;
+  }
+  function reclaim() {
+    if (frame2 < retry) return false;
+    let cold;
+    for (const item of table.values()) {
+      if (!item.slim && frame2 < fullRetry) continue;
+      if (frame2 - item.seen < (item.slim ? 24 : 240)) continue;
+      if (!cold || item.seen < cold.seen) cold = item;
+    }
+    if (!cold) {
+      retry = frame2 + 1;
+      return false;
+    }
+    drop(cold);
+    evicted++;
+    retry = frame2 + 8;
+    if (!cold.slim) fullRetry = frame2 + 80;
+    return true;
   }
   function obtain(m) {
-    if (keys.has(m)) return keys.get(m);
-    const w = U * COLS, h = U * (m.shine ? ROWS : 1);
-    if (used + w * h > 54e4 || items.length >= 12 || pending || !live) return null;
-    used += w * h;
-    const slot = { image: null };
-    items.push(slot);
-    keys.set(m, slot);
-    try {
-      if (!canvas) {
-        canvas = new Canvas(w, U * ROWS);
-        c = canvas.getContext("2d");
+    eligible++;
+    let slot = keys.get(m);
+    if (!slot || slot.stale) {
+      const key = slot ? slot.key : (m.tone.join("") + m.edge + (m.shine || "")).toLowerCase();
+      if (!slot) keys.set(m, { key, stale: true });
+      slot = table.get(key);
+      if (!slot) {
+        if (pending || !live || table.size >= SHEETS && !reclaim()) return null;
+        slot = { key, image: null, stale: false, seen: frame2, slim: wide >= FULL };
+        if (!slot.slim) wide++;
+        table.set(key, slot);
+        prepare(m, slot);
       }
+      keys.set(m, slot);
+    }
+    slot.seen = frame2;
+    if (slot.image) hits++;
+    return slot;
+  }
+  function prepare(m, slot) {
+    const columns = slot.slim ? 1 : COLS, w = U * columns, h = U * (m.shine ? ROWS : 1);
+    try {
+      const canvas = brushes[columns] || (brushes[columns] = new Canvas(w, U * ROWS));
+      const c = canvas.getContext("2d");
       c.resetTransform();
+      c.globalAlpha = 1;
       c.clearRect(0, 0, w, U * ROWS);
       const tone = ramp(c, m.tone);
       c.strokeStyle = m.edge;
       for (let j = 0; j < h; j += U) {
-        for (let i = 0; i < COLS; i++) {
+        for (let i = 0; i < columns; i++) {
           c.setTransform(R, 0, 0, R, i * U + C, j + C);
           c.fillStyle = tone;
           c.fill(disc);
@@ -748,29 +790,32 @@ function makeSwatches() {
       c.flush();
       pending = true;
       createImageBitmap(canvas).then((b) => {
-        if (live) slot.image = b;
-        else close(b);
+        if (live && !slot.stale && b) {
+          slot.image = b;
+          built++;
+        } else close(b);
         pending = false;
       }, () => {
         pending = false;
       });
     } catch {
+      pending = false;
     }
-    return slot;
   }
-  return active = { users: 1, keys, obtain, dispose };
+  return active = { users: 1, begin, obtain, stats, dispose };
 }
 function lit(ctx, colors, m, b, o, swatches) {
   const x = b[o], y = b[o + 1];
   const u = b[o + 10], v = b[o + 11];
-  const atlas = swatches && u < 24 && v >= 3 && (swatches.keys.get(m) || swatches.obtain(m));
-  if (atlas && atlas.image) {
-    const level = v >= 0.83 * u ? edgeLUT[m.lineWidth * 0.8 * b[o + 15] * 512 / (u + v) | 0] || 0 : 0;
+  const slot = swatches && u < 24 && v >= 3 && swatches.obtain(m);
+  const image = slot && slot.image;
+  if (image) {
+    const level = !slot.slim && v >= 0.83 * u ? edgeLUT[m.lineWidth * 0.8 * b[o + 15] * 512 / (u + v) | 0] || 0 : 0;
     const k = m.shine ? Math.round((0.46 + 0.47 * b[o + 9]) * K) - MIN : 0;
     const a = b[o + 4], c = b[o + 5], z = b[o + 6], d = b[o + 7];
     ctx.setTransform(a / R, c / R, z / R, d / R, x - C / R * (a + z), y - C / R * (c + d));
     ctx.fillStyle = "#000";
-    ctx.drawImage(atlas.image, level * U, k * U, U, U, 0, 0, U, U);
+    ctx.drawImage(image, level * U, k * U, U, U, 0, 0, U, U);
     if (level) {
       ctx.resetTransform();
       return;
@@ -1201,12 +1246,27 @@ var Kernel = class {
     patch.s = b[o + 3];
     return patch;
   }
-  samples(points, lift, visit) {
+  // Cache local unit directions, never projected points. A continuously
+  // changing latitude cannot grow the cache or retain user-owned geometry.
+  ring(elevation, steps) {
+    const key = steps + "|" + (Object.is(elevation, -0) ? "-0" : elevation);
+    const rings = this.rings || (this.rings = /* @__PURE__ */ new Map());
+    const old = rings.get(key);
+    if (old) return old;
+    const directions = new Float64Array((steps + 1) * 3);
+    for (let k = 0; k <= steps; k++) angles(directions, 3 * k, k * 360 / steps - 180, elevation);
+    if (rings.size === 8) rings.delete(rings.keys().next().value);
+    rings.set(key, directions);
+    return directions;
+  }
+  samples(points, lift, visit, packed = false) {
     const b = this.data;
     b[28] = lift;
-    for (let start = 0; start < points.length; start += this.chunk) {
-      const n = Math.min(this.chunk, points.length - start);
-      for (let j = 0; j < n; j++) {
+    const size = packed ? points.length / 3 : points.length;
+    for (let start = 0; start < size; start += this.chunk) {
+      const n = Math.min(this.chunk, size - start);
+      if (packed) b.set(points, 32);
+      else for (let j = 0; j < n; j++) {
         const p = points[start + j];
         angles(b, 32 + 3 * j, p[0], p[1]);
       }
@@ -1294,11 +1354,14 @@ function detail(ctx, v, frame2, i, paint2) {
     }
     return true;
   }
-  function stroke2(points, { color = "#ffffff", width = 1.5, lift = 1.01 } = {}) {
+  function stroke2(points, style) {
+    return path(points, style, false);
+  }
+  function path(points, { color = "#ffffff", width = 1.5, lift = 1.01 } = {}, packed) {
     check();
     number(width, "width", 0);
     number(lift, "lift", 0);
-    for (const p of points) angle(p[0], p[1]);
+    if (!packed) for (const p of points) angle(p[0], p[1]);
     let started = false, drawn = false;
     ctx.beginPath();
     function visit(x, y, z, facing) {
@@ -1314,7 +1377,7 @@ function detail(ctx, v, frame2, i, paint2) {
         drawn = true;
       }
     }
-    if (wasm) frame2.samples(points, lift, visit);
+    if (wasm) frame2.samples(points, lift, visit, packed);
     else {
       for (const [az, el] of points) {
         const q = sample(v, shape, az, el, lift);
@@ -1334,6 +1397,10 @@ function detail(ctx, v, frame2, i, paint2) {
     check();
     const n = style.steps ?? 36;
     if (!Number.isInteger(n) || n < 6 || n > 1024) throw new RangeError("Band steps must be 6..1024");
+    if (wasm && n < frame2.chunk) {
+      angle(0, el);
+      return path(frame2.ring(el, n), style, true);
+    }
     const points = Array.from({ length: n + 1 }, (_, k) => [k * 360 / n - 180, el]);
     return stroke2(points, style);
   }
@@ -1345,6 +1412,68 @@ function detail(ctx, v, frame2, i, paint2) {
     ctx.restore();
     ctx = frame2 = shape = v = null;
   }
+}
+
+// src/quality.js
+function clock() {
+  return typeof performance !== "undefined" && typeof performance.now === "function" ? performance.now() : Date.now();
+}
+var WINDOW = 1500;
+var RECOVER = 8e3;
+var BOUNCE = 1e4;
+var BACKOFF = 6e4;
+function qualityBudget(targetFPS) {
+  const budget = 1e3 / targetFPS;
+  const pause = Math.max(1e3, 4 * budget);
+  let level, previous, previousCost, upgraded, blockedUntil, spare;
+  let count, elapsed, intervals, work;
+  function clearWindow() {
+    count = elapsed = intervals = work = 0;
+  }
+  function reset() {
+    level = spare = 0;
+    upgraded = blockedUntil = -Infinity;
+    previous = null;
+    clearWindow();
+  }
+  reset();
+  function finish(start, end) {
+    const gap = start - previous;
+    if (!Number.isFinite(start) || !Number.isFinite(end) || end < start) {
+      reset();
+      return;
+    }
+    if (previous !== null && (gap < 0 || gap > pause)) reset();
+    if (previous !== null && gap > 0) {
+      count++;
+      elapsed += gap;
+      intervals += Math.min(gap, 3 * budget);
+      work += Math.min(previousCost, 3 * budget);
+    }
+    previous = start;
+    previousCost = end - start;
+    if (elapsed < WINDOW || count < 4) return;
+    const interval = intervals / count;
+    const cost = work / count;
+    const late = interval > budget * 1.04;
+    if (late && cost >= budget * 0.45) {
+      if (start - upgraded < BOUNCE) blockedUntil = start + BACKOFF;
+      level = Math.min(2, level + 1);
+      spare = 0;
+    } else if (level && start >= blockedUntil && cost < budget * (late ? 0.3 : 0.65)) {
+      spare += elapsed;
+      if (spare >= RECOVER) {
+        level--;
+        upgraded = start;
+        spare = 0;
+      }
+    } else spare = 0;
+    clearWindow();
+  }
+  return { reset, finish, levelAt(start) {
+    if (previous !== null && (start < previous || start - previous > pause)) reset();
+    return level;
+  } };
 }
 
 // src/motion.js
@@ -2076,6 +2205,9 @@ function createScene(options = {}) {
   const defaultQuality = options.quality ?? "gloss";
   const visibility = options.visibility ?? "depth";
   if (!["depth", "contour", "painter"].includes(visibility)) throw new RangeError("Expected depth, contour or painter");
+  if (!["gloss", "flat", "auto"].includes(defaultQuality)) throw new RangeError("Expected gloss, flat or auto");
+  const targetFPS = options.targetFPS ?? (visibility === "depth" ? 25 : visibility === "contour" ? 40 : 60);
+  if (!Number.isFinite(targetFPS) || targetFPS < 1 || targetFPS > 240) throw new RangeError("Expected 1–240 FPS");
   const approximate = visibility === "contour";
   const slot = approximate ? 1 : 0;
   const capacity = options.capacity ?? 144;
@@ -2094,8 +2226,16 @@ function createScene(options = {}) {
     }
     return createDepth(screen, true, approximate, kernel.capacity);
   }
-  const swatches = options.materialCache === false ? null : makeSwatches();
-  let busy = false, nativeDepth, jsDepth, disposed = false;
+  let swatches = options.materialCache === false || !kernel ? null : makeSwatches();
+  function getMaterialCacheStats() {
+    return swatches ? swatches.stats() : null;
+  }
+  let busy = false, nativeDepth, jsDepth, disposed = false, budget;
+  function resetQuality() {
+    if (busy) throw new Error("Cannot reset quality during a frame");
+    if (disposed) throw new Error("Scene disposed");
+    budget = void 0;
+  }
   function dispose() {
     if (busy) throw new Error("Cannot dispose during a frame");
     if (disposed) return;
@@ -2105,6 +2245,7 @@ function createScene(options = {}) {
     }
     kernel = nativeDepth = jsDepth = null;
     swatches?.dispose();
+    swatches = budget = null;
     disposed = true;
   }
   function project(camera2, points) {
@@ -2157,11 +2298,16 @@ function createScene(options = {}) {
   function draw(ctx, camera2, models, quality = defaultQuality) {
     if (disposed) throw new Error("Scene disposed");
     if (busy) throw new Error("Do not draw recursively on the same scene");
-    if (quality !== "flat" && quality !== "gloss") throw new RangeError("Expected gloss or flat");
+    if (quality !== "flat" && quality !== "gloss" && quality !== "auto") throw new RangeError("Expected gloss, flat or auto");
     if (!Array.isArray(models)) throw new TypeError("Expected an array of models");
     if (!ctx || typeof ctx.ellipse !== "function") throw new TypeError("Canvas 2D with ellipse() required");
-    const v = makeView(camera2, screen);
     const flat = quality === "flat" || typeof ctx.createRadialGradient !== "function";
+    const auto = quality === "auto" && !flat;
+    const start = auto ? clock() : 0;
+    if (!auto) budget = void 0;
+    else if (!budget) budget = qualityBudget(targetFPS);
+    const level = auto ? budget.levelAt(start) : 0;
+    const v = makeView(camera2, screen);
     const parts = [];
     let groups = 0, count = 0, hasTransparency = false;
     for (let i = 0; i < models.length; i++) {
@@ -2206,13 +2352,15 @@ function createScene(options = {}) {
       }
       reordered = solid.concat(blended);
     }
-    let drawn = 0, packed = 0, pos = f.paint;
+    let drawn = 0, packed = 0, simplified = 0, pos = f.paint;
     ctx.save();
     busy = true;
     try {
       identity(ctx);
       ctx.lineJoin = "round";
       const colors = wasm && !flat && typeof ctx.resetTransform === "function" && kit(ctx);
+      const atlas = colors && swatches && typeof ctx.drawImage === "function" ? swatches : null;
+      if (atlas) atlas.begin();
       const orderLength = reordered ? reordered.length : f.size;
       const block = depth && depth.block;
       let endBlock = 0, verify = false;
@@ -2257,12 +2405,18 @@ function createScene(options = {}) {
           spans = depth.raster(...coeff, pad, solid);
           if (spans < -1) throw new RangeError("Depth clip buffer exhausted");
           if (spans === 0) continue;
+          prepareAxes(b, at);
+        } else if (wasm && flat && part.surface) {
+          prepareAxes(b, at);
         }
         if (spans > 0 || depth && part.surface) ctx.save();
         try {
           if (spans > 0) depth.clip(ctx, spans, b, at, part.material);
-          if (colors && part.material.opacity === 1) lit(ctx, colors, part.material, b, at, swatches);
-          else paint(ctx, part.material, b, at, flat, wasm ? !!depth || !flat || !part.surface : !depth, !!wasm && !flat);
+          if (level && !part.surface && part.material.opacity === 1 && b[at + 10] < 12 * level) {
+            flatPaint(ctx, part.material, b[at], b[at + 1], b[at + 10], b[at + 11], b[at + 12], b[at + 9], part.material.lineWidth * 0.8 * b[at + 15]);
+            simplified++;
+          } else if (colors && part.material.opacity === 1) lit(ctx, colors, part.material, b, at, atlas);
+          else paint(ctx, part.material, b, at, flat, !!wasm && !flat);
           if (part.surface) {
             if (depth) {
               if (wasm && !flat) ctx.setTransform(b[at + 8], b[at + 13], 0, b[at + 14], b[at], b[at + 1]);
@@ -2284,22 +2438,43 @@ function createScene(options = {}) {
       busy = false;
       ctx.restore();
     }
-    return {
+    const stats = {
       backend: wasm ? "wasm" : "js",
       fallback: reason,
       visibility,
-      quality: flat ? "flat" : "gloss",
+      quality: flat ? "flat" : quality,
       submitted: count,
       drawn,
       culled: count - drawn,
       packed
     };
+    if (auto) {
+      const end = clock();
+      budget.finish(start, end);
+      stats.auto = {
+        targetFPS,
+        level: level === 0 ? "full" : level === 1 ? "balanced" : "economy",
+        simplified,
+        drawMs: Math.max(0, end - start)
+      };
+    }
+    return stats;
   }
-  return Object.freeze({ visibility, dispose, get disposed() {
-    return disposed;
-  }, get backend() {
-    return kernel ? "wasm" : "js";
-  }, draw, project, projectEllipsoids });
+  return Object.freeze({
+    visibility,
+    dispose,
+    resetQuality,
+    getMaterialCacheStats,
+    get disposed() {
+      return disposed;
+    },
+    get backend() {
+      return kernel ? "wasm" : "js";
+    },
+    draw,
+    project,
+    projectEllipsoids
+  });
 }
 export {
   clearSceneCache,

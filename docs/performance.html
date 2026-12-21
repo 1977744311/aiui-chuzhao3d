@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self' 'unsafe-inline'; img-src data:">
+<link rel="icon" href="data:,">
+<title>一代 RG 真机实测 · Chuzhao3D v0.7.0</title>
+<style>
+:root{font:16px/1.7 "Avenir Next","PingFang SC","Microsoft YaHei",sans-serif;color:#163556;background:#faf8f1;--line:#d5d8ce;--teal:#006c68;--orange:#c74322}
+*{box-sizing:border-box}
+body{max-width:1110px;margin:auto;padding:0 clamp(15px,4vw,44px) 52px}
+header,footer,nav,.row,#switches,#legend{display:flex;align-items:center;flex-wrap:wrap;gap:10px 18px}
+header,footer,.row{justify-content:space-between}
+header{border-bottom:1px solid var(--line);padding:17px 0}
+a{color:var(--teal);font-weight:600;text-underline-offset:4px}
+header a{text-decoration:none}
+.brand{font-size:25px;color:#163556;font-weight:800;letter-spacing:-1.2px}
+.brand span{color:var(--orange)}
+small{font:600 13px/1.5 ui-monospace,monospace;letter-spacing:.04em;color:var(--teal)}
+main{padding:33px 0}
+h1,h2{margin:4px 0 10px;line-height:1.32;letter-spacing:-.03em}
+h1{font-size:clamp(29px,4.8vw,46px)}
+h2{font-size:clamp(20px,3vw,27px)}
+p{margin:6px 0;color:#446079}
+nav{margin:24px 0;border-bottom:1px solid var(--line);gap:clamp(12px,3.5vw,37px)}
+button{appearance:none;cursor:pointer;color:inherit;padding:7px 13px;font-family:inherit;font-size:14px;line-height:1.6;font-weight:600;border:1px solid #b8c8c6;background:transparent;border-radius:9px}
+button:hover{background:#e9efea}
+button[aria-pressed=true]{color:white;background:var(--teal);border-color:var(--teal)}
+nav button,nav button[aria-pressed=true]{line-height:1.6;letter-spacing:0;padding:7px 0 10px;background:none;font-size:16px;border-radius:0;border-width:0 0 3px}
+nav button{border-color:transparent;color:#52667a}
+nav button[aria-pressed=true]{color:var(--teal)}
+:focus-visible{outline:3px solid #e47137;outline-offset:3px}
+.row{margin-bottom:12px}
+#switches{gap:6px}
+figure{margin:0;border-radius:19px;padding:17px 23px 15px;color:#f7fbfe;background:#102d44}
+#legend{font-size:14px;color:#e3eef3;gap:4px 18px}
+#legend span::before{content:"";display:inline-block;width:10px;height:10px;margin-right:7px;background:var(--key);border-radius:3px}
+#plot{width:100%;display:block;height:265px;cursor:crosshair;touch-action:pan-y;margin:6px 0}
+#plot:focus-visible{outline:2px solid #91cdd7;outline-offset:1px;border-radius:5px}
+#plot text{font:12px ui-monospace,monospace;fill:#c7ddeb}
+#readout{display:block;min-height:30px;font-size:14px;border-top:1px solid #365369;padding-top:10px;font-variant-numeric:tabular-nums}
+table{border-collapse:collapse;width:100%;margin:17px 0 12px;text-align:right;font-variant-numeric:tabular-nums}
+td,th{border-bottom:1px solid var(--line);padding:10px 5px}
+th{font-weight:600}
+thead{color:#436178;font-size:14px}
+th:first-child{text-align:left}
+td{font:600 16px/1.5 ui-monospace,monospace}
+#method,footer,details{font-size:14px}
+details{margin:22px 0 0}
+summary{cursor:pointer;font-weight:600;color:var(--teal)}
+footer{border-top:1px solid var(--line);padding-top:18px;color:#587284}
+@media(max-width:600px){
+  body{font-size:15px}main{padding:20px 0}header{font-size:14px;padding:12px 0}
+  h2{margin-bottom:0}nav{gap:12px;margin:16px 0}nav button{font-size:14px}
+  .brand{font-size:22px}figure{padding:14px 11px;border-radius:13px}#legend{font-size:12px;gap:3px 10px}
+  #plot{height:212px}#plot text{font-size:10px}#readout{font-size:12px;min-height:53px}
+  th,td{padding:8px 1px;font-size:13px}thead th{font-size:12px}
+  #method{font-size:13px}.row{gap:12px}
+}
+@media(max-width:355px){nav{gap:9px}nav button{font-size:13px}td,th{font-size:12px}}
+</style>
+</head>
+<body>
+<header><a class="brand" href="https://1977744311.github.io/aiui-chuzhao3d/">Chuzhao<span>3D</span></a><a href="https://github.com/1977744311/aiui-chuzhao3d/blob/v0.7.0/docs/v0.7.md">完整报告 ↗</a></header>
+<main>
+<small>AIUI · V0.7.0 &nbsp; / &nbsp; 2026.12.21</small>
+<h1>一代 RG 上的帧率和内存</h1>
+<p>同一副眼镜，480 × 352 画布，单绿高光，Wasm 和 Canvas Boost 双缓冲。帧率按 Android 实际合成的帧间隔计算。</p>
+<nav aria-label="测试项目">
+<button aria-pressed="true">飞机短测</button><button aria-pressed="false">连续 9 分钟</button><button aria-pressed="false">自动画质</button><button aria-pressed="false">内存</button>
+</nav>
+<section aria-labelledby="title">
+<div class="row"><h2 id="title"></h2><div id="switches"></div></div>
+<figure>
+<div id="legend"></div>
+<svg id="plot" tabindex="0" role="slider" aria-label="逐段读数，按左右键切换" aria-valuemin="1"></svg>
+<figcaption id="readout"></figcaption>
+</figure>
+<table aria-labelledby="title"><thead></thead><tbody></tbody></table>
+<p id="method"></p>
+</section>
+<details>
+<summary>这些数字怎么读？</summary>
+<p>点按图表，或者聚焦后用左右方向键逐项查看。短测每段 8 秒取中间 6 秒。9 分钟测试按每分钟中间 54 秒统计。均值用总间隔数除以总时长。P95 是第 95 百分位帧间隔，越低越好。</p>
+<p>自动画质只简化小型不透明普通部件。目标帧率用于估计绘制预算。贴花、相机和选定的遮挡方式保留。材质缓存的亮边与矢量结果可能略有差别。宿主进程的原生堆还包含引擎以外的分配。</p>
+</details>
+<noscript>请启用 JavaScript 查看图表，或打开上方的完整报告。</noscript>
+</main>
+<footer><span>Rokid RG-glasses · Ink 0.21.1 RC</span><a href="https://github.com/1977744311/aiui-chuzhao3d/tree/v0.7.0/docs/data/v07">原始间隔与测试记录 ↗</a><a href="https://github.com/1977744311/aiui-chuzhao3d/releases/download/v0.7.0/chuzhao3d-rg-v0.7.0.zip">离线数据包 ↓</a></footer>
+<script src="./data/v07/report.js"></script>
+<script>
+const $=id=>document.getElementById(id), svg=$('plot')
+const tabs=[...document.querySelectorAll('nav button')], data=measurements
+const modes=['depth','contour','painter'], names=['逐像素','轮廓采样','中心排序']
+if(!data.long)tabs[1].hidden=true
+if(!data.trials)tabs[2].hidden=true
+const colors=['#56e0c5','#ffb46a','#9dc4ff','#e0b5fd'], arms=['baseline','fixed','auto']
+const labels=['v0.6 高光','v0.7 高光','v0.7 自动']
+const sections=[['short','old-first','new-first','rested','draw'],['long','heap','cpu','transition'],
+  ['planet','plane','contour','painter','cycle'],['memory','palette','rebuild']]
+const fmt=n=>n.toFixed(2), signed=n=>Math.abs(n)<.005?'0.00':(n>0?'+':'')+fmt(n)
+let tab=0, choice=0, cursor=0, chart, positions=[]
+function table(columns,rows) {
+  const head=document.querySelector('thead'), body=document.querySelector('tbody')
+  head.replaceChildren();body.replaceChildren()
+  function row(container,items,first) {
+    const tr=container.insertRow()
+    items.forEach((v,i)=>{
+      const cell=document.createElement(first||!i?'th':'td')
+      if(first||!i)cell.scope=first?'col':'row'
+      cell.textContent=typeof v==='number'?fmt(v):v
+      tr.append(cell)
+    })
+  }
+  row(head,columns,true)
+  rows.forEach(items=>row(body,items,false))
+}
+function choose(index,option) {
+  tab=index
+  choice=option
+  tabs.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===tab)))
+  const menu=[['八轮','旧版先跑','新版先跑','空闲后'],['合成帧率','原生堆'],['星环','飞机 · 逐像素','飞机 · 轮廓','飞机 · 中心','四模型'],['换模型','高频换色']][tab]
+  if(tab===0&&data.drawing)menu.push('同姿态')
+  if(tab===1&&data.long.clocks.length)menu.push('CPU 与显示')
+  if(tab===1&&data.long.opening)menu.push('首分钟')
+  if(tab===3&&data.memory.release)menu.push('重建场景')
+  if(choice>=menu.length)choice=0
+  if(location.protocol==='https:'||location.protocol==='http:'){
+    history.replaceState(null,'','#'+sections[tab][choice])
+  }
+  const controls=$('switches')
+  if(controls.dataset.tab!==String(tab)){
+    controls.dataset.tab=tab
+    controls.replaceChildren(...menu.map((v,i)=>{
+      const b=document.createElement('button')
+      b.textContent=v;b.onclick=()=>choose(index,i)
+      return b
+    }))
+  }
+  ;[...controls.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(i===choice)))
+  const method=$('method'), title=$('title')
+  if(tab===0&&choice===4){
+    title.textContent='1,000 组姿态 · 单次绘制耗时'
+    const keys=['v0.6','v0.7','实验 C','实验 D']
+    const cols=modes.flatMap((m,i)=>['baseline','fixed','lean','fast'].map((k,j)=>{
+      const value=data.drawing[m][k]
+      return {value,color:j,text:names[i]+' · '+keys[j]+' · '+fmt(value)+' ms · '+data.drawing[m].groups+' 组'}
+    }))
+    chart={cols,keys,groups:names,step:4,unit:'ms'}
+    table(['方式','v0.6 ms','v0.7 ms','耗时变化'],modes.map((m,i)=>{
+      const r=data.drawing[m]
+      return [names[i],r.baseline,r.fixed,signed((r.fixed/r.baseline-1)*100)+'%']
+    }))
+    method.textContent='四份实现轮流绘制同一机位、同一姿态。柱越短，绘制调用越快。耗时不包含提交与显示等待。实验 C 调整投影尺寸计算，实验 D 调整材质查找。'
+  }else if(tab===0){
+    title.textContent='云端邮差 · 57 个椭球'
+    const source=[data.paired,data.short,data.reverse,data.rested][choice]
+    const packs=[source.v06,source.v07]
+    if(choice===0){
+      const order=['v06','v07','v07','v06','v07','v06','v06','v07']
+      const runs=order.map((v,i)=>(i<4?data.short:data.reverse)[v].runs[i%4<2?0:1])
+      const rows=runs.flatMap(r=>modes.map(mode=>({mode,...r[mode]})))
+      chart=bars(rows,order.map(v=>'0.'+v.at(-1)),3)
+    }else if(choice===3){
+      chart=bars(packs.flatMap(x=>x.stages),['v0.6','v0.7'],9)
+    }else{
+      const a=choice===2?1:0, b=1-a, order=[a,b,b,a]
+      const rows=order.flatMap((v,i)=>packs[v].stages[i<2?0:1])
+      chart=bars(rows,order.map((v,i)=>'v0.'+(v+6)+(i<2?' ①':' ②')),9)
+    }
+    table(['遮挡方式','v0.6 FPS','v0.7 FPS','变化'],modes.map((m,i)=>{
+      const [a,b]=packs.map(x=>(choice?x.overall:x)[m].fps)
+      return [names[i],a,b,signed((b/a-1)*100)+'%']
+    }))
+    method.textContent=choice===0?'每组 3 根柱代表同一轮的三种遮挡方式，每档合并 3 段。横轴按实测顺序标出版本。选择先跑的版本可以展开每一段。':choice===3?'每次测试前至少 3 分钟没有运行本项目的测试页。先测新版，再测旧版。每版 9 段，每档 3 段。单次小幅差异不能代表持续提升。':'同一套页面，每次重新安装和打开。表格按版本合并本组的两轮，保留所有慢帧。新版先跑组的第一轮也用于空闲后对照。'
+  }else if(tab===1){
+    const r=data.long
+    title.textContent=choice?'每分钟采样一次':'每分钟切换遮挡方式'
+    if(choice===3) {
+      title.textContent='中心排序 · 掉帧前后'
+      const r0=r.opening
+      const samples=r0.points
+      const cols=samples.map(([at,fps,mhz,temp])=>({value:fps,label:Math.round(at)+'s',
+        text:fmt(at)+' 秒起 · '+fmt(fps)+' FPS · CPU '+mhz+' MHz'+(temp==null?'':' · '+temp+' ℃')}))
+      chart={unit:'FPS',cols,keys:['约每秒一次的实际合成帧率'],series:[cols.map(x=>x.value)]}
+      table(['观察窗口','FPS','CPU MHz','峰值 ℃'],[r0.before,r0.after].map(x=>[
+        Math.round(x.start)+'–'+Math.round(x.end)+' 秒',x.fps,Math.round(x.mhz).toString(),x.peakC==null?'—':String(x.peakC)]))
+      method.textContent='第 17 秒附近出现掉帧，期间没有切换遮挡模式。观察到转折后，各取约 10 秒对照。CPU 均频没有同步下降。点按曲线可查看该秒的温度和频率。'
+    }else if(choice===2) {
+      title.textContent='CPU 均频与显示读数'
+      const cols=r.clocks.map((s,i)=>({value:s.mhz,color:modes.indexOf(r.minutes[i].mode),
+        text:'第 '+(i+1)+' 分钟 · '+names[modes.indexOf(r.minutes[i].mode)]+' · '+fmt(r.minutes[i].fps)+' FPS · '+s.mhz+' MHz'}))
+      chart={unit:'MHz',cols,keys:names,groups:cols.map((_,i)=>String(i+1)),step:1}
+      const cell=n=>n==null?'—':String(n)
+      table(['分钟','FPS','P95 ms','CPU MHz','峰值 ℃'],r.clocks.map((s,i)=>[String(i+1),r.minutes[i].fps,r.minutes[i].p95,cell(s.mhz),cell(s.peakC)]))
+      method.textContent='CPU 均频来自整分钟的频率驻留计数。温度取该分钟可读 CPU 测点中的最高采样值。九次系统快照的 VSYNC 周期均为 16.67 ms，未读到系统渲染目标。图中帧率取自实际显示事件。'
+    }else if(choice) {
+      chart=lines([r.heap],['v0.7 原生堆'],i=>i+' 分钟')
+      table(['单位 MiB','开始','峰值','结束'],[['原生堆',r.heap[0],Math.max(...r.heap),r.heap.at(-1)]])
+      method.textContent='运行中保持一个渲染器、三个场景。开始时和每次切换时采样，最后一次取自第 9 分钟结束时。'
+    } else {
+      chart=bars(r.minutes,r.minutes.map((_,i)=>String(i+1)),1)
+      table(['FPS','前 3 分钟','后 6 分钟','全程'],modes.map((m,i)=>[names[i],r.first[m].fps,r.later[m].fps,r.overall[m].fps]))
+      method.textContent='横轴为第 1 到第 9 分钟。整段含切换的记录中，帧间隔达到 100 ms 的次数为 '+r.whole.stalls+'，最长 '+fmt(r.whole.peak)+' ms。'
+    }
+  }else if(tab===2){
+    title.textContent=['星环观测站 · 逐像素','云端邮差 · 逐像素','云端邮差 · 轮廓采样','云端邮差 · 中心排序','切换模型 · 轮廓采样'][choice]
+    const result=data.trials[['planet','plane','contour','painter','cycle'][choice]]
+    const cols=[0,1,2].flatMap(i=>arms.map((key,j)=>({value:result[key].runs[i],color:j,
+      text:'第 '+(i+1)+' 轮 · '+labels[j]+' · '+fmt(result[key].runs[i])+' FPS'})))
+    chart={keys:labels,cols,groups:['第 1 轮','第 2 轮','第 3 轮'],step:3,unit:'FPS'}
+    table(['画质','FPS','P95 ms','简化 / 帧'],arms.map((key,i)=>[labels[i],result[key].fps,result[key].p95,result[key].simplified]))
+    method.textContent='每轮都运行三种设置，轮流先测。图中每柱合并该轮同设置的 3 段。目标 '+[25,25,40,60,40][choice]+' FPS。简化件数按整段实际绘制次数取均值，包含双缓冲队列末帧。'
+  }else{
+    title.textContent=['四个模型轮换 · 18 段','648 种配色 · 23 个槽位','同一架飞机 · 18 次重建'][choice]
+    const series=[[data.memory.v06,data.memory.v07],[data.memory.palette],[data.memory.release]][choice]
+    const keys=[['v0.6 换模型','v0.7 换模型'],['v0.7 高频换色'],['v0.7 重建场景']][choice]
+    chart=lines(series.map(s=>s.mib),keys,i=>i===0?'开始':i===19?'静置':'第 '+i+' 段')
+    table(['单位 MiB','第 3 段','峰值','静置','增量'],series.map((s,i)=>[choice?'v0.7':i?'v0.7':'v0.6',s.mib[3],s.peak,s.mib[19],signed(s.warmGrowth)]))
+    method.textContent='每段提交 36 帧，结束后另静置 4 秒。增量从第 3 段算起。'+
+      (choice===2?'保留同一个模型和渲染器，每段结束后释放场景，下次切换时再创建。':choice===1?'每段替换 36 种颜色，累计回收 '+series[0].cache.evicted+' 次。':'不同测试起点有差异，建议比较各自预热后的走势。')
+  }
+  $('legend').replaceChildren(...chart.keys.map((k,i)=>{
+    const span=document.createElement('span');span.style.setProperty('--key',colors[i]);span.textContent=k;return span
+  }))
+  cursor=chart.cols.length-1
+  draw()
+}
+function bars(rows,groups,step){
+  return {keys:names,groups,step,unit:'FPS',cols:rows.map((r,i)=>{
+    const color=modes.indexOf(r.mode)
+    const label=step===3?'第 '+(Math.floor(i/3)+1)+' 轮 · v'+groups[Math.floor(i/3)]:step===9?groups[Math.floor(i/9)]+' · 第 '+(i%9+1)+' 段':'第 '+(i+1)+' 分钟'
+    return {value:r.fps,color,text:label+' · '+names[color]+' · '+fmt(r.fps)+' FPS · P95 '+fmt(r.p95)+' ms'}
+  })}
+}
+function lines(series,keys,label){
+  return {keys,series,unit:'MiB',cols:series[0].map((_,i)=>({label:label(i),value:Math.max(...series.map(v=>v[i])),
+    text:label(i)+' · '+keys.map((key,j)=>key+' '+fmt(series[j][i])+' MiB').join(' · ')}))}
+}
+function show(i){
+  cursor=Math.max(0,Math.min(chart.cols.length-1,i))
+  const text=chart.cols[cursor].text
+  $('readout').textContent=text
+  svg.setAttribute('aria-valuenow',cursor+1);svg.setAttribute('aria-valuetext',text)
+  $('marker').setAttribute('transform','translate('+positions[cursor]+' 0)')
+}
+function draw(){
+  const w=svg.clientWidth,h=svg.clientHeight
+  if(!w||!chart)return
+  const left=chart.unit==='MHz'?43:33,right=w-9,top=35,bottom=h-31,span=right-left
+  const {cols,keys,series,groups,step,unit}=chart
+  const n=cols.length
+  const low=series&&unit==='MiB'?Math.max(0,Math.floor(Math.min(...series.flat())/5)*5-5):0
+  const stride=series?Math.max(2,Math.ceil((Math.max(...cols.map(c=>c.value))-low)/4)):Math.ceil(Math.max(...cols.map(c=>c.value))/20)*5
+  const y=v=>bottom-(v-low)*(bottom-top)/(4*stride)
+  const line=(a,b,c,d,col,attrs='')=>'<line x1="'+a+'" y1="'+b+'" x2="'+c+'" y2="'+d+'" stroke="'+col+'" '+attrs+'/>'
+  const text=(x,t,l,anchor='middle')=>'<text x="'+x+'" y="'+t+'" text-anchor="'+anchor+'">'+l+'</text>'
+  let result=text(0,16,unit,'start')
+  for(let i=0;i<=4;i++){
+    const v=low+stride*i, at=y(v)
+    result+=line(left,at,right,at,'#335165')+text(left-8,at+4,v,'end')
+  }
+  positions=[]
+  if(series){
+    cols.forEach((r,i)=>{
+      const x=left+span*i/(n-1)
+      positions.push(x)
+      if(i===0||i===n-1||i%(n===10?3:n>30?15:6)===0&&i<n-2)
+        result+=text(x,bottom+21,r.label,i===0?'start':i===n-1?'end':'middle')
+    })
+    series.forEach((v,j)=>{
+      result+='<polyline points="'+v.map((p,i)=>positions[i]+','+y(p)).join(' ')+'" fill="none" stroke="'+colors[j]+'" stroke-width="2.5"/>'
+      v.forEach((p,i)=>{result+='<circle cx="'+positions[i]+'" cy="'+y(p)+'" r="'+(n>30?2.2:3.4)+'" fill="'+colors[j]+'"/>'})
+    })
+  }else{
+    const block=span/groups.length
+    groups.forEach((l,j)=>{
+      const start=left+block*j
+      if(j)result+=line(start,top,start,bottom,'#627b8a','stroke-dasharray="3 4"')
+      result+=text(start+block/2,bottom+21,l)
+    })
+    const size=block*.92/step, width=Math.min(size*.78,64)
+    cols.forEach((r,i)=>{
+      const x=left+Math.floor(i/step)*block+block*.04+(i%step+.5)*size
+      const at=y(r.value)
+      positions.push(x)
+      result+='<rect x="'+(x-width/2)+'" y="'+at+'" width="'+width+'" height="'+(bottom-at)+'" rx="'+Math.min(3,width/3)+'" fill="'+colors[r.color]+'"/>'
+      if(size>42)result+=text(x,at-8,unit==='MHz'?Math.round(r.value):fmt(r.value))
+    })
+  }
+  result+='<g id="marker"><path d="M-5 5H5L0 12Z" fill="#fff"/>'+line(0,15,0,bottom,'#e3f2fb','opacity=".7" stroke-dasharray="3 3"')+'</g>'
+  svg.setAttribute('aria-valuemax',n)
+  svg.innerHTML=result
+  show(cursor)
+}
+function locate(e){
+  const x=e.clientX-svg.getBoundingClientRect().left
+  show(positions.reduce((best,p,i)=>Math.abs(x-p)<Math.abs(x-positions[best])?i:best,0))
+}
+svg.onpointerdown=locate
+svg.onpointermove=e=>{if(e.pointerType==='mouse'||e.buttons)locate(e)}
+svg.onkeydown=e=>{
+  const n=chart.cols.length
+  const key={ArrowLeft:cursor-1,ArrowRight:cursor+1,Home:0,End:n-1}[e.key]
+  if(typeof key==='number'){e.preventDefault();show(key)}
+}
+tabs.forEach((b,i)=>b.onclick=()=>choose(i,0))
+new ResizeObserver(draw).observe(svg)
+function openSection(){
+  const key=location.hash.slice(1)
+  const i=sections.findIndex((items,index)=>!tabs[index].hidden&&items.includes(key))
+  if(i<0)choose(0,0)
+  else choose(i,sections[i].indexOf(key))
+}
+window.addEventListener('hashchange',openSection)
+openSection()
+</script>
+</body>
+</html>

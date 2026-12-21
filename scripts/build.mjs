@@ -71,7 +71,7 @@ try {
     '\n' + packFrame(bytes,wideBytes) +
     '\n// wasm/toon.ts sha256=' + toonHash + '\nexport const toonBytes=()=>'+encoded(readFileSync(toon)) +
     '\n// wasm/depth.ts + wasm/scan.ts + wasm/rows.ts + wasm/outline.ts sha256=' + depthHash + '\nexport const depthBytes = ' + encoded(depthBytes) + '\n')
-  // The shipped module is the exact bundle recorded on both devices.
+  // Benchmark the shipped module directly on the target device.
   // Distribute it with LICENSE and THIRD_PARTY_NOTICES.txt as below.
   await build({ entryPoints: ['src/index.js'], outfile: 'chuzhao3d.js', bundle: true, format: 'esm',
     platform: 'neutral', target: 'es2020', charset: 'utf8' })
@@ -89,7 +89,7 @@ const web = await build({ entryPoints: ['examples/web/studio.js'], bundle: true,
   platform: 'browser', target: 'es2020', charset: 'utf8', format: 'iife' })
 const read = file => readFileSync(file,'utf8').trim()
 const viewer = read('examples/web/index.html')
-  .replace('../../docs/data/rg2/flight-0.png', () => 'data:image/png;base64,' + readFileSync('docs/data/rg2/flight-0.png').toString('base64'))
+  .replace('../../docs/data/v07/flight-0.png', () => 'data:image/png;base64,' + readFileSync('docs/data/v07/flight-0.png').toString('base64'))
   .replace('<link rel="stylesheet" href="./style.css">', () => '<style>\n'+read('examples/web/style.css')+'\n</style>')
   .replace('<script type="module" src="./studio.js"></script>', () =>
     '<script>\n'+web.outputFiles[0].text+'</script>\n<script type="text/plain" id="licenses">\n'+

@@ -1,4 +1,4 @@
-"""Sample the existing AIUI host between 18 explicit scene releases."""
+"""Sample the existing AIUI host at 18 explicit pauses or scene releases."""
 import argparse
 import json
 from pathlib import Path
@@ -8,7 +8,7 @@ import time
 
 HOST='com.rokid.os.sprite.assistserver'
 
-def sample(serial):
+def sample(serial,palette=False):
     def shell(*command):
         return subprocess.check_output(['adb','-s',serial,'shell',*command],timeout=10,text=True).strip()
     def marker():
@@ -51,8 +51,20 @@ def sample(serial):
         previous=expected
         time.sleep(.65)
         row={'cycle':i//3+1,'mode':expected.split()[2],'frames':36,**memory()}
+        if palette:
+            summary=shell("logcat -d -s Ink:I | grep 'CZ3D_ATLAS ' | tail -1")
+            stage,stats=json.loads(summary.split('CZ3D_ATLAS ')[-1])
+            counts={'built','evicted','entries','hits','eligible'}
+            if (type(stage) is not int or stage!=i or not isinstance(stats,dict)
+                    or set(stats)!=counts|{'pending'} or type(stats['pending']) is not bool
+                    or any(type(stats[k]) is not int or stats[k]<0 for k in counts)
+                    or stats['entries']>23 or stats['hits']>stats['eligible']
+                    or stats['built']>stats['evicted']+stats['entries']):
+                raise ValueError('Invalid palette snapshot')
+            row['cache']=stats
         print(row,flush=True)
-        if row['pssKiB']>start['pssKiB']+64*1024:
+        if (row['pssKiB']>start['pssKiB']+64*1024 or
+                row['nativePssKiB'] and start['nativePssKiB'] and row['nativePssKiB']>start['nativePssKiB']+64*1024):
             raise MemoryError('AIUI host grew by more than 64 MiB')
         rows.append(row)
     time.sleep(4)
@@ -62,9 +74,10 @@ if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--serial',required=True)
     p.add_argument('--out',required=True,type=Path)
+    p.add_argument('--palette',action='store_true',help='Require counters from the palette stress page')
     args=p.parse_args()
     if args.out.exists():p.error('Use a fresh file')
-    result=sample(args.serial)
+    result=sample(args.serial,args.palette)
     with args.out.open('x') as target:
         json.dump(result,target,indent=2)
         target.write('\n')

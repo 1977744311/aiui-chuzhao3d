@@ -192,3 +192,32 @@ test('invalid inputs fail before submitting a corrupt part or frame',() => {
   assert.throws(() => material('red'))
   assert.throws(() => material({opacity:2}))
 })
+
+test('cached rings track changing poses, latitudes, style and chunk boundaries',()=>{
+  const inst=create('wasm'), direct=create('js')
+  const m=createModel()
+  let el,n,weight
+  m.ellipsoid({radii:[67,52,38],surface:s=>{
+    s.band(el,{steps:n,width:weight,lift:1+.001*weight})
+    s.stroke([[-18,el],[0,el-1],[18,el]],{color:'#ff931b'})
+  }})
+  for (const steps of [6,88,255,256,313,1024,36,88]) {
+    n=steps
+    for(const latitude of [0,-0,0,12,8,55,72,89.9,-76,-66,12,-35,12]) {
+      el=latitude
+      weight=2+Math.cos(el)
+      m.setPose({lean:el,position:[5*weight,0,3]})
+      const ctx=recorder(),ref=recorder(),cam={yaw:2*n+el,pitch:-9}
+      inst.draw(ctx,cam,[m])
+      direct.draw(ref,cam,[m])
+      close(ctx.log,ref.log)
+    }
+  }
+  for(const engine of [inst,direct]){
+    for (const [bad,steps] of [[90,8],[NaN,36],[-91,8],[0,5],[0,1025],[0,6.5]]){
+      el=bad;n=steps
+      assert.throws(()=>engine.draw(recorder(),{},[m]))
+    }
+    engine.dispose()
+  }
+})

@@ -4,7 +4,7 @@
 
 ## 打开工程
 
-1. 下载并解压 [SDK 和示例](https://github.com/1977744311/aiui-chuzhao3d/releases/download/v0.6.0/chuzhao3d-v0.6.0.zip)，或克隆本仓库。
+1. 下载并解压 [SDK 和示例](https://github.com/1977744311/aiui-chuzhao3d/releases/download/v0.7.0/chuzhao3d-v0.7.0.zip)，或克隆本仓库。
 2. 在 AIUI Studio 中打开 `examples/aiui/`，工程根目录下应能看到 [app.json](app.json)。入口页面是 [pages/index/index.ink](pages/index/index.ink)。
 3. 启动预览。轻点模型可拆解或重新组装，滑动可左右转动。使用键盘时，按 Enter 切换装配状态，按上下方向键每次转动 35°。
 
@@ -12,7 +12,7 @@
 | --- | --- |
 | ![二代 RG 组装画面](../../docs/data/rg2/flight-0.png) | ![二代 RG 拆解画面](../../docs/data/rg2/flight-1.png) |
 
-以上为二代 RG 系统截图，采用单绿配色。截图无法反映镜片的实际亮度。[查看真机测试记录](../../docs/v0.6.md)
+以上是早期二代 RG 的单绿系统截图，无法反映镜片的实际亮度。[v0.7.0 一代 RG 测试记录](../../docs/v0.7.md)
 
 ## 从哪里改
 
@@ -24,7 +24,9 @@
 
 在仓库根目录运行 `npm run demo -- flight dist/flight-contour contour`，可以生成一个启用轮廓采样的独立工程。输出目录需要是新目录。
 
-场景和模型只需创建一次。如果应用经常切换遮挡方式，建议每个常用模式保留一个场景，切换时沿用同一个渲染器。
+要体验自动画质，在源码仓库运行 `npm run demo -- flight dist/flight-auto auto`。手动接入时给场景设置 `quality:'auto', targetFPS:25`，并去掉 `plane.draw` 中固定指定的 `quality:'gloss'`。查看返回值的 `auto?.level` 和 `auto?.simplified` 即可知道本帧是否简化了小部件。目标值只用于估算绘制预算。
+
+场景和模型只需创建一次。如果应用经常切换遮挡方式，建议每个常用模式保留一个场景，切换时沿用同一个渲染器。不要在逐帧回调里创建场景。即使每次都调用 `dispose()`，反复创建图集仍可能让宿主暂时占用更多内存。见[一代 RG 的场景重建记录](../../docs/v0.7.md#换模型与换颜色)。
 
 示例把每一帧的绘制函数交给 [Canvas Boost](https://github.com/1977744311/aiui-canvas-boost)，由它负责清屏、调度和提交。页面隐藏时暂停循环，恢复时继续，卸载时销毁循环并释放场景。
 

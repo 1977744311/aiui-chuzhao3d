@@ -2,7 +2,7 @@
 export type Vec3 = readonly [number, number, number]
 export type Vec2 = readonly [number, number]
 export type Backend = 'wasm' | 'js'
-export type Quality = 'gloss' | 'flat'
+export type Quality = 'gloss' | 'flat' | 'auto'
 export type Hex = `#${string}`
 
 export interface Camera {
@@ -27,13 +27,31 @@ export interface SceneOptions {
   near?: number
   light?: Vec3
   quality?: Quality
+  /** Drawing budget for auto quality, not a frame limiter. Defaults to 25/40/60 by visibility. */
+  targetFPS?: number
   backend?: Backend | 'auto'
+}
+export interface MaterialCacheStats {
+  /** Number of atlas slots currently in use, including pending/vector fallback entries. */
+  entries: number
+  pending: boolean
+  eligible: number
+  hits: number
+  built: number
+  evicted: number
 }
 export interface FrameStats {
   visibility: Visibility
   backend: Backend
   fallback: null | 'unavailable' | 'groups' | 'parts'
   quality: Quality
+  /** Present only when auto shading was used. drawMs excludes presentation. */
+  auto?: {
+    targetFPS: number
+    level: 'full' | 'balanced' | 'economy'
+    simplified: number
+    drawMs: number
+  }
   submitted: number
   drawn: number
   culled: number
@@ -105,6 +123,10 @@ export interface Model {
 export interface Scene {
   readonly disposed: boolean
   dispose(): void
+  /** Reset this scene's automatic shading to full after a pause or model change. */
+  resetQuality(): void
+  /** Snapshot of the shared atlas pool, or null if this scene does not participate. */
+  getMaterialCacheStats(): MaterialCacheStats | null
   readonly visibility: Visibility
   readonly backend: Backend
   /** Write a 16-double camera header and up to 22 doubles per submitted ellipsoid. Returns visible record count. */

@@ -32,10 +32,11 @@ export function detail(ctx, v, frame, i, paint) {
     } finally { ctx.restore() }
     return true
   }
-  function stroke(points, { color = '#ffffff', width = 1.5, lift = 1.01 } = {}) {
+  function stroke(points,style) { return path(points,style,false) }
+  function path(points, { color = '#ffffff', width = 1.5, lift = 1.01 } = {}, packed) {
     check()
     number(width,'width',0); number(lift,'lift',0)
-    for (const p of points) angle(p[0],p[1])
+    if (!packed) for (const p of points) angle(p[0],p[1])
     let started = false, drawn = false
     ctx.beginPath()
     function visit(x,y,z,facing) {
@@ -43,7 +44,7 @@ export function detail(ctx, v, frame, i, paint) {
       if (!started) { ctx.moveTo(x,y); started = true }
       else { ctx.lineTo(x,y); drawn = true }
     }
-    if (wasm) frame.samples(points,lift,visit)
+    if (wasm) frame.samples(points,lift,visit,packed)
     else {
       for (const [az,el] of points) {
         const q = sample(v,shape,az,el,lift)
@@ -63,6 +64,11 @@ export function detail(ctx, v, frame, i, paint) {
     check()
     const n = style.steps ?? 36
     if (!Number.isInteger(n) || n < 6 || n > 1024) throw new RangeError('Band steps must be 6..1024')
+    // The closing direction counts as a point as well.
+    if (wasm && n < frame.chunk) {
+      angle(0,el)
+      return path(frame.ring(el,n),style,true)
+    }
     const points = Array.from({ length:n+1 },(_,k) => [k*360/n-180, el])
     return stroke(points,style)
   }

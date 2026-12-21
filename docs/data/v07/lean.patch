@@ -1,0 +1,54 @@
+--- a/src/depth.js
++++ b/src/depth.js
+@@ -34,0 +35,4 @@
++  // Update the projected size used by the automatic quality threshold.
++  // An off-axis ellipsoid can project far beyond its local approximation.
++  const a2 = rx*rx, h2 = b[o+5]*b[o+5] + b[o+6]*b[o+6], crossTerm = 2*rx*b[o+5]
++  b[o+10] = Math.sqrt((a2+h2+Math.sqrt((a2-h2)*(a2-h2)+crossTerm*crossTerm))/2)
+--- a/src/paint.js
++++ b/src/paint.js
+@@ -135,11 +135 @@
+-// Recompute the principal axes after the JS depth pass replaces the local
+-// projection with the perspective silhouette. Match wasm/prepare.ts.
+-export function prepareAxes(b,o) {
+-  const a = b[o+4], h = b[o+5], d = b[o+6]
+-  const xx = a*a, yy = h*h+d*d, xy = 2*a*h
+-  b[o+10] = Math.sqrt((xx+yy+Math.sqrt((xx-yy)*(xx-yy)+xy*xy))/2)
+-  b[o+11] = a*d/b[o+10]
+-  b[o+12] = Math.atan2(Math.abs(xy)<1e-12*(xx+yy) ? 0 : xy,xx-yy)/2
+-  b[o+15] = Math.min(1.6,Math.max(.7,b[o+2]*.9))
+-}
+-export function paint(ctx,m,b,o,flat,preparedGloss) {
++export function paint(ctx,m,b,o,flat,packedAxes,preparedGloss) {
+@@ -147,2 +137,14 @@
+-  const major = b[o+10], minor = b[o+11], rot = b[o+12]
+-  const width = m.lineWidth*.8*b[o+15]
++  let major, minor, rot, k
++  if (packedAxes) {
++    major = b[o+10]; minor = b[o+11]; rot = b[o+12]; k = b[o+15]
++  } else {
++    const a = b[o+4], h = b[o+5], d = b[o+6]
++    const xx = a*a, yy = h*h+d*d, xy = 2*a*h
++    major = Math.sqrt((xx+yy+Math.sqrt((xx-yy)*(xx-yy)+xy*xy))/2)
++    minor = a*d/major
++    // Equivalent principal axes can differ by pi at signed zero. Give Canvas
++    // one stable angle when the projected ellipse is exactly axis aligned.
++    rot = Math.atan2(Math.abs(xy)<1e-12*(xx+yy) ? 0 : xy,xx-yy)/2
++    k = Math.min(1.6,Math.max(.7,b[o+2]*.9))
++  }
++  const width = m.lineWidth*.8*k
+--- a/src/index.js
++++ b/src/index.js
+@@ -5 +5 @@
+-import { paint, prepareAxes, kit, lit, makeSwatches, flatPaint, identity } from './paint.js'
++import { paint, kit, lit, makeSwatches, flatPaint, identity } from './paint.js'
+@@ -224,3 +223,0 @@
+-          prepareAxes(b,at)
+-        } else if (wasm && flat && part.surface) {
+-          prepareAxes(b,at)
+@@ -234 +231 @@
+-            flatPaint(ctx,part.material,b[at],b[at+1],b[at+10],b[at+11],b[at+12],b[at+9],part.material.lineWidth*.8*b[at+15])
++            paint(ctx,part.material,b,at,true,!!wasm || !depth,false)
+@@ -237 +234 @@
+-          else paint(ctx,part.material,b,at,flat,!!wasm && !flat)
++          else paint(ctx,part.material,b,at,flat,wasm ? !!depth || !flat || !part.surface : !depth,!!wasm && !flat)

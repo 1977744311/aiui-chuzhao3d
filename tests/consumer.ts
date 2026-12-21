@@ -70,3 +70,17 @@ export function sampleToon(ctx: CanvasRenderingContext2D, data: ToonAsset): Fram
   player.dispose()
   return result
 }
+
+export function autoFrame(ctx: CanvasRenderingContext2D) {
+  const adaptive = createScene({quality:'auto',targetFPS:25,visibility:'depth'})
+  const observation = adaptive.draw(ctx,{},[ball],'auto')
+  const tier: 'full' | 'balanced' | 'economy' | undefined = observation.auto?.level
+  const resident: number | undefined = adaptive.getMaterialCacheStats()?.entries
+  adaptive.resetQuality()
+  adaptive.dispose()
+  return {tier,resident}
+}
+// @ts-expect-error invalid target
+createScene({quality:'auto',targetFPS:'60'})
+// @ts-expect-error an observed detail level is not an input quality
+createScene({quality:'economy'})

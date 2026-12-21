@@ -70,7 +70,7 @@ export function createRover(mono=false) {
       wheels.push({d,j,z,tire,rim,cap})
     }
   }
-  function draw(ctx,scene,{time=0,yaw=-36,pitch=14,roll=0,zoom=1,spread=0,quality='gloss'}={}) {
+  function draw(ctx,scene,{time=0,yaw=-36,pitch=14,roll=0,zoom=1,spread=0,quality}={}) {
     const t=time*tau/5, k=spread
     const bob=2*Math.sin(3*t)
     spin=time*2.6

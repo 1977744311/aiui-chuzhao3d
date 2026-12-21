@@ -58,7 +58,7 @@ export function createFox(mono = false) {
   ball(tail,[67,71,25],[21,31,21],cream,{tilt:-23})
   ball(tail,[57,86,24],[10,21,12],cream,{tilt:-46})
   const track = [[0,1],[2.5,1],[2.59,.1],[2.71,1],[4,1]]
-  function draw(ctx,scene,{ time=0,yaw=-23,pitch=7,roll=0,zoom=1,spread=0,quality='gloss' }={}) {
+  function draw(ctx,scene,{ time=0,yaw=-23,pitch=7,roll=0,zoom=1,spread=0,quality }={}) {
     const t=time*tau/4, k=spread, rise=Math.sin(2*t)
     blink=sampleTrack(track,time,true)
     head.setPose({position:[0,43+rise*1.3+k*65,-6],lean:5*Math.sin(t),yaw:9*Math.sin(t)})

@@ -130,7 +130,7 @@ export function createFlight(mono = false) {
   }
 
   function draw(ctx,scene,{ time = 0, yaw = -48, pitch = 14, roll = 0, zoom = 1,
-    spread = 0, quality = 'gloss' } = {}) {
+    spread = 0, quality } = {}) {
     const phase = time*TAU/4
     const lift = 4*Math.sin(phase)
     const x = spread, a = time*TAU*.75+.46

@@ -29,12 +29,12 @@ assert.ok(bytes('LICENSE').equals(bytes('examples/aiui/canvas-boost.LICENSE')))
 const viewer = text('examples/playground.html')
 assert.equal(text('docs/index.html'),viewer,'The online viewer must match the offline example')
 assert.ok(viewer.includes(text('examples/web/style.css').trim()))
-assert.ok(viewer.includes('data:image/png;base64,'+bytes('docs/data/rg2/flight-0.png').toString('base64')), 'Embed the device screenshot for offline viewing')
+assert.ok(viewer.includes('data:image/png;base64,'+bytes('docs/data/v07/flight-0.png').toString('base64')), 'Embed the device screenshot for offline viewing')
 for (const name of ['depth','contour','painter']) assert.ok(viewer.includes('option value="'+name+'"'))
 assert.ok(viewer.includes('id="licenses"') && !/<script [^>]*src=|<link rel="stylesheet"/.test(viewer))
 assert.ok(!/^import\s/m.test(text('chuzhao3d.js')))
 assert.ok(!/\b(?:fetch|eval|require|WebSocket)\s*\(/.test(text('chuzhao3d.js')))
-for (const doc of ['README.md','ROADMAP.md','examples/aiui/README.md','docs/v0.3.md','docs/v0.5.md','docs/v0.6.md','tools/glb/README.md','tools/glb/study/README.md','skills/aiui-chuzhao3d/references/glb.md','docs/validation.md','benchmarks/README.md','skills/aiui-chuzhao3d/SKILL.md','skills/aiui-chuzhao3d/references/authoring.md','skills/aiui-chuzhao3d/references/api.md']) {
+for (const doc of ['README.md','ROADMAP.md','examples/aiui/README.md','docs/v0.3.md','docs/v0.5.md','docs/v0.6.md','docs/v0.7.md','tools/glb/README.md','tools/glb/study/README.md','skills/aiui-chuzhao3d/references/glb.md','docs/validation.md','benchmarks/README.md','skills/aiui-chuzhao3d/SKILL.md','skills/aiui-chuzhao3d/references/authoring.md','skills/aiui-chuzhao3d/references/api.md']) {
   for (const [,dest] of text(doc).matchAll(/\]\(([^)\s]+)\)/g)) {
     if (dest.startsWith('https://') || dest.startsWith('#')) continue
     const file = resolve(dirname(doc),dest.split('#')[0])
@@ -177,12 +177,11 @@ console.log('OK · GLB sources, browser downloads, Blender imports, rename check
 
 // Keep the short-test comparison, offline viewer and distributed SDK tied to
 // the same measured build. Older results stay pinned after the next release.
-if (json('package.json').version === '0.6.0') {
+const release06='04ef998ac240fdf270272232c44c31ab0330403fa4e6c7bc592aea691d83187e'
+{
   const rg = json('docs/data/v06/manifest.json')
-  assert.equal(digest('chuzhao3d.js'),rg.sdkSha256['v0.6.0'])
+  assert.equal(release06,rg.sdkSha256['v0.6.0'])
   assert.equal(release05,rg.sdkSha256['v0.5.0'])
-  assert.equal(digest('examples/aiui/models/flight.js'),rg.modelSha256)
-  assert.equal(digest('examples/aiui/canvas-boost.js'),rg.canvasBoostSha256)
   for (const device of ['rg1','rg2']) {
     for (const version of ['v05','v06']) {
       const rows = json('docs/data/v06/'+device+'-'+version+'.json')
@@ -193,10 +192,88 @@ if (json('package.json').version === '0.6.0') {
         const gaps = rows.filter(row=>row.visibility===mode).flatMap(row=>row.displayGapsNs)
         const fps = (gaps.length*1e9/gaps.reduce((a,b)=>a+b,0)).toFixed(2)
         assert.ok(text('docs/v0.6.md').includes(fps))
-        assert.ok(text('README.md').includes(fps))
-        if (version==='v06') assert.ok(viewer.includes('<td>'+fps+'</td>'))
       }
     }
   }
-  console.log('OK · measured v0.6.0 bundle, device comparisons and viewer')
+  console.log('OK · archived v0.6.0 comparisons')
+}
+
+if (json('package.json').version === '0.7.0') {
+  const folder='docs/data/v07/'
+  const rg=json(folder+'manifest.json')
+  const doc=text('docs/v0.7.md')
+  const online=text('docs/performance.html')
+  const chart=JSON.parse(text(folder+'report.js').replace(/^const measurements = /,''))
+  assert.equal(digest('chuzhao3d.js'),rg.sdkSha256['v0.7.0'])
+  assert.equal(bytes('chuzhao3d.js').length,rg.sdkBytes)
+  assert.equal(release06,rg.sdkSha256['v0.6.0'])
+  assert.equal(digest('examples/aiui/models/flight.js'),rg.modelSha256)
+  assert.equal(digest('examples/aiui/canvas-boost.js'),rg.canvasBoostSha256)
+  assert.equal(digest('benchmarks/hold.ink'),rg.pageSha256.hold)
+  const costs=json(folder+'rg1-draw.json')
+  assert.equal(digest('benchmarks/interleave.ink'),costs.pageSha256)
+  assert.equal(costs.engines.baseline,release06)
+  assert.equal(costs.engines.fixed,rg.sdkSha256['v0.7.0'])
+  assert.equal(costs.rows.reduce((n,r)=>n+r[2],0),1000)
+  assert.equal(rg.rg1.model,'RG-glasses')
+  const screenshots=json(folder+'rg1-poses.json')
+  assert.equal(screenshots.sdkSha256,rg.sdkSha256['v0.7.0'])
+  assert.deepEqual(screenshots.poses,poses)
+  assert.deepEqual(screenshots.modes,modes)
+  assert.equal(screenshots.rows.length,8)
+  assert.ok(screenshots.rows.every(row=>row.hashes.length===4 && row.jsDirectBuffered.changed===0))
+  assert.deepEqual(screenshots.interaction,['0 -43 wasm 57','1 -43 wasm 57','1 -8 wasm 57','0 -8 wasm 57','0 -43 wasm 57','0 -43 wasm 57'])
+  assert.equal(screenshots.reopened,true)
+  for(const name of ['flight-0.png','flight-1.png']) assert.equal(digest(folder+name),screenshots.images[name])
+  for(const file of ['planet','rover','fox','kit']){
+    const source=text('examples/models/'+file+'.js').replaceAll('../aiui/chuzhao3d.js','../chuzhao3d.js')
+    assert.equal(createHash('sha256').update(source).digest('hex'),rg.models[file+'.js'])
+  }
+  assert.ok(viewer.includes('option value="auto"') && viewer.includes('id="qualityState"'))
+  assert.ok(viewer.includes('./performance.html') && online.includes('./data/v07/report.js'))
+  const order=Array.from(rg.order,c=>rg.labels[c])
+  const fps=rows=>{
+    const gaps=rows.flatMap(r=>r.displayGapsNs)
+    assert.ok(gaps.length && gaps.every(n=>Number.isSafeInteger(n)&&n>0))
+    return gaps.length*1e9/gaps.reduce((a,b)=>a+b,0)
+  }
+  for(const run of [...rg.shortOrder,...rg.reverseOrder,'rg1-v06-rested','rg1-long']){
+    const data=json(folder+run+'.json')
+    assert.deepEqual((data.rows||data).map(r=>r.visibility),order)
+  }
+  for(const v of ['v06','v07']){
+    for(const mode of Object.values(rg.labels)){
+      const readRun=name=>json(folder+name+'.json').filter(r=>r.visibility===mode)
+      const one=fps(readRun('rg1-'+v+'-rested'))
+      assert.equal(one,chart.rested[v].overall[mode].fps)
+      assert.ok(doc.includes(one.toFixed(2)))
+      const series=[...rg.shortOrder,...rg.reverseOrder].filter(n=>n.includes(v))
+      assert.equal(series.length,4)
+      const combined=fps(series.flatMap(readRun))
+      assert.equal(combined,chart.paired[v][mode].fps)
+      for(const value of [combined,one]){
+        assert.ok(text('README.md').includes(value.toFixed(2)))
+      }
+      if(v==='v07'){
+        const subject=mode==='depth'?'plane':mode
+        const values=[chart.trials[subject].fixed.fps,combined,chart.long.later[mode].fps]
+        const cells=values.map(v=>'<td>'+v.toFixed(2)+'</td>').join('')
+        assert.ok(viewer.includes(cells),'Viewer telemetry mismatch for '+mode)
+      }
+    }
+  }
+  for(const [subject,orders] of Object.entries(rg.trials)){
+    const runs=json(folder+'rg1-'+subject+'.json')
+    assert.equal(runs.length,3)
+    runs.forEach((rows,i)=>{
+      assert.deepEqual(rows.map(row=>row.arm),Array.from(rg.order,c=>orders[i].labels['ABC'.indexOf(c)]))
+      assert.ok(rows.every(r=>r.targetFPS===orders[i].targetFPS && r.visibility===orders[i].visibility))
+    })
+    for(const arm of ['baseline','fixed','auto']){
+      const rate=fps(runs.flat().filter(r=>r.arm===arm))
+      assert.equal(rate,chart.trials[subject][arm].fps)
+      assert.ok(doc.includes(rate.toFixed(2)) && text('README.md').includes(rate.toFixed(2)))
+    }
+  }
+  console.log('OK · v0.7.0 SDK, RG1 display windows, rotated trials and interactive report')
 }

@@ -2,8 +2,9 @@ import { createDepth, footprint } from './depth.js'
 import { viewport, makeView } from './camera.js'
 import { Model } from './model.js'
 import { createKernel, compileJS, projectJS } from './kernel.js'
-import { paint, kit, lit, makeSwatches, flatPaint, identity } from './paint.js'
+import { paint, prepareAxes, kit, lit, makeSwatches, flatPaint, identity } from './paint.js'
 import { detail } from './surface.js'
+import { clock, qualityBudget } from './quality.js'
 
 export { createAssembly } from './assembly.js'
 export { createModel } from './model.js'
@@ -26,6 +27,9 @@ export function createScene(options = {}) {
   const defaultQuality = options.quality ?? 'gloss'
   const visibility = options.visibility ?? 'depth'
   if (!['depth','contour','painter'].includes(visibility)) throw new RangeError('Expected depth, contour or painter')
+  if (!['gloss','flat','auto'].includes(defaultQuality)) throw new RangeError('Expected gloss, flat or auto')
+  const targetFPS = options.targetFPS ?? (visibility==='depth' ? 25 : visibility==='contour' ? 40 : 60)
+  if (!Number.isFinite(targetFPS) || targetFPS<1 || targetFPS>240) throw new RangeError('Expected 1–240 FPS')
   const approximate = visibility === 'contour'
   const slot = approximate ? 1 : 0
   const capacity = options.capacity ?? 144
@@ -44,8 +48,14 @@ export function createScene(options = {}) {
     }
     return createDepth(screen,true,approximate,kernel.capacity)
   }
-  const swatches=options.materialCache===false?null:makeSwatches()
-  let busy = false, nativeDepth, jsDepth, disposed = false
+  let swatches=options.materialCache===false || !kernel ? null : makeSwatches()
+  function getMaterialCacheStats() { return swatches ? swatches.stats() : null }
+  let busy = false, nativeDepth, jsDepth, disposed = false, budget
+  function resetQuality() {
+    if (busy) throw new Error('Cannot reset quality during a frame')
+    if (disposed) throw new Error('Scene disposed')
+    budget = undefined
+  }
   function dispose() {
     if (busy) throw new Error('Cannot dispose during a frame')
     if (disposed) return
@@ -55,6 +65,7 @@ export function createScene(options = {}) {
     }
     kernel = nativeDepth = jsDepth = null
     swatches?.dispose()
+    swatches = budget = null
     disposed = true
   }
   function project(camera, points) {
@@ -99,11 +110,16 @@ export function createScene(options = {}) {
   function draw(ctx, camera, models, quality = defaultQuality) {
     if (disposed) throw new Error('Scene disposed')
     if (busy) throw new Error('Do not draw recursively on the same scene')
-    if (quality !== 'flat' && quality !== 'gloss') throw new RangeError('Expected gloss or flat')
+    if (quality !== 'flat' && quality !== 'gloss' && quality !== 'auto') throw new RangeError('Expected gloss, flat or auto')
     if (!Array.isArray(models)) throw new TypeError('Expected an array of models')
     if (!ctx || typeof ctx.ellipse !== 'function') throw new TypeError('Canvas 2D with ellipse() required')
-    const v = makeView(camera,screen)
     const flat = quality === 'flat' || typeof ctx.createRadialGradient !== 'function'
+    const auto = quality === 'auto' && !flat
+    const start = auto ? clock() : 0
+    if (!auto) budget = undefined
+    else if (!budget) budget = qualityBudget(targetFPS)
+    const level = auto ? budget.levelAt(start) : 0
+    const v = makeView(camera,screen)
     const parts=[]
     let groups=0,count=0,hasTransparency=false
     for(let i=0;i<models.length;i++){
@@ -151,7 +167,7 @@ export function createScene(options = {}) {
       }
       reordered = solid.concat(blended)
     }
-    let drawn = 0, packed = 0, pos = f.paint
+    let drawn = 0, packed = 0, simplified = 0, pos = f.paint
     ctx.save()
     busy = true
     try {
@@ -160,6 +176,8 @@ export function createScene(options = {}) {
       // prepare() can compact an off-screen command to a negative sentinel.
       // The transparency pass skips those entries, shortening the list.
       const colors=wasm && !flat && typeof ctx.resetTransform==='function' && kit(ctx)
+      const atlas=colors && swatches && typeof ctx.drawImage==='function' ? swatches : null
+      if (atlas) atlas.begin()
       const orderLength=reordered?reordered.length:f.size
       const block=depth && depth.block
       let endBlock=0, verify=false
@@ -203,12 +221,20 @@ export function createScene(options = {}) {
           spans = depth.raster(...coeff,pad,solid)
           if (spans < -1) throw new RangeError('Depth clip buffer exhausted')
           if (spans===0) continue
+          prepareAxes(b,at)
+        } else if (wasm && flat && part.surface) {
+          prepareAxes(b,at)
         }
         if (spans>0 || (depth && part.surface)) ctx.save()
         try {
           if (spans>0) depth.clip(ctx,spans,b,at,part.material)
-          if(colors && part.material.opacity===1)lit(ctx,colors,part.material,b,at,swatches)
-          else paint(ctx,part.material,b,at,flat,wasm ? !!depth || !flat || !part.surface : !depth,!!wasm && !flat)
+          // Keep decals, translucent layers and large silhouettes intact.
+          // Geometry, depth, animation and clipping never change tier.
+          if (level && !part.surface && part.material.opacity===1 && b[at+10] < 12*level) {
+            flatPaint(ctx,part.material,b[at],b[at+1],b[at+10],b[at+11],b[at+12],b[at+9],part.material.lineWidth*.8*b[at+15])
+            simplified++
+          } else if(colors && part.material.opacity===1)lit(ctx,colors,part.material,b,at,atlas)
+          else paint(ctx,part.material,b,at,flat,!!wasm && !flat)
           if (part.surface) {
             if (depth) {
               if (wasm && !flat) ctx.setTransform(b[at+8],b[at+13],0,b[at+14],b[at],b[at+1])
@@ -228,10 +254,19 @@ export function createScene(options = {}) {
       busy = false
       ctx.restore()
     }
-    return { backend: wasm ? 'wasm' : 'js', fallback: reason, visibility, quality: flat ? 'flat' : 'gloss',
+    const stats = { backend: wasm ? 'wasm' : 'js', fallback: reason, visibility, quality: flat ? 'flat' : quality,
       submitted: count, drawn, culled: count-drawn, packed }
+    if (auto) {
+      const end = clock()
+      budget.finish(start,end)
+      stats.auto = {targetFPS,level:level===0?'full':level===1?'balanced':'economy',
+        simplified, drawMs:Math.max(0,end-start)}
+    }
+    return stats
   }
-  return Object.freeze({ visibility, dispose, get disposed() { return disposed }, get backend() { return kernel ? 'wasm' : 'js' }, draw, project, projectEllipsoids })
+  return Object.freeze({ visibility, dispose, resetQuality, getMaterialCacheStats,
+    get disposed() { return disposed }, get backend() { return kernel ? 'wasm' : 'js' },
+    draw, project, projectEllipsoids })
 }
 
 export { createToonPlayer } from './toon/player.js'

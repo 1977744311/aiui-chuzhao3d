@@ -1,5 +1,5 @@
 // This is a resource-lifetime test with a deterministic bitmap factory.
-// Physical display and memory observations are collected separately on both RG generations.
+// Physical display and memory observations are collected separately on RG.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Path2D,createCanvas} from '@napi-rs/canvas'
@@ -29,7 +29,7 @@ function resources() {
   globalThis.createImageBitmap=async canvas=>{
     const image=createCanvas(canvas.width,canvas.height)
     image.getContext('2d').drawImage(canvas,0,0)
-    const counter={closed:0}
+    const counter={closed:0,width:canvas.width,height:canvas.height}
     image.close=()=>{counter.closed++}
     all.push(counter)
     if(delayed)await new Promise(done=>pending.push(done))
@@ -100,4 +100,109 @@ test('rejected snapshots leave a live vector renderer',async()=>{
   assert.equal(tries,7)
   s.dispose()
   clean()
+})
+
+test('separate material objects reuse the same sheet, including different line widths',async()=>{
+  const {all}=resources()
+  const {createModel}=await import('../examples/aiui/chuzhao3d.js')
+  const s=createScene({visibility:'painter'}), c=view(), m=createModel()
+  for(let j=0;j<40;j++)m.ellipsoid({radii:[7,7,7],center:[(j-20)*8,0,0],
+    material:{color:j%2?'#77eeff':'#77EEFF',lineWidth:j%3}})
+  try{
+    for(let n=0;n<3;n++){s.draw(c,{},[m]);await Promise.resolve()}
+    assert.equal(all.length,1)
+    assert.deepEqual(s.getMaterialCacheStats(),{eligible:120,hits:80,entries:1,built:1,pending:false,evicted:0})
+    s.dispose()
+    assert.equal(s.getMaterialCacheStats(),null)
+    assert.equal(all[0].closed,1)
+  }finally{s.dispose();clean()}
+})
+
+test('cold material slots are reclaimed after a switch without evicting the active palette',async()=>{
+  const {all}=resources()
+  const {createModel,material}=await import('../examples/aiui/chuzhao3d.js')
+  const s=createScene({visibility:'painter'}), c=view()
+  const shapes=Array.from({length:25},(_,i)=>material({color:'#ff7755',edge:'#'+(0x124420+i).toString(16)}))
+  const run=async(palette,n)=>{
+    const m=createModel()
+    for(const color of palette)m.ellipsoid({radii:[9,9,9],material:color})
+    for(let i=0;i<n;i++){
+      assert.equal(s.draw(c,{},[m]).backend,'wasm')
+      await Promise.resolve()
+      const live=all.filter(item=>!item.closed)
+      assert.ok(live.length<=23)
+      assert.ok(live.reduce((total,x)=>total+x.width*x.height,0)<=528384)
+    }
+  }
+  try{
+    await run(shapes.slice(0,23),26)
+    await run(shapes,32)
+    assert.equal(all.length,23)
+    assert.equal(all.filter(x=>x.width===320 && x.height===192).length,7)
+    assert.equal(all.filter(x=>x.width===32 && x.height===192).length,16)
+    const old=s.getMaterialCacheStats()
+    const next=[shapes[2],shapes[23],shapes[24]]
+    await run(next,23)
+    assert.equal(s.getMaterialCacheStats().evicted,0)
+    await run(next,8)
+    assert.equal(s.getMaterialCacheStats().evicted,1)
+    await run(next,1)
+    const fresh=s.getMaterialCacheStats()
+    assert.equal(fresh.evicted,2)
+    assert.equal(fresh.entries,23)
+    assert.equal(fresh.built,25)
+    assert.equal(old.evicted,0)
+    assert.equal(all[2].closed,0)
+    assert.equal(all[7].closed,1)
+    await run([shapes[7],shapes[23]],10)
+    assert.equal(s.getMaterialCacheStats().built,26)
+    // One full sheet can be reclaimed after a much longer idle interval.
+    await run(next,200)
+    await run([shapes[8],shapes[23]],3)
+    assert.equal(all[0].closed,1)
+    assert.equal(all.at(-1).width,320)
+    assert.equal(all[2].closed,0)
+    s.dispose()
+    assert.ok(all.every(it=>it.closed===1))
+  } finally{s.dispose();clean()}
+})
+
+test('slim lighting strips keep vector outlines, with separate glossy and non-shiny colors',async()=>{
+  const {all}=resources()
+  const {createModel}=await import('../examples/aiui/chuzhao3d.js')
+  const s=createScene({visibility:'painter'}), c=view(), m=createModel()
+  const strokes=[], images=[]
+  const stroke=c.stroke.bind(c), draw=c.drawImage.bind(c)
+  c.stroke=(...args)=>{strokes.push(c.strokeStyle);stroke(...args)}
+  c.drawImage=(image,...args)=>{images.push([image.width,...args.slice(0,4)]);draw(image,...args)}
+  for(let i=0;i<9;i++)m.ellipsoid({radii:[8,8,8],center:[i*20-80,0,0],
+    material:{color:i<7?'#12345'+i:'#bb1100',edge:'#ff4455',shine:i===8?false:'#ffffff'}})
+  try{
+    for(let i=0;i<10;i++){s.draw(c,{},[m]);await Promise.resolve()}
+    strokes.length=images.length=0
+    s.draw(c,{},[m])
+    assert.equal(all.length,9)
+    assert.deepEqual(strokes,['#ff4455','#ff4455'])
+    assert.ok(images.slice(0,7).every(i=>i[0]===320&&i[1]>0))
+    assert.deepEqual(images[7].slice(0,2),[32,0])
+    assert.deepEqual(images[8],[32,0,0,32,32])
+  }finally{s.dispose();clean()}
+})
+
+test('a synchronous snapshot error does not block subsequent materials',async()=>{
+  const {all}=resources()
+  const make=globalThis.createImageBitmap
+  let first=true
+  globalThis.createImageBitmap=c=>{
+    if(first){first=false;throw Error('One snapshot failed')}
+    return make(c)
+  }
+  const s=createScene({visibility:'painter'}), c=view()
+  try{
+    for(let n=0;n<15;n++){draw(c,s,n);await Promise.resolve()}
+    assert.ok(all.length>=5)
+    assert.equal(s.getMaterialCacheStats().pending,false)
+    s.dispose()
+    assert.ok(all.every(it=>it.closed===1))
+  }finally{s.dispose();clean()}
 })

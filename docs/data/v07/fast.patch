@@ -1,0 +1,70 @@
+--- a/src/paint.js
++++ b/src/paint.js
+@@ -194,2 +194,2 @@
+-  let eligible = 0, hits = 0, built = 0, evicted = 0
+-  function begin() { frame++ }
++  let built = 0, evicted = 0
++  function begin() { pool.frame = ++frame }
+@@ -197 +197 @@
+-    return { entries:table.size, pending, eligible, hits, built, evicted }
++    return { entries:table.size, pending, eligible:pool.eligible, hits:pool.eligible-pool.misses, built, evicted }
+@@ -233,15 +233,8 @@
+-  function obtain(m) {
+-    eligible++
+-    let slot = keys.get(m)
+-    if (!slot || slot.stale) {
+-      // Remember the signature even for a miss. A palette too large for
+-      // the pool should not allocate new strings on every frame.
+-      const key = slot ? slot.key : (m.tone.join('') + m.edge + (m.shine || '')).toLowerCase()
+-      if (!slot) keys.set(m,{key,stale:true})
+-      slot = table.get(key)
+-      if (!slot) {
+-        if (pending || !live || (table.size >= SHEETS && !reclaim())) return null
+-        slot = { key, image:null, stale:false, seen:frame, slim:wide>=FULL }
+-        if (!slot.slim) wide++
+-        table.set(key,slot)
+-        prepare(m,slot)
++  function obtain(m,alias) {
++    // Misses also remember the immutable signature for over-capacity palettes.
++    const key = alias ? alias.key : (m.tone.join('') + m.edge + (m.shine || '')).toLowerCase()
++    let slot = table.get(key)
++    if (!slot) {
++      if (pending || !live || (table.size >= SHEETS && !reclaim())) {
++        if (!alias) keys.set(m,{key,stale:true})
++        return null
+@@ -249,4 +242,6 @@
+-      keys.set(m,slot)
+-    }
+-    slot.seen = frame
+-    if (slot.image) hits++
++      slot = { key, image:null, stale:false, seen:frame, slim:wide>=FULL }
++      if (!slot.slim) wide++
++      table.set(key,slot)
++      prepare(m,slot)
++    }
++    keys.set(m,slot)
+@@ -288 +283,2 @@
+-  return active = {users:1,begin,obtain,stats,dispose}
++  const pool = {users:1,frame:0,eligible:0,misses:0,keys,begin,obtain,stats,dispose}
++  return active = pool
+@@ -294,3 +290,9 @@
+-  const slot = swatches && u < 24 && v >= 3 && swatches.obtain(m)
+-  const image = slot && slot.image
+-  if (image) {
++  let slot
++  if (swatches && u < 24 && v >= 3) {
++    swatches.eligible++
++    slot = swatches.keys.get(m)
++    if (!slot || slot.stale) slot = swatches.obtain(m,slot)
++    if (slot) slot.seen = swatches.frame
++    if (!slot || !slot.image) swatches.misses++
++  }
++  if (slot && slot.image) {
+@@ -303 +305 @@
+-    ctx.drawImage(image,level*U,k*U,U,U,0,0,U,U)
++    ctx.drawImage(slot.image,level*U,k*U,U,U,0,0,U,U)
+--- a/src/index.js
++++ b/src/index.js
+@@ -234 +234 @@
+-            flatPaint(ctx,part.material,b[at],b[at+1],b[at+10],b[at+11],b[at+12],b[at+9],part.material.lineWidth*.8*b[at+15])
++            paint(ctx,part.material,b,at,true,false)

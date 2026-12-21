@@ -1,0 +1,244 @@
+{
+  "v06": {
+    "startKiB": 48852,
+    "samplesKiB": [
+      53760,
+      55736,
+      58280,
+      58248,
+      58252,
+      58188,
+      58232,
+      58716,
+      58448,
+      58416,
+      58756,
+      59792,
+      59556,
+      59540,
+      59712,
+      59788,
+      59636,
+      59620
+    ],
+    "settledKiB": 59620
+  },
+  "v07": {
+    "startKiB": 53052,
+    "samplesKiB": [
+      58140,
+      59900,
+      62828,
+      62832,
+      62852,
+      62872,
+      62904,
+      63028,
+      62968,
+      62952,
+      63092,
+      63248,
+      63088,
+      63092,
+      63168,
+      63084,
+      63092,
+      63056
+    ],
+    "settledKiB": 63056
+  },
+  "palette": {
+    "startKiB": 52776,
+    "samplesKiB": [
+      59444,
+      60416,
+      62880,
+      63188,
+      63492,
+      63744,
+      64072,
+      64832,
+      65080,
+      65792,
+      65556,
+      63956,
+      63296,
+      63276,
+      63508,
+      63528,
+      63936,
+      63932
+    ],
+    "settledKiB": 63932,
+    "cache": [
+      {
+        "entries": 23,
+        "pending": false,
+        "eligible": 1332,
+        "hits": 575,
+        "built": 23,
+        "evicted": 0
+      },
+      {
+        "entries": 23,
+        "pending": false,
+        "eligible": 2664,
+        "hits": 593,
+        "built": 25,
+        "evicted": 2
+      },
+      {
+        "entries": 23,
+        "pending": false,
+        "eligible": 3996,
+        "hits": 683,
+        "built": 30,
+        "evicted": 7
+      },
+      {
+        "entries": 23,
+        "pending": false,
+        "eligible": 5328,
+        "hits": 759,
+        "built": 34,
+        "evicted": 11
+      },
+      {
+        "entries": 23,
+        "pending": false,
+        "eligible": 6660,
+        "hits": 859,
+        "built": 39,
+        "evicted": 16
+      },
+      {
+        "entries": 23,
+        "pending": false,
+        "eligible": 7992,
+        "hits": 944,
+        "built": 44,
+        "evicted": 21
+      },
+      {
+        "entries": 23,
+        "pending": false,
+        "eligible": 9324,
+        "hits": 1016,
+        "built": 48,
+        "evicted": 25
+      },
+      {
+        "entries": 23,
+        "pending": false,
+        "eligible": 10656,
+        "hits": 1111,
+        "built": 53,
+        "evicted": 30
+      },
+      {
+        "entries": 23,
+        "pending": true,
+        "eligible": 11988,
+        "hits": 1191,
+        "built": 57,
+        "evicted": 35
+      },
+      {
+        "entries": 23,
+        "pending": false,
+        "eligible": 13320,
+        "hits": 1259,
+        "built": 62,
+        "evicted": 39
+      },
+      {
+        "entries": 23,
+        "pending": false,
+        "eligible": 14652,
+        "hits": 1349,
+        "built": 67,
+        "evicted": 44
+      },
+      {
+        "entries": 23,
+        "pending": false,
+        "eligible": 15984,
+        "hits": 1425,
+        "built": 71,
+        "evicted": 48
+      },
+      {
+        "entries": 23,
+        "pending": false,
+        "eligible": 17316,
+        "hits": 1525,
+        "built": 76,
+        "evicted": 53
+      },
+      {
+        "entries": 23,
+        "pending": false,
+        "eligible": 18648,
+        "hits": 1610,
+        "built": 81,
+        "evicted": 58
+      },
+      {
+        "entries": 23,
+        "pending": false,
+        "eligible": 19980,
+        "hits": 1682,
+        "built": 85,
+        "evicted": 62
+      },
+      {
+        "entries": 23,
+        "pending": false,
+        "eligible": 21312,
+        "hits": 1777,
+        "built": 90,
+        "evicted": 67
+      },
+      {
+        "entries": 23,
+        "pending": true,
+        "eligible": 22644,
+        "hits": 1857,
+        "built": 94,
+        "evicted": 72
+      },
+      {
+        "entries": 23,
+        "pending": false,
+        "eligible": 23976,
+        "hits": 1925,
+        "built": 99,
+        "evicted": 76
+      }
+    ]
+  },
+  "release": {
+    "startKiB": 49424,
+    "samplesKiB": [
+      54908,
+      59840,
+      65884,
+      69456,
+      73156,
+      76780,
+      80372,
+      83980,
+      87784,
+      88472,
+      88512,
+      88500,
+      88452,
+      88508,
+      88472,
+      88452,
+      88452,
+      88496
+    ],
+    "settledKiB": 88496
+  }
+}
